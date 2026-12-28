@@ -1,0 +1,142 @@
+// Editor page: toolbar + stage + sticker sheet for one scene.
+
+import type { SceneDef } from '../art/types';
+import { SceneStore } from '../state';
+import { exportPng } from './export';
+import { attachGestures } from './gestures';
+import { Stage, measureStickers } from './stage';
+import { buildTray } from './tray';
+
+const ICONS: Record<string, string> = {
+  back: 'M15 5 L8 12 L15 19',
+  undo: 'M9 5 L4 10 L9 15 M4 10 H14 A5 5 0 0 1 14 20 H10',
+  redo: 'M15 5 L20 10 L15 15 M20 10 H10 A5 5 0 0 0 10 20 H14',
+  flip: 'M12 3 V21 M9 7 L3 17 H9 Z M15 7 L21 17 H15 Z',
+  front: 'M5 9 H15 V19 H5 Z M9 5 H19 V15',
+  backward: 'M9 5 H19 V15 H9 Z M5 9 V19 H15',
+  trash: 'M5 7 H19 M10 7 V4 H14 V7 M7 7 L8 20 H16 L17 7',
+  download: 'M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19',
+  reset: 'M4 12 A8 8 0 1 0 7 6 M4 4 V9 H9',
+};
+const icon = (k: string) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+
+export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSignal) {
+  measureStickers(scene.stickers);
+  const defs = new Map(scene.stickers.map((d) => [d.id, d]));
+  const store = new SceneStore(scene.id, new Set(defs.keys()));
+  const stage = new Stage(scene, store, defs);
+
+  root.innerHTML = `
+    <div class="editor" style="--mat:${scene.mat}">
+      <header class="bar">
+        <a class="btn ghost" href="#/" aria-label="All scenes">${icon('back')}<span>Scenes</span></a>
+        <h1>${scene.name}</h1>
+        <div class="tools">
+          <button class="btn" data-act="undo" title="Undo (Ctrl+Z)">${icon('undo')}</button>
+          <button class="btn" data-act="redo" title="Redo (Ctrl+Y)">${icon('redo')}</button>
+          <span class="sep"></span>
+          <button class="btn sel" data-act="flip" title="Flip (F)">${icon('flip')}</button>
+          <button class="btn sel" data-act="front" title="Bring forward (])">${icon('front')}</button>
+          <button class="btn sel" data-act="backward" title="Send backward ([)">${icon('backward')}</button>
+          <button class="btn sel danger" data-act="delete" title="Put back on sheet (Delete)">${icon('trash')}</button>
+          <span class="sep"></span>
+          <button class="btn" data-act="reset" title="Reset sheet">${icon('reset')}</button>
+          <button class="btn primary" data-act="export" title="Save picture">${icon('download')}<span>Save picture</span></button>
+        </div>
+      </header>
+      <main class="work">
+        <div class="stage-wrap"></div>
+        <aside class="sheet" aria-label="Sticker sheet">
+          <div class="sheet-title">Sticker sheet <small></small></div>
+          <div class="tray"></div>
+        </aside>
+      </main>
+    </div>`;
+
+  // ?demo fills an empty scene with every sticker (handy for reviewing artwork)
+  if (new URLSearchParams(location.search).has('demo') && !store.placed.length) {
+    const cols = 6;
+    scene.stickers.forEach((d, i) => {
+      const x = 170 + (i % cols) * 230, y = 260 + Math.floor(i / cols) * 300;
+      store.placed.push({ id: 'demo' + i, sid: d.id, x, y, r: 0, s: d.scale, f: false });
+    });
+  }
+
+  root.querySelector('.stage-wrap')!.appendChild(stage.svg);
+  const tray = root.querySelector<HTMLElement>('.tray')!;
+  const count = root.querySelector<HTMLElement>('.sheet-title small')!;
+  buildTray(tray, scene.stickers, store, stage, signal);
+  attachGestures(stage, signal);
+
+  const btn = (act: string) => root.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)!;
+  const update = () => {
+    stage.render();
+    btn('undo').disabled = !store.canUndo;
+    btn('redo').disabled = !store.canRedo;
+    root.querySelectorAll<HTMLButtonElement>('.btn.sel').forEach((b) => (b.disabled = !store.selected));
+    const left = scene.stickers.length - store.placed.length;
+    count.textContent = `${left} of ${scene.stickers.length} left`;
+  };
+  const off = store.onChange(update);
+  signal.addEventListener('abort', () => off());
+  update();
+
+  // re-render selection handles when the stage changes size
+  const ro = new ResizeObserver(() => stage.render());
+  ro.observe(stage.svg);
+  signal.addEventListener('abort', () => ro.disconnect());
+
+  const act = async (a: string) => {
+    const sel = store.selected;
+    switch (a) {
+      case 'undo': return store.undo();
+      case 'redo': return store.redo();
+      case 'flip': return sel && store.flip(sel);
+      case 'front': return sel && store.reorder(sel, 1);
+      case 'backward': return sel && store.reorder(sel, -1);
+      case 'delete': return sel && store.remove(sel);
+      case 'reset':
+        if (store.placed.length && confirm('Put all stickers back on the sheet?')) store.clear();
+        return;
+      case 'export': {
+        store.select(null);
+        const b = btn('export');
+        b.disabled = true;
+        try {
+          await exportPng(stage.svg, `${scene.id}-stickers.png`);
+        } catch (err) {
+          alert('Sorry, the picture could not be saved.');
+          console.error(err);
+        } finally {
+          b.disabled = false;
+        }
+      }
+    }
+  };
+  root.querySelector('.tools')!.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-act]');
+    if (b && !b.disabled) act(b.dataset.act!);
+  }, { signal });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.target as Element).closest('input, textarea')) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.key.toLowerCase();
+    if (mod && k === 'z') { e.preventDefault(); return e.shiftKey ? store.redo() : store.undo(); }
+    if (mod && k === 'y') { e.preventDefault(); return store.redo(); }
+    const p = store.get(store.selected);
+    if (!p) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return store.remove(p.id); }
+    if (e.key === 'Escape') return store.select(null);
+    if (k === 'f') return store.flip(p.id);
+    if (e.key === ']') return store.reorder(p.id, 1);
+    if (e.key === '[') return store.reorder(p.id, -1);
+    const step = e.shiftKey ? 20 : 4;
+    const nudge: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (nudge[e.key]) {
+      e.preventDefault();
+      store.change(() => { p.x += nudge[e.key][0]; p.y += nudge[e.key][1]; });
+    }
+  }, { signal });
+}
