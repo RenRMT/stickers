@@ -1,42 +1,60 @@
 import { char, obj } from '../animals/base';
-import { isoBox, room, sprites } from '../iso';
-import { LEFT, RIGHT, fill, pottedPlant, tiles, windowFrame } from '../objects/common';
-import { C, E, L, P, R, sparkle } from '../svg';
+import { faceX, faceY, isoBox, onFloorAt, room, sprites } from '../iso';
+import { LEFT, RIGHT, fill, planks, tiles, windowFrame } from '../objects/common';
+import { C, E, G, L, P, R, sparkle } from '../svg';
+import { blk, blkC, cyl, disc, hoop, ip, onL, onT, rodX } from '../objects/isoprop';
 import type { SceneDef } from '../types';
 
 const loaf = (x: number, y: number, w = 10) =>
   E(x, y, w / 2, w / 3.2, '#e9a55f', { sw: 1.4 }) + L(`M${x - w / 4} ${y - 1} l2 -2 M${x} ${y - 1} l2 -2 M${x + w / 4} ${y - 1} l2 -2`, '#f6d3a8', 1.2);
 
-export const cafeTable = () =>
-  [[22, 60], [118, 60]].map(([x]) => R(x - 12, 40, 24, 8, 3, '#ff9fb2') + L(`M${x - 10} 48 V100 M${x + 10} 48 V100`, '#c98f55', 4) + R(x - 14, 62, 28, 6, 3, '#ff9fb2') + L(`M${x - 12} 68 V100 M${x + 12} 68 V100`, '#c98f55', 4)).join('') +
-  L('M70 52 V96 M56 100 H84', '#5b6b7a', 5) + E(70, 50, 42, 10, '#ffffff') + E(70, 47, 42, 10, '#fff3e6') +
-  R(52, 30, 12, 14, 3, '#ffffff', { sw: 1.8 }) + E(84, 42, 10, 3, '#ffffff', { sw: 1.6 }) + P('M78 40 L84 30 L90 40 Z', '#ffd3e0', { sw: 1.6 }) + C(84, 29, 2.4, '#ff5c7a', { sw: 1.2 });
+export const cafeTable = () => {
+  const stool = (x: number, y: number) => disc(x, y, 0, 3, '#c98f55') + cyl(x, y, 0.9, 0, 34, '#c98f55') + cyl(x, y, 4.4, 34, 6, '#ff9fb2', '#ffc2cf');
+  const cup = (x: number, y: number) => cyl(x, y, 1.6, 56, 7, '#ffffff', '#f3ece4') + disc(x, y, 63, 1.1, '#8b5a3c', { s: false });
+  return stool(-14, -3) + stool(-2, -15) +
+    disc(0, 0, 0, 4.5, '#5b6b7a') + cyl(0, 0, 1.2, 0, 52, '#5b6b7a') + cyl(0, 0, 10, 52, 4, '#ffffff', '#fff3e6') +
+    cup(-4, 2) + disc(4, -2, 56, 3.4, '#ffffff', { sw: 1.6 }) + cyl(4, -2, 1.9, 56, 6, '#ffd3e0', '#ffffff', { sw: 1.6 }) + disc(4, -2, 62, 0.7, '#ff5c7a', { s: false });
+};
 
 const counter = () =>
-  R(10, 56, 160, 70, 6, '#ffd3e0') + R(16, 62, 148, 14, 3, '#ffffff', { sw: 1.6 }) + L('M30 62 V76 M50 62 V76 M70 62 V76 M90 62 V76 M110 62 V76 M130 62 V76 M150 62 V76', '#ff9fb2', 4) +
-  R(14, 10, 152, 46, 6, '#e6f6ff', { fo: 0.7 }) + R(14, 48, 152, 8, 2, '#ffffff') +
-  P('M34 44 L28 30 Q40 22 52 30 L46 44 Z', '#ffb3d1', { sw: 1.6 }) + C(40, 24, 3, '#ff5c7a', { sw: 1.2 }) +
-  R(64, 28, 30, 16, 3, '#fff3e6', { sw: 1.6 }) + R(64, 24, 30, 6, 2, '#c98f55', { sw: 1.4 }) +
-  E(124, 40, 14, 5, '#f2b05e') + E(124, 36, 12, 4, '#ffe066', { sw: 1.4 }) + E(152, 40, 8, 6, '#c98f55') + E(152, 34, 6, 3, '#ff9fc0', { sw: 1.2 }) +
-  L('M20 18 Q24 14 30 14', '#ffffff', 3) + R(76, 90, 28, 22, 4, '#ffffff', { sw: 1.6 }) + P('M90 106 Q82 100 84 96 Q86 92 90 96 Q94 92 96 96 Q98 100 90 106 Z', '#ff6b8b', { s: false });
+  blk(-18, -7, 36, 14, 56, '#fff3e6', '#ffb3c6', '#f09ab0') +
+  onL(7, -18, 18, 0, 10, '#e98aa4') + onL(7, -16, 16, 16, 50, '#e6f6ff', { sw: 2 }) + onL(7, -16, 16, 32, 34, '#ffffff', { s: false }) +
+  [-13, -7, -1, 5, 11].map((x, i) => onL(7, x, x + 3.6, 35, 42, ['#ffd3e0', '#e9a55f', '#c9b3ff', '#ffe066', '#ff9fc0'][i], { sw: 1.3 }) +
+    onL(7, x, x + 3.6, 19, 26, ['#e9a55f', '#ffe066', '#ff9fb2', '#e9a55f', '#ffd3e0'][i], { sw: 1.3 })).join('') +
+  blkC(10, 0, 8, 7, 10, '#7fd3e6', undefined, undefined, 56) + blkC(10, -1, 6, 2, 9, '#3a3540', undefined, undefined, 66) +
+  disc(-8, 0, 56, 5, '#ffffff', { sw: 1.8 }) + cyl(-8, 0, 3.6, 56, 6, '#f2b05e', '#ffe066', { sw: 1.8 });
 
 const oven = () =>
-  R(14, 30, 112, 110, 10, '#ff9f8a') + R(26, 62, 88, 62, 8, '#3a3540') + R(34, 70, 72, 46, 5, '#ffb347', { fo: 0.75 }) +
-  E(70, 104, 26, 8, '#e9a55f') + L('M54 102 l4 -3 M68 102 l4 -3 M82 102 l4 -3', '#f6d3a8', 1.6) +
-  R(30, 54, 80, 6, 3, '#c9ccd6') + [40, 60, 80, 100].map((x) => C(x, 42, 5, '#fff3e6', { sw: 1.6 })).join('') +
-  R(50, 0, 40, 30, 4, '#c9ccd6') + L('M58 0 q-4 -8 0 -14 M70 0 q-4 -8 0 -14 M82 0 q-4 -8 0 -14', '#ffffff', 2, { op: 0.8 });
+  blkC(0, 0, 18, 16, 84, '#ff9f8a') +
+  onL(8, -7, 7, 14, 52, '#3a3540') + onL(8, -5.5, 5.5, 18, 48, '#ffb347', { fo: 0.75 }) + rodX(-3.5, 3.5, 7.4, 24, 1.8, '#e9a55f', '#f6d3a8', { sw: 1.4 }) +
+  onL(8, -7, 7, 56, 59, '#c9ccd6') + [-6, -2, 2, 6].map((x) => { const [a, b] = ip(x, 8, 71); return C(a, b, 4.2, '#fff3e6', { sw: 1.6 }); }).join('') +
+  blkC(0, -3, 8, 6, 18, '#c9ccd6', undefined, undefined, 84) +
+  L('M-8 -112 q-4 -8 0 -14 M2 -116 q-4 -8 0 -14 M12 -112 q-4 -8 0 -14', '#ffffff', 2, { op: 0.8 });
 
-const bigCake = () =>
-  L('M60 150 V128', '#c9ccd6', 6) + E(60, 150, 30, 7, '#c9ccd6') + E(60, 126, 54, 10, '#ffffff') +
-  R(14, 82, 92, 40, 10, '#ffd3e0') + P('M14 92 Q22 100 30 92 Q38 100 46 92 Q54 100 62 92 Q70 100 78 92 Q86 100 94 92 Q100 98 106 92 L106 86 L14 86 Z', '#ffffff', { sw: 1.8 }) +
-  R(30, 46, 60, 38, 8, '#c9b3ff') + P('M30 56 Q38 64 46 56 Q54 64 62 56 Q70 64 78 56 Q84 62 90 56 L90 50 L30 50 Z', '#ffffff', { sw: 1.8 }) +
-  [40, 60, 80].map((x) => R(x - 2, 28, 4, 20, 1.5, '#7fd3e6', { sw: 1.2 }) + E(x, 24, 3, 5, '#ffd45c', { s: false })).join('') +
-  [24, 44, 64, 84, 100].map((x) => C(x, 108, 3, '#ff5c7a', { sw: 1.2 })).join('') + sparkle(108, 40, 6, '#ffe066');
+const bigCake = () => {
+  const dots = [-0.6, -0.2, 0.25, 0.7, 1.1, 1.5].map((t) => { const a = Math.PI / 4 + t; const [x, y] = ip(7.5 * Math.cos(a), 7.5 * Math.sin(a), 32); return C(x, y, 2.6, '#ff5c7a', { sw: 1.2 }); }).join('');
+  const candles = [-2.5, 0, 2.5].map((x) => { const [a, b] = ip(x, -x * 0.3, 74); return R(a - 2, b - 16, 4, 16, 1.5, '#7fd3e6', { sw: 1.2 }) + E(a, b - 20, 2.6, 4.4, '#ffd45c', { s: false }); }).join('');
+  return disc(0, 0, 0, 4, '#c9ccd6') + cyl(0, 0, 1.3, 0, 20, '#c9ccd6') + cyl(0, 0, 9, 20, 3, '#ffffff') +
+    cyl(0, 0, 7.5, 23, 26, '#ffd3e0', '#ffffff') + hoop(0, 0, 7.5, 45, '#ffffff', 5) + dots +
+    cyl(0, 0, 5, 49, 24, '#c9b3ff', '#ffffff') + hoop(0, 0, 5, 68, '#ffffff', 4.5) + candles + sparkle(40, -96, 6, '#ffe066');
+};
 
 const coffeeMachine = () =>
-  R(16, 10, 88, 110, 10, '#c9ccd6') + R(24, 18, 72, 28, 5, '#5b6b7a') + C(40, 32, 6, '#ff6b6b', { sw: 1.4 }) + C(60, 32, 6, '#7cc96a', { sw: 1.4 }) + C(80, 32, 6, '#ffd45c', { sw: 1.4 }) +
-  R(30, 50, 60, 54, 4, '#3a3540') + R(52, 50, 16, 10, 2, '#9aa6b2') + R(48, 82, 24, 22, 4, '#ffffff') + L('M72 88 q8 0 8 6 q0 6 -8 6', '#3b2f2f', 2.4) +
-  L('M54 76 q-3 -5 0 -9 M62 76 q-3 -5 0 -9', '#ffffff', 2) + R(10, 118, 100, 10, 4, '#9aa6b2');
+  blkC(0, 0, 14, 12, 78, '#c9ccd6') + onL(6, -6, 6, 60, 72, '#5b6b7a') +
+  [-3.5, 0, 3.5].map((x, i) => { const [a, b] = ip(x, 6, 66); return C(a, b, 3.2, ['#ff6b6b', '#7cc96a', '#ffd45c'][i], { sw: 1.2 }); }).join('') +
+  onL(6, -5, 5, 8, 52, '#3a3540') + onL(6, -1.2, 1.2, 44, 52, '#9aa6b2', { sw: 1.4 }) +
+  blkC(0, 8, 11, 4, 4, '#9aa6b2') + cyl(0, 8, 1.9, 4, 9, '#ffffff', '#8b5a3c') +
+  L('M-6 -70 q-3 -6 0 -10 M2 -72 q-3 -6 0 -10', '#ffffff', 2, { op: 0.8 });
+
+const register = () =>
+  blkC(0, 0, 14, 12, 14, '#7fd3e6') + onL(6, -6, 6, 3, 9, '#5b9fb8', { sw: 1.4 }) +
+  blkC(0, 2.5, 12, 6, 4, '#5b9fb8', undefined, undefined, 14) +
+  [-4, 0, 4].map((x) => onT(18, x - 1.4, 1, x + 1.4, 3, '#ffffff', { sw: 1 }) + onT(18, x - 1.4, 3.6, x + 1.4, 5.4, '#ffffff', { sw: 1 })).join('') +
+  blkC(0, -3, 9, 3, 18, '#3a3540', undefined, undefined, 14) + onL(-1.5, -3.5, 3.5, 21, 29, '#7ff0b8', { s: false });
+
+const basket = () =>
+  blkC(0, 0, 16, 10, 12, '#c98f55', '#b5743f', '#a5713f') + onL(5, -8, 8, 4, 4.6, '#8b5a3c', { s: false }) + onL(5, -8, 8, 8, 8.6, '#8b5a3c', { s: false }) +
+  rodX(-6, 6, -1.8, 15, 2.6, '#e9a55f', '#f2b05e', { sw: 1.8 }) + rodX(-5, 6, 2, 14, 2.4, '#f2b05e', '#f6d3a8', { sw: 1.8 });
 
 function bakeryBg() {
   const shelves = [30, 52, 74].map((y) => R(8, y, 84, 3, 1, '#c98f55', { sw: 1.4 })).join('');
@@ -53,12 +71,40 @@ function bakeryBg() {
     R(10, 16, 36, 30, 2, '#3e4a4a', { s: '#c98f55', sw: 5 }) + L('M15 24 h20 M15 30 h26 M15 36 h16 M15 42 h22', '#ffffff', 1.5, { op: 0.8 }) + C(40, 24, 2.4, '#ff9fb2', { s: false }) +
     windowFrame(58, 18, 30, 34, '#ffffff', '#cdeefc') + P('M56 16 H90 V22 Q81 28 73 22 Q65 28 56 22 Z', '#ff9fb2', { sw: 1.4 }) +
     [30, 72].map((x) => L(`M${x} 0 V8`, '#3b2f2f', 1.2) + P(`M${x - 4} 12 Q${x} 6 ${x + 4} 12 Z`, '#ffd45c', { sw: 1.2 })).join('');
-  const front = isoBox(6, 8, 22, 60, 50, '#ffd3e0', '#ffb3c6', '#f09ab0') +
-    sprites([
-      { x: 14, y: 20, svg: `<g transform="translate(-24 -62) scale(0.4)">${bigCake()}</g>`, h: 50 },
-      { x: 14, y: 48, svg: R(-14, -20, 28, 20, 4, '#e6f6ff', { fo: 0.8 }) + E(0, -8, 9, 5, '#f2b05e', { sw: 1.4 }), h: 50 },
-      { x: 80, y: 8, svg: pottedPlant('#ffffff', '#7cc96a', 80) },
-    ]);
+  // pastry counter standing out in the room, with the baker's side toward the bread shelves
+  const CX0 = 40, CY0 = 42, CW = 26, CD = 78, CH = 80;
+  const pastryRow = (y: number, kinds: string[]) => kinds.map((c, i) => {
+    const u = 9 + i * 10;
+    return c === 'cro'
+      ? P(`M${u - 3.6} ${y} Q${u} ${y - 12} ${u + 3.6} ${y} Z`, '#e9a55f', { sw: 1.3 })
+      : c === 'don'
+        ? R(u - 3.6, y - 9, 7.2, 9, 3.5, '#ff9fc0', { sw: 1.3 }) + R(u - 1.2, y - 6, 2.4, 3, 1.2, '#fff3e6', { s: false })
+        : R(u - 3.4, y - 10, 6.8, 10, 2, c, { sw: 1.3 }) + R(u - 3.4, y - 13, 6.8, 4, 1.8, '#ffffff', { sw: 1 });
+  }).join('');
+  const display = faceX(CX0 + CW, CY0,
+    R(0, -12, CD, 12, 0, '#e98aa4', { s: false }) + L(`M0 -12 H${CD}`, '#d9738f', 1.4) +
+    R(4, -72, CD - 8, 50, 2, '#e6f6ff', { sw: 2 }) + L(`M4 -47 H${CD - 4}`, '#ffffff', 2.4) +
+    pastryRow(-50, ['cro', '#ffd3e0', 'don', 'cro', '#c9b3ff', 'don', '#ffe066']) +
+    pastryRow(-25, ['#ffe066', 'cro', '#ff9fb2', 'don', 'cro', '#ffd3e0', 'cro']) +
+    L('M10 -68 L17 -61 M54 -68 L62 -60', '#ffffff', 2, { op: 0.8 }));
+  const endPanel = faceY(CY0 + CD, CX0,
+    R(0, -12, CW, 12, 0, '#ff9fb2', { s: false }) +
+    G(P('M0 -28 Q-16 -38 -13 -48 Q-9 -57 0 -48 Q9 -57 13 -48 Q16 -38 0 -28 Z', '#ffffff', { s: false, op: 0.9 }), `translate(${CW / 2} 0) scale(${1 / 3.98 * 1.2} 1)`));
+  // café nook: one step up along the window wall, wooden floor, window seat, low rail with an opening
+  const NX = 30, ND = 32, NH = 20, GAP0 = 76, GAP1 = 96, up = (inner: string) => G(inner, `translate(0 ${-NH})`);
+  const nookRail = (len: number, gaps: Array<[number, number]>) => {
+    const open = (u: number) => gaps.some(([a, b]) => u > a && u < b);
+    const posts = Array.from({ length: Math.floor(len / 6) + 1 }, (_, i) => i * 6).filter((u) => !open(u));
+    const segs: string[] = [];
+    let start = 0;
+    for (const [a, b] of [...gaps, [len, len] as [number, number]]) { if (a > start) segs.push(`M${start} ${-NH - 34} H${a}`); start = b; }
+    return posts.map((u) => L(`M${u} ${-NH} V${-NH - 34}`, '#c98f55', 2.4)).join('') + L(segs.join(' '), '#3b2f2f', 6) + L(segs.join(' '), '#ffd3e0', 3.6);
+  };
+  const nook =
+    isoBox(NX, 0, 150 - NX, ND, NH, '#e9c28f', '#f09ab0', '#e07f98') + onFloorAt(NH, planks('#e9c28f', 6, 'x', 4, [NX, 0, 150, ND])) +
+    up(isoBox(56, 0, 84, 9, 30, '#ffffff', '#f2e6f0', '#e6d6e2')) + up(onFloorAt(30, [0, 1, 2, 3].map((i) => R(58 + i * 20.5, 1, 19, 7, 2.5, '#ff9fb2', { sw: 1.4 })).join(''))) +
+    faceY(ND, NX, nookRail(150 - NX, [[GAP0 - NX, GAP1 - NX]])) + faceX(NX, 0, nookRail(ND, []));
+  const front = nook + isoBox(CX0, CY0, CW, CD, CH, '#fff3e6', '#ffb3c6', '#f09ab0') + display + endPanel;
   return room({
     mat: '#f2b5a7', left: '#bfe8dc', right: '#ffd9d2', floor: '#fff3e6',
     leftDecor: left, rightDecor: right, floorDecor: tiles('#fff3e6', '#f7c9c0', 10), front,
@@ -81,10 +127,12 @@ export const bakery: SceneDef = {
     char('bake-duck-tray', 'Duck with cookies', { sp: 'duck', body: ['apron', '#c9b3ff'], hat: 'chef', held: 'tray' }),
     char('bake-dog-donut', 'Dog eating a donut', { sp: 'dog', body: ['tee', '#7fb7dd'], held: 'donut', mouth: 'open' }),
     char('bake-hedgehog-cocoa', 'Hedgehog with cocoa', { sp: 'hedgehog', body: ['sweater', '#ffd45c'], held: 'cocoa', pose: 'sit', eyes: 'happy' }),
-    obj('bake-table', 'Café table', cafeTable(), [6, 24, 128, 80], 0.75),
-    obj('bake-counter', 'Pastry counter', counter(), [6, 6, 168, 124], 0.8),
-    obj('bake-oven', 'Oven', oven(), [10, -16, 120, 160], 0.7),
-    obj('bake-cake', 'Party cake', bigCake(), [6, 16, 110, 144], 0.55),
-    obj('bake-coffee', 'Coffee machine', coffeeMachine(), [6, 6, 108, 126], 0.55),
+    obj('bake-table', 'Café table', cafeTable(), [-120, -200, 240, 240], 0.9),
+    obj('bake-counter', 'Pastry counter', counter(), [-120, -200, 240, 240], 0.9),
+    obj('bake-oven', 'Oven', oven(), [-120, -200, 240, 240], 0.9),
+    obj('bake-cake', 'Party cake', bigCake(), [-120, -200, 240, 240], 0.85),
+    obj('bake-basket', 'Bread basket', basket(), [-120, -200, 240, 240], 0.9),
+    obj('bake-register', 'Cash register', register(), [-120, -200, 240, 240], 0.9),
+    obj('bake-coffee', 'Coffee machine', coffeeMachine(), [-120, -200, 240, 240], 0.8),
   ],
 };

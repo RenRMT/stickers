@@ -63,9 +63,9 @@ export function scatter(seed: number, count: number, fn: (r: () => number) => st
 
 /** Potted plant, base at (0,0). */
 export const pottedPlant = (pot = '#e9a87a', leafC = '#7cc96a', h = 70) =>
+  P(`M-18 ${-h * 0.4} L-13 -4 Q0 4 13 -4 L18 ${-h * 0.4} Z`, pot) + E(0, -h * 0.4, 20, 9, shade(pot, -0.1)) + E(0, -h * 0.4, 15, 6, '#7a5240', { s: false }) +
   leaf(0, -h * 0.4, -140, h * 0.6, leafC) + leaf(0, -h * 0.4, -40, h * 0.6, leafC) + leaf(0, -h * 0.45, -95, h * 0.62, shade(leafC, -0.1)) +
-  leaf(0, -h * 0.35, -170, h * 0.45, leafC) + leaf(0, -h * 0.35, -10, h * 0.45, leafC) +
-  P(`M-18 ${-h * 0.4} L18 ${-h * 0.4} L13 0 L-13 0 Z`, pot) + R(-20, -h * 0.4 - 6, 40, 8, 3, shade(pot, -0.1));
+  leaf(0, -h * 0.35, -170, h * 0.45, leafC) + leaf(0, -h * 0.35, -10, h * 0.45, leafC);
 
 /** Stars sprinkled in a rect (for windows). */
 export const starfield = (seed: number, x: number, y: number, w: number, h: number, n = 18) =>

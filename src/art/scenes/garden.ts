@@ -1,16 +1,22 @@
 import { char, obj } from '../animals/base';
-import { fp, isoBox, room, sprites } from '../iso';
-import { FLOOR, LEFT, RIGHT, bush, fill, leaf, pottedPlant, scatter, type Box } from '../objects/common';
+import { faceY, fp, isoBox, onFloorAt, room, sprites } from '../iso';
+import { FLOOR, LEFT, RIGHT, fill, leaf, pottedPlant, scatter, type Box } from '../objects/common';
 import { C, E, L, P, R, rng, star } from '../svg';
+import { blkC, cyl, ip, line, onL, onT, poly, ringY, stand, wheelY } from '../objects/isoprop';
 import type { SceneDef } from '../types';
 
 const bloom = (x: number, y: number, r: number, c: string) =>
   [0, 72, 144, 216, 288].map((a) => C(x + Math.cos((a * Math.PI) / 180) * r, y + Math.sin((a * Math.PI) / 180) * r, r * 0.85, c, { sw: 1.4 })).join('') + C(x, y, r * 0.7, '#ffe066', { sw: 1.2 });
 
-const wheelbarrow = () =>
-  L('M40 70 L20 108 M120 60 L170 40', '#8b5a3c', 6) + P('M20 40 L140 40 L120 84 L44 84 Z', '#5cc9a7') + L('M30 52 H134', '#3e9c80', 2) +
-  C(36, 108, 16, '#3a3540') + C(36, 108, 6, '#c9ccd6') + L('M110 84 L104 112', '#5b6b7a', 4) +
-  bloom(54, 34, 6, '#ff8fb8') + bloom(80, 30, 7, '#ffd45c') + bloom(106, 34, 6, '#c9b3ff') + leaf(70, 40, -150, 22, '#7cc96a') + leaf(94, 40, -30, 22, '#7cc96a');
+const wheelbarrow = () => {
+  const rim = (x: number, y: number) => ip(x, y, 40), bot = (x: number, y: number) => ip(x, y, 18);
+  return line([ip(-16, -7, 40), ip(-31, -7, 36)], '#a5713f', 4) + line([ip(-12, -5, 18), ip(-13, -5, 0)], '#5b6b7a', 3) +
+    poly([rim(-16, -9), rim(10, -9), rim(10, 9), rim(-16, 9)], '#5c3d2e') + onT(34, -13, -6, 7, 6, '#7a5240', { sw: 1.6 }) +
+    poly([rim(-16, 9), rim(10, 9), bot(7, 5.5), bot(-11, 5.5)], '#5cc9a7') + poly([rim(10, -9), rim(10, 9), bot(7, 5.5), bot(7, -5.5)], '#4fb595') +
+    line([ip(-12, 5, 18), ip(-13, 5, 0)], '#5b6b7a', 3) + line([ip(-16, 7, 40), ip(-31, 7, 36)], '#a5713f', 4) +
+    line([ip(-8, 6, 20), ip(16, 0, 25)], '#5b6b7a', 3) + wheelY(1, 16, 5.5, '#3a3540') +
+    stand(-6, -2, 34, bloom(0, -6, 5, '#ff8fb8') + leaf(-4, -2, -150, 12, '#7cc96a'));
+};
 
 const sunflowerBig = () =>
   L('M60 200 Q56 140 60 70', '#5aa84a', 6) + leaf(58, 150, -160, 40, '#7cc96a') + leaf(60, 120, -20, 40, '#7cc96a') +
@@ -19,8 +25,9 @@ const sunflowerBig = () =>
   E(48, 57, 3.5, 2, '#ff9d9d', { s: false, op: 0.8 }) + E(72, 57, 3.5, 2, '#ff9d9d', { s: false, op: 0.8 });
 
 const flowerBox = () =>
-  R(10, 60, 160, 44, 6, '#c98f55') + L('M10 74 H170 M10 88 H170', '#a5713f', 1.6) + E(90, 60, 78, 6, '#6b4a3a') +
-  [26, 56, 90, 124, 154].map((x, i) => L(`M${x} 60 V${36 - (i % 2) * 8}`, '#5aa84a', 3) + leaf(x, 50, i % 2 ? -30 : -150, 16, '#7cc96a') + bloom(x, 30 - (i % 2) * 8, 6, ['#ff8fb8', '#ff6b6b', '#c9b3ff', '#ffb347', '#7fb7dd'][i])).join('');
+  blkC(0, 0, 44, 12, 22, '#c98f55', '#b5743f', '#a5713f') + onL(6, -22, 22, 10.5, 11.5, '#a5713f', { s: false }) + onT(22, -21, -5, 21, 5, '#7a5240', { sw: 1.6 }) +
+  [-16, -8, 0, 8, 16].map((x, i) => stand(x, (i % 2) * 2 - 1, 22, L('M0 0 V-26', '#5aa84a', 3) + leaf(0, -12, i % 2 ? -30 : -150, 14, '#7cc96a') +
+    bloom(0, -28, 6, ['#ff8fb8', '#ff6b6b', '#c9b3ff', '#ffb347', '#7fb7dd'][i]))).join('');
 
 const bee = () =>
   E(40, 22, 14, 18, '#e6f6ff', { fo: 0.7, t: 'rotate(-20 40 22)' }) + E(64, 20, 14, 18, '#e6f6ff', { fo: 0.7, t: 'rotate(20 64 20)' }) +
@@ -29,8 +36,10 @@ const bee = () =>
   L('M28 32 Q22 20 26 12 M36 30 Q34 20 40 14', '#3b2f2f', 1.8) + C(26, 12, 2.4, '#3b2f2f', { s: false }) + C(40, 14, 2.4, '#3b2f2f', { s: false });
 
 const birdhouse = () =>
-  R(54, 90, 12, 90, 3, '#c98f55') + R(24, 40, 72, 60, 6, '#7fb7dd') + P('M14 46 L60 6 L106 46 Z', '#ff6b6b') + C(60, 66, 12, '#3a3540') + R(56, 80, 8, 14, 2, '#c98f55') +
-  C(60, 6, 4, '#ffd45c', { sw: 1.4 }) + bloom(34, 98, 5, '#ff8fb8');
+  cyl(0, 0, 1.3, 0, 112, '#c98f55') + blkC(0, 0, 16, 16, 30, '#ff9fb2', '#ff8fa8', '#e87894', 110) +
+  poly([ip(8, -8, 140), ip(8, 8, 140), ip(8, 0, 156)], '#ff9fb2') +
+  poly([ip(-10, 10, 136), ip(10, 10, 136), ip(10, 0, 158), ip(-10, 0, 158)], '#5cc9a7') + line([ip(-10, 0, 158), ip(10, 0, 158)], '#3e9c80', 3) +
+  poly(ringY(8, 0, 126, 2.8), '#3b2f2f') + line([ip(0, 8, 115), ip(0, 12, 115)], '#8b5a3c', 3) + stand(-2, 9, 0, bloom(0, -8, 5, '#ffd45c'));
 
 function gardenBg() {
   const r = rng(61);
@@ -44,20 +53,17 @@ function gardenBg() {
   const beds: Box[] = [[4, 52, 44, 92], [54, 52, 94, 92], [104, 52, 144, 92], [54, 104, 94, 144]];
   const floor = fill('#e2c7a2', FLOOR) +
     Array.from({ length: 15 }, (_, i) => L(`M0 ${i * 10 + 5} H150`, '#cfae84', 1.1)).join('') +
-    beds.map(([x0, y0, x1, y1]) => R(x0, y0, x1 - x0, y1 - y0, 3, '#7a5240', { s: false })).join('') +
-    scatter(9, 48, () => { const [bx, by] = beds[Math.floor(r() * beds.length)]; const x = bx + 2 + r() * 36, y = by + 4 + r() * 32; return L(`M${x} ${y} q-1 -2 -2.5 -2.5 M${x} ${y} q1 -2 2.5 -2.5`, '#7cc96a', 1.6); });
-  const planter = isoBox(6, 6, 22, 54, 28, '#7a5240', '#c98f55', '#a5713f');
-  const flowers = scatter(12, 10, () => {
-    const [x, y] = fp(10 + r() * 14, 10 + r() * 46, 28);
-    return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})">${L('M0 0 V-16', '#5aa84a', 2)}${bloom(0, -18, 4, ['#ff8fb8', '#ffd45c', '#c9b3ff', '#ff6b6b'][Math.floor(r() * 4)])}</g>`;
-  });
-  const front = planter + flowers + sprites([
-    { x: 70, y: 8, svg: pottedPlant('#e9a87a', '#7cc96a', 90) },
-    { x: 88, y: 8, svg: bush(24, '#9ccf8a') },
-    { x: 8, y: 82, svg: pottedPlant('#7fb7dd', '#5aa84a', 60) },
-    { x: 8, y: 128, svg: pottedPlant('#ff9fb2', '#7cc96a', 80) },
-    { x: 124, y: 8, svg: pottedPlant('#c9b3ff', '#5aa84a', 70) },
-  ]);
+    beds.map(([x0, y0, x1, y1]) => R(x0 - 1, y0 - 1, x1 - x0 + 3, y1 - y0 + 3, 2, '#cfae84', { s: false, op: 0.7 })).join('');
+  const BH = 14;
+  const raisedBeds = [...beds].sort((a, b) => a[0] + a[1] - (b[0] + b[1])).map(([x0, y0, x1, y1], bi) =>
+    isoBox(x0, y0, x1 - x0, y1 - y0, BH, '#7a5240', '#c98f55', '#a5713f') +
+    onFloorAt(BH, R(x0 + 1.5, y0 + 1.5, x1 - x0 - 3, y1 - y0 - 3, 1, 'none', { s: '#a5713f', sw: 1.4 }) +
+      scatter(20 + bi, 14, () => { const x = x0 + 5 + r() * (x1 - x0 - 10), y = y0 + 5 + r() * (y1 - y0 - 10); return L(`M${x} ${y} q-1 -2 -2.5 -2.5 M${x} ${y} q1 -2 2.5 -2.5`, '#7cc96a', 1.8); }))).join('');
+  const bench = isoBox(64, 4, 60, 14, 46, '#c98f55', '#b5743f', '#a5713f') +
+    onFloorAt(46, L('M64 8.5 H124 M64 13 H124', '#a5713f', 1.2)) +
+    faceY(18, 64, R(3, -38, 26, 30, 1.5, '#5c3d2e', { sw: 1.6 }) + R(31, -38, 26, 30, 1.5, '#5c3d2e', { sw: 1.6 }) +
+      R(6, -16, 7, 8, 1.5, '#e9a87a', { sw: 1.2 }) + R(14, -14, 6, 6, 1.5, '#e9a87a', { sw: 1.2 }) + R(36, -20, 14, 12, 2, '#c9a46a', { sw: 1.2 }) + L('M38 -20 l3 -5 M44 -20 l1 -6', '#5aa84a', 1.6));
+  const front = bench + raisedBeds;
   return room({ mat: '#9ccf8a', left: '#d8f3ea', right: '#d8f3ea', floor: '#e2c7a2', leftDecor: glass(1, LEFT), rightDecor: glass(2, RIGHT), floorDecor: floor, front });
 }
 
@@ -77,11 +83,13 @@ export const garden: SceneDef = {
     char('gar-hedgehog-sun', 'Hedgehog with sunflower', { sp: 'hedgehog', body: ['overalls', '#7fb7dd'], held: 'sunflower' }),
     char('gar-pig-mud', 'Pig in boots', { sp: 'pig', body: ['overalls', '#ffd45c'], held: 'carrot', pose: 'sit', eyes: 'happy' }),
     char('gar-duck-water', 'Duck watering', { sp: 'duck', body: ['tee', '#7fd3e6'], hat: 'flower', held: 'watering' }),
-    obj('gar-barrow', 'Wheelbarrow', wheelbarrow(), [2, 14, 176, 112], 0.7),
+    obj('gar-barrow', 'Wheelbarrow', wheelbarrow(), [-120, -200, 240, 240], 0.9),
     obj('gar-sunflower', 'Sunflower', sunflowerBig(), [14, 2, 96, 200], 0.6),
-    obj('gar-box', 'Flower box', flowerBox(), [6, 12, 168, 96], 0.6),
+    obj('gar-box', 'Flower box', flowerBox(), [-120, -200, 240, 240], 0.85),
     obj('gar-bee', 'Bumblebee', bee() + star(96, 20, 5, '#ffe066'), [10, 0, 94, 84], 0.4),
-    obj('gar-birdhouse', 'Birdhouse', birdhouse(), [8, 0, 104, 184], 0.55),
+    obj('gar-birdhouse', 'Birdhouse', birdhouse(), [-120, -200, 240, 240], 0.8),
+    obj('gar-pot-blue', 'Little blue pot', pottedPlant('#7fb7dd', '#5aa84a', 60), [-30, -60, 60, 62], 1.0),
+    obj('gar-pot-pink', 'Little pink pot', pottedPlant('#ff9fb2', '#7cc96a', 76), [-34, -76, 68, 78], 1.0),
     obj('gar-plant', 'Big plant', `<g transform="translate(60 120)">${pottedPlant('#e9a87a', '#7cc96a', 110)}</g>`, [0, 0, 120, 124], 0.7),
   ],
 };

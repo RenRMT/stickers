@@ -1,5 +1,5 @@
 import { char, obj } from '../animals/base';
-import { CX, TOPY, room, sprites } from '../iso';
+import { CX, TOPY, faceX, isoBox, onFloorAt, room, sprites, stairs } from '../iso';
 import { LEFT, RIGHT, fill, picture, planks, windowFrame, type Box } from '../objects/common';
 import { C, E, L, P, R, sparkle, star } from '../svg';
 import type { SceneDef } from '../types';
@@ -17,13 +17,13 @@ const ghost = () =>
   E(60, 72, 5, 6, '#3b2f2f', { s: false }) + E(38, 66, 6, 3.5, '#ff9fc0', { s: false, op: 0.7 }) + E(82, 66, 6, 3.5, '#ff9fc0', { s: false, op: 0.7 });
 
 const cauldron = () =>
-  L('M20 130 L30 110 M100 130 L90 110', '#3a3540', 5) +
-  E(60, 90, 50, 36, '#3a3540') + E(60, 60, 52, 12, '#4a4552') + E(60, 60, 44, 8, '#7ff0b8', { sw: 2 }) +
-  C(46, 50, 7, '#7ff0b8') + C(64, 42, 9, '#7ff0b8') + C(78, 52, 5, '#7ff0b8') + C(56, 28, 4, '#c9b3ff', { sw: 1.6 }) + C(72, 20, 3, '#c9b3ff', { sw: 1.6 }) +
-  L('M30 86 Q60 100 90 86', '#4a4552', 2) + sparkle(96, 30, 6, '#ffe066');
+  L('M-36 -6 L-30 -30 M36 -6 L30 -30 M0 4 L0 -20', '#3a3540', 5) +
+  E(0, -46, 50, 40, '#3a3540') + E(0, -62, 52, 28, '#4a4552') + E(0, -62, 44, 22, '#7ff0b8', { sw: 2 }) +
+  C(-14, -66, 7, '#7ff0b8') + C(6, -72, 9, '#7ff0b8') + C(20, -62, 5, '#7ff0b8') + C(-4, -96, 4, '#c9b3ff', { sw: 1.6 }) + C(12, -110, 3, '#c9b3ff', { sw: 1.6 }) +
+  L('M-34 -36 Q0 -20 34 -36', '#4a4552', 2) + sparkle(40, -100, 6, '#ffe066');
 
 const candelabra = () =>
-  E(60, 150, 26, 7, '#ffd45c') + R(55, 70, 10, 80, 3, '#ffd45c') + P('M20 70 Q20 96 60 96 Q100 96 100 70', 'none', { sw: 8 }) + P('M20 70 Q20 96 60 96 Q100 96 100 70', 'none', { s: '#ffd45c', sw: 4.5 }) +
+  E(60, 148, 26, 14, '#ffd45c') + R(55, 70, 10, 80, 3, '#ffd45c') + P('M20 70 Q20 96 60 96 Q100 96 100 70', 'none', { sw: 8 }) + P('M20 70 Q20 96 60 96 Q100 96 100 70', 'none', { s: '#ffd45c', sw: 4.5 }) +
   [20, 60, 100].map((x) => R(x - 6, 36, 12, 34, 3, '#fff8ee') + P(`M${x} 18 Q${x + 7} 28 ${x} 34 Q${x - 7} 28 ${x} 18 Z`, '#ffb347', { sw: 1.6 }) + E(x, 70, 10, 3, '#ffd45c')).join('');
 
 const bat = () =>
@@ -42,7 +42,6 @@ function hauntedBg() {
     R(x0, 80, x1 - x0, 20, 0, '#3e2c52', { s: false }) + L(`M${x0} 80 H${x1}`, '#2b1f3a', 2.5);
   const left = paper('#4a3566', '#55407a', LEFT) +
     picture(-40, 22, 22, 28, E(-29, 34, 6, 7, '#c9e6b9', { s: false }) + P('M-38 50 Q-29 40 -20 50 Z', '#5aa84a', { s: false }) + C(-31, 33, 0.9, '#3b2f2f', { s: false }) + C(-27, 33, 0.9, '#3b2f2f', { s: false }), '#c9a46a') +
-    R(-12, 40, 8, 40, 2, '#5c4a4a', { sw: 1.6 }) + R(-10, 30, 4, 10, 1, '#fff8ee', { sw: 1 }) + E(-8, 28, 1.4, 2.4, '#ffb347', { s: false }) +
     windowFrame(14, 16, 32, 44, '#3e2c52', '#26304f') + C(34, 28, 6, '#fff1b8', { s: false }) + C(32, 26, 5, '#26304f', { s: false, op: 0 }) +
     P('M18 44 l4 -3 l4 3 l-4 -1 Z M38 50 l3 -2 l3 2 l-3 -1 Z', '#1f1a2e', { s: false }) + sparkle(20, 22, 1.6, '#ffffff') +
     picture(60, 18, 26, 32, E(73, 32, 7, 8, '#b9aadb', { s: false }) + P('M64 50 Q73 38 82 50 Z', '#7a5aa6', { s: false }) + C(70, 31, 1, '#3b2f2f', { s: false }) + C(76, 31, 1, '#3b2f2f', { s: false }), '#c9a46a');
@@ -52,15 +51,38 @@ function hauntedBg() {
     P('M44 80 Q46 64 52 70 Q54 58 58 70 Q62 62 64 80 Z', '#ffb347', { s: false }) + P('M48 80 Q50 70 54 74 Q56 66 60 80 Z', '#ffe066', { s: false }) +
     R(36, 34, 6, 8, 1, '#fff8ee', { sw: 1 }) + E(39, 32, 1.2, 2, '#ffb347', { s: false }) + R(64, 36, 6, 6, 1, '#fff8ee', { sw: 1 }) + E(67, 34, 1.2, 2, '#ffb347', { s: false }) +
     picture(10, 14, 14, 18, star(17, 23, 4, '#ffe066', { s: false }), '#c9a46a') + picture(82, 14, 12, 16, C(88, 22, 3, '#7ff0b8', { s: false }), '#c9a46a');
-  const front = sprites([
-    { x: 14, y: 16, svg: `<g transform="translate(-30 -52) scale(0.5)">${jackOLantern()}</g>` },
-    { x: 24, y: 10, svg: `<g transform="translate(-22 -40) scale(0.36)">${jackOLantern()}</g>` },
-    { x: 66, y: 8, svg: `<g transform="translate(-30 -78) scale(0.5)">${candelabra()}</g>` },
+  const clock =
+    R(-22, -36, 44, 36, 3, '#4a3838') + R(-16, -122, 32, 88, 3, '#5c4a4a') + R(-10, -114, 20, 70, 9, '#26304f', { sw: 2 }) +
+    L('M0 -112 V-62', '#c9a46a', 2) + C(0, -60, 7, '#ffd45c', { sw: 1.6 }) +
+    R(-24, -176, 48, 56, 5, '#4a3838') + P('M-24 -170 Q0 -196 24 -170 Z', '#5c4a4a') + C(0, -148, 17, '#fff8ee', { sw: 2 }) +
+    L('M0 -148 V-160 M0 -148 L8 -144', '#3b2f2f', 2.4) + [0, 90, 180, 270].map((a) => C(Math.cos((a * Math.PI) / 180) * 12, -148 + Math.sin((a * Math.PI) / 180) * 12, 1.4, '#3b2f2f', { s: false })).join('') +
+    E(-14, -186, 8, 3, '#2b1f3a', { op: 0.4, s: false });
+  // grand staircase up the left wall to a landing in the back corner
+  const LW = 24, LD = 34, LH = 140, SW = 22, SL = 80, SN = 10;
+  const banister = (pts: Array<[number, number]>, posts: number[]) =>
+    L(`M${pts.map(([u, h]) => `${u} ${-h - 40}`).join(' L')}`, '#2b1f3a', 5) + L(`M${pts.map(([u, h]) => `${u} ${-h - 40}`).join(' L')}`, '#7a5240', 3) +
+    posts.map((u) => {
+      const [u0, h0] = pts[0], [u1, h1] = pts[pts.length - 1];
+      const h = h0 + ((h1 - h0) * (u - u0)) / (u1 - u0);
+      return L(`M${u} ${-h - 40} V${-h}`, '#7a5240', 2);
+    }).join('');
+  const underDoor =
+    R(9, -82, 16, 82, 2, '#2b1f3a', { sw: 2 }) + R(10.5, -78, 13, 78, 1.5, '#1a1424', { s: false }) +
+    E(15, -40, 1.1, 4, '#ffe066', { s: false }) + E(19, -40, 1.1, 4, '#ffe066', { s: false }) + R(8, -86, 18, 5, 1.5, '#5c4a4a', { sw: 1.4 });
+  const staircase =
+    isoBox(0, 0, LW, LD, LH, '#6b4f45', '#5c4a4a', '#4a3838') + onFloorAt(LH, planks('#6b4f45', 6, 'y', 4, [0, 0, LW, LD])) +
+    faceX(LW, 0, underDoor + banister([[0, LH], [LD, LH]], [4, 10, 16, 22, 28])) +
+    stairs(0, LD, SW, SL, LH, SN, '-y', '#7a3e5c', '#5c4a4a', '#4a3838') +
+    faceX(SW, LD, banister([[0, LH], [SL, LH / SN]], [8, 16, 24, 32, 40, 48, 56, 64, 72]) +
+      R(SL - 2, -LH / SN - 52, 4, 52, 1, '#7a5240', { sw: 1.6 }) + R(SL - 3, -LH / SN - 58, 6, 7, 2, '#c9a46a', { sw: 1.4 }) +
+      R(-2, -LH - 52, 4, 52, 1, '#7a5240', { sw: 1.6 }) + R(-3, -LH - 58, 6, 7, 2, '#c9a46a', { sw: 1.4 }));
+  const front = staircase + sprites([
+    { x: 92, y: 5, svg: clock },
   ]);
   return room({
     mat: '#5b3f7a', left: '#4a3566', right: '#3e2c52', floor: '#6b4f45',
     leftDecor: left, rightDecor: right,
-    floorDecor: planks('#6b4f45', 8, 'y', 13) + E(46, 50, 26, 22, '#7a3e5c', { s: false }) + E(46, 50, 22, 18, 'none', { s: '#ffd45c', sw: 1.5 }),
+    floorDecor: planks('#6b4f45', 8, 'y', 13) + E(66, 66, 26, 22, '#7a3e5c', { s: false }) + E(66, 66, 22, 18, 'none', { s: '#ffd45c', sw: 1.5 }),
     back: `<g transform="translate(${CX} ${TOPY}) scale(0.8)">${spiderWeb()}</g>`,
     front,
   });
@@ -84,7 +106,7 @@ export const haunted: SceneDef = {
     char('hh-sheep-candy', 'Sheep trick-or-treater', { sp: 'sheep', body: 'pumpkin', hat: 'ears', held: 'candy' }),
     obj('hh-ghost', 'Friendly ghost', ghost(), [2, 10, 116, 114], 0.6),
     obj('hh-pumpkin', "Jack-o'-lantern", jackOLantern(), [8, 12, 104, 96], 0.45),
-    obj('hh-cauldron', 'Cauldron', cauldron(), [6, 10, 108, 124], 0.6),
+    obj('hh-cauldron', 'Cauldron', cauldron(), [-120, -200, 240, 240], 0.6),
     obj('hh-candles', 'Candelabra', candelabra(), [10, 14, 100, 146], 0.5),
     obj('hh-bat', 'Bat', bat(), [0, 14, 120, 46], 0.45),
     obj('hh-web', 'Spider web', spiderWeb(), [-4, -4, 108, 108], 0.6),
