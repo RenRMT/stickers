@@ -139,7 +139,7 @@ function pirateBg() {
   const step = E(mx, my, 24, 11, '#8b5a3c', { sw: 2 }) + E(mx, my - 3, 15, 7, '#a8693a', { sw: 1.6 });
   const front = quarterdeck + hatch + step;
   return room({
-    mat: '#4f7fbf', left: '#bfe6ff', right: '#bfe6ff', floor: '#d9a066',
+    outdoor: true, mat: '#4f7fbf', left: '#bfe6ff', right: '#bfe6ff', floor: '#d9a066',
     leftDecor: left, rightDecor: right, back,
     floorDecor: planks('#d9a066', 8, 'y', 5) + [[30, 30], [110, 70], [60, 130]].map(([x, y]) => C(x, y, 1, '#8b5a3c', { s: false, op: 0.5 })).join(''),
     front,

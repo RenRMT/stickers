@@ -174,7 +174,10 @@ function placePart(p: Part, hand: { far: Pt; near: Pt }) {
   return G(p.svg, `translate(${x.toFixed(1)} ${y.toFixed(1)})${p.t ? ' ' + p.t : ''}`);
 }
 
-export function char(id: string, name: string, spec: AnimalSpec, scale = 0.85): StickerDef {
+/** Characters are placed at this scale unless a sticker says otherwise. */
+export const CHAR_SCALE = 1.3;
+
+export function char(id: string, name: string, spec: AnimalSpec, scale = CHAR_SCALE): StickerDef {
   return { id, name, svg: animal(spec), box: [0, -12, 120, 152], scale };
 }
 

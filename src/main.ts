@@ -2,6 +2,7 @@ import './styles.css';
 import { DEFS } from './art/defs';
 import { SCENES } from './art/scenes';
 import { mountEditor } from './editor';
+import { SURPRISE_ICON, foundEggs } from './editor/eggs';
 import { savedCount } from './state';
 import { WORLD } from './world';
 
@@ -19,10 +20,12 @@ function picker() {
       <ul class="cards">
         ${SCENES.map((s) => {
           const n = savedCount(s.id);
+          const found = foundEggs(s).size, total = s.eggs?.length ?? 0;
           return `<li><a class="card" href="#/s/${s.id}" style="--mat:${s.mat}">
             <svg viewBox="0 0 ${WORLD} ${WORLD}" aria-hidden="true">${s.background()}</svg>
             <span class="name">${s.name}</span>
             ${n ? `<span class="badge">${n} placed</span>` : ''}
+            ${found ? `<span class="badge eggs${found === total ? ' done' : ''}" title="Hidden surprises found">${SURPRISE_ICON}${found}/${total}</span>` : ''}
           </a></li>`;
         }).join('')}
       </ul>

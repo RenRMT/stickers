@@ -1,7 +1,9 @@
 // Editor page: toolbar + stage + sticker sheet for one scene.
 
+import { FLOOR_CENTER } from '../art/iso';
 import type { SceneDef } from '../art/types';
 import { SceneStore } from '../state';
+import { mountEggs } from './eggs';
 import { exportPng } from './export';
 import { attachGestures } from './gestures';
 import { Stage, measureStickers } from './stage';
@@ -22,8 +24,9 @@ const icon = (k: string) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
 
 export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSignal) {
-  measureStickers(scene.stickers);
-  const defs = new Map(scene.stickers.map((d) => [d.id, d]));
+  const all = scene.bonus ? [...scene.stickers, scene.bonus] : scene.stickers;
+  measureStickers(all);
+  const defs = new Map(all.map((d) => [d.id, d]));
   const store = new SceneStore(scene.id, new Set(defs.keys()));
   const stage = new Stage(scene, store, defs);
 
@@ -55,7 +58,19 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
     </div>`;
 
   // ?demo fills an empty scene with every sticker (handy for reviewing artwork)
-  if (new URLSearchParams(location.search).has('demo') && !store.placed.length) {
+  // ?egg=<id> sets up just the stickers that trigger one easter egg (handy for reviewing effects)
+  const params = new URLSearchParams(location.search);
+  const eggDemo = scene.eggs?.find((e) => e.id === params.get('egg'));
+  const demo = params.has('demo') || !!eggDemo;
+  if (eggDemo && !store.placed.length) {
+    const size = (sid: string): [number, number] => {
+      const d = defs.get(sid)!;
+      return [(d.box[2] * d.scale) / 2, (d.box[3] * d.scale) / 2];
+    };
+    eggDemo.demo(size, FLOOR_CENTER[0], FLOOR_CENTER[1] + 120).forEach((d, i) => {
+      store.placed.push({ id: 'egg' + i, sid: d.sid, x: d.x, y: d.y, r: 0, s: defs.get(d.sid)!.scale, f: !!d.f });
+    });
+  } else if (demo && !store.placed.length) {
     const cols = 6;
     scene.stickers.forEach((d, i) => {
       const x = 170 + (i % cols) * 230, y = 260 + Math.floor(i / cols) * 300;
@@ -66,7 +81,8 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
   root.querySelector('.stage-wrap')!.appendChild(stage.svg);
   const tray = root.querySelector<HTMLElement>('.tray')!;
   const count = root.querySelector<HTMLElement>('.sheet-title small')!;
-  buildTray(tray, scene.stickers, store, stage, signal);
+  const eggs = mountEggs(root, scene, store, stage, defs, signal, !demo);
+  buildTray(tray, scene.stickers, store, stage, signal, { bonus: scene.bonus, unlocked: eggs.unlocked, onLocked: eggs.open });
   attachGestures(stage, signal);
 
   const btn = (act: string) => root.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)!;
@@ -75,8 +91,8 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
     btn('undo').disabled = !store.canUndo;
     btn('redo').disabled = !store.canRedo;
     root.querySelectorAll<HTMLButtonElement>('.btn.sel').forEach((b) => (b.disabled = !store.selected));
-    const left = scene.stickers.length - store.placed.length;
-    count.textContent = `${left} of ${scene.stickers.length} left`;
+    const total = scene.stickers.length + (scene.bonus && (eggs.unlocked() || store.isUsed(scene.bonus.id)) ? 1 : 0);
+    count.textContent = `${total - store.placed.length} of ${total} left`;
   };
   const off = store.onChange(update);
   signal.addEventListener('abort', () => off());

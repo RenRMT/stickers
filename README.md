@@ -13,6 +13,8 @@ npm run preview
 
 Add `?demo` to the URL (for example `http://localhost:5173/?demo#/s/film`) to fill an empty scene with every sticker. This is useful when reviewing artwork.
 
+Add `?egg=<id>` (for example `http://localhost:5173/?egg=mallow#/s/camp`) to an empty scene to set up just the stickers that trigger one easter egg. Neither mode saves discoveries.
+
 ## Deploy to GitHub Pages
 
 1. Push this folder to a GitHub repository on the `main` branch.
@@ -27,12 +29,16 @@ Add `?demo` to the URL (for example `http://localhost:5173/?demo#/s/film`) to fi
 | --- | --- | --- |
 | Add sticker | Drag from sheet, or click it | Drag up from sheet, or tap it |
 | Move | Drag | Drag |
-| Rotate + resize | Purple corner handle; wheel = resize, Shift+wheel = rotate | Corner handle or two-finger pinch/twist |
-| Put back on sheet | Red × handle, trash button, or Delete | Red × handle or trash button |
+| Rotate + resize | Wheel = resize, Shift+wheel = rotate | Two-finger pinch/twist |
+| Put back on sheet | Trash button or Delete | Select, then trash button |
 | Flip / layer | F, `]`, `[` or toolbar | Toolbar |
 | Undo / redo | Ctrl+Z / Ctrl+Y | Toolbar |
 
 Each sticker can be used once, like on a real sheet. Scenes autosave to `localStorage`, and **Save picture** downloads a 2000×2000 PNG.
+
+### Hidden surprises
+
+Every scene hides four easter eggs that appear when stickers are arranged a certain way: two stickers close together, a character looking at something (use Flip to turn them), a sticker in or on another one, and a group standing together. The gift button in the toolbar shows progress and hints. Finding all four unlocks a bonus sticker on the sheet. Discoveries are stored separately from the scene, so Undo and Reset don't take them away. The effects are drawn on top of the stickers, never block placement, and are included in the saved picture.
 
 ## Code map
 
@@ -47,7 +53,8 @@ Each sticker can be used once, like on a real sheet. Scenes autosave to `localSt
 - `src/art/scenes/*.ts`: one file per scene, containing the background and its sticker sheet. They are registered in `scenes/index.ts`.
 - `src/editor/`: stage rendering, pointer gestures, the sticker tray and PNG export.
 - `src/state.ts`: placed stickers, undo/redo and persistence.
+- `src/eggs/`: easter eggs. `engine.ts` has the rule builders (`near`, `facing`, `inside`, `group`), `fx.ts` the overlay effects (speech bubbles, hearts, sparkles...), and `scenes.ts` the eggs of every scene. `src/art/bonus.ts` holds the bonus stickers, and `src/editor/eggs.ts` evaluates the eggs, draws the effects, and tracks discoveries.
 
 ### Adding a scene
 
-Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Build the background with `room({...})` and the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add the scene to `SCENES` in `scenes/index.ts`.
+Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Build the background with `room({...})` and the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add the scene to `SCENES` in `scenes/index.ts`. To give it easter eggs, add an entry with the same key to `EGGS` in `src/eggs/scenes.ts` and a bonus sticker to `BONUS` in `src/art/bonus.ts`.

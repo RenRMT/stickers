@@ -119,6 +119,11 @@ export class SceneStore {
     this.end();
   }
 
+  /** A multi-step change (drag, pinch, wheel) is in progress. */
+  get busy() {
+    return this.pending != null;
+  }
+
   get canUndo() {
     return this.undoStack.length > 0;
   }

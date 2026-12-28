@@ -179,6 +179,8 @@ export interface RoomOpts {
   front?: string;
   /** screen-space content drawn before floor decor but after walls (rare) */
   back?: string;
+  /** open sky instead of walls: no corner line where the two walls meet */
+  outdoor?: boolean;
 }
 
 /** Full scene background: mat paper, hexagon room, white die-cut frame. */
@@ -192,7 +194,7 @@ export function room(o: RoomOpts) {
   const lw = Poly([lTop, top, corner, lBot], o.left, { s: false });
   const rw = Poly([top, rTop, rBot, corner], o.right, { s: false });
   const fl = Poly([corner, rBot, bot, lBot], o.floor, { s: false });
-  const edges = P(`M${top.join(' ')} L${corner.join(' ')} M${lBot.join(' ')} L${corner.join(' ')} L${rBot.join(' ')}`, 'none', { s: shade(o.right, -0.45), sw: 3, op: 0.55 });
+  const edges = P(`${o.outdoor ? '' : `M${top.join(' ')} L${corner.join(' ')} `}M${lBot.join(' ')} L${corner.join(' ')} L${rBot.join(' ')}`, 'none', { s: shade(o.right, -0.45), sw: 3, op: 0.55 });
   return (
     `<rect x="0" y="0" width="${WORLD}" height="${WORLD}" fill="${o.mat}"/>` + stripes +
     `<g clip-path="url(#hexclip)">` +

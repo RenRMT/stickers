@@ -8,20 +8,34 @@ import { stickerInner, type Stage } from './stage';
 
 const TAP_SLOP = 8;
 
-function thumb(def: StickerDef) {
+export function thumb(def: StickerDef) {
   const [x, y, w, h] = def.box;
   const pad = 8;
   return `<svg viewBox="${x - pad} ${y - pad} ${w + pad * 2} ${h + pad * 2}" aria-hidden="true">
     <g transform="translate(${x + w / 2} ${y + h / 2})">${stickerInner(def)}</g></svg>`;
 }
 
-export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneStore, stage: Stage, signal: AbortSignal) {
+export interface TrayOpts {
+  /** the scene's bonus sticker, shown as a mystery until unlocked */
+  bonus?: StickerDef;
+  /** can the bonus sticker be used yet? */
+  unlocked?: () => boolean;
+  /** tapping the locked bonus sticker */
+  onLocked?: () => void;
+}
+
+export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneStore, stage: Stage, signal: AbortSignal, opts: TrayOpts = {}) {
+  const { bonus, unlocked = () => true, onLocked } = opts;
+  if (bonus) stickers = [...stickers, bonus];
   el.innerHTML = stickers
     .map(
-      (d) => `<button class="slot" data-sid="${d.id}" title="${d.name}" aria-label="${d.name}">
+      (d) => `<button class="slot${d === bonus ? ' bonus' : ''}" data-sid="${d.id}" title="${d.name}" aria-label="${d.name}">
         <span class="peel"></span>${thumb(d)}</button>`,
     )
     .join('');
+  /** the bonus slot stays a mystery until unlocked, unless it is already in the scene */
+  const isLocked = (sid: string) => sid === bonus?.id && !unlocked() && !store.isUsed(sid);
+  let wasLocked = bonus ? isLocked(bonus.id) : false;
 
   const slots = new Map<string, HTMLButtonElement>();
   el.querySelectorAll<HTMLButtonElement>('.slot').forEach((b) => slots.set(b.dataset.sid!, b));
@@ -33,6 +47,17 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
       b.classList.toggle('used', used);
       b.setAttribute('aria-pressed', String(used));
       b.classList.toggle('selected', !!store.selected && store.byStickerId(sid)?.id === store.selected);
+    }
+    if (bonus) {
+      const b = slots.get(bonus.id)!, locked = isLocked(bonus.id);
+      b.classList.toggle('locked', locked);
+      b.title = locked ? 'Mystery bonus sticker' : bonus.name;
+      b.setAttribute('aria-label', b.title);
+      if (wasLocked && !locked) {
+        b.classList.add('fresh');
+        b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      }
+      wasLocked = locked;
     }
   };
   const off = store.onChange(refresh);
@@ -53,6 +78,10 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     const btn = (e.target as Element).closest<HTMLButtonElement>('.slot');
     if (!btn || (e.button !== 0 && e.pointerType === 'mouse')) return;
     const sid = btn.dataset.sid!;
+    if (isLocked(sid)) {
+      onLocked?.();
+      return;
+    }
     if (store.isUsed(sid)) {
       // tapping a used sticker selects it on the stage
       store.select(store.byStickerId(sid)!.id);

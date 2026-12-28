@@ -1,3 +1,5 @@
+import type { EggDef } from '../eggs/engine';
+
 export interface StickerDef {
   id: string;
   name: string;
@@ -17,4 +19,8 @@ export interface SceneDef {
   /** full background SVG markup (1000x1000) */
   background: () => string;
   stickers: StickerDef[];
+  /** hidden surprises, see eggs/engine.ts */
+  eggs?: EggDef[];
+  /** extra sticker that appears on the sheet once every egg has been found */
+  bonus?: StickerDef;
 }

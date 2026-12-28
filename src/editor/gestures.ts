@@ -1,4 +1,4 @@
-// Pointer handling on the stage: tap-select, drag, rotate/scale handle, two-finger pinch/rotate,
+// Pointer handling on the stage: tap-select, drag, two-finger pinch/rotate,
 // mouse-wheel scale/rotate. Works the same for mouse, pen and touch via Pointer Events.
 
 import { WORLD } from '../world';
@@ -13,7 +13,6 @@ type Pt = { x: number; y: number };
 type Mode =
   | { kind: 'none' }
   | { kind: 'drag'; pid: number; dx: number; dy: number }
-  | { kind: 'rotate'; a0: number; d0: number; r0: number; s0: number }
   | { kind: 'pinch'; a: number; b: number; v0: Pt; m0: Pt; x0: number; y0: number; r0: number; s0: number };
 
 export function attachGestures(stage: Stage, signal: AbortSignal) {
@@ -54,19 +53,6 @@ export function attachGestures(stage: Stage, signal: AbortSignal) {
     if (pointers.size > 1) return;
 
     const target = e.target as Element;
-    const handle = target.closest<SVGGElement>('[data-handle]')?.dataset.handle;
-    const sel = store.get(store.selected);
-    if (handle && sel) {
-      if (handle === 'delete') {
-        store.remove(sel.id);
-        mode = { kind: 'none' };
-        return;
-      }
-      store.begin();
-      mode = { kind: 'rotate', a0: Math.atan2(pt.y - sel.y, pt.x - sel.x), d0: Math.hypot(pt.x - sel.x, pt.y - sel.y), r0: sel.r, s0: sel.s };
-      return;
-    }
-
     const node = target.closest<SVGGElement>('.placed');
     if (node?.dataset.id) {
       store.select(node.dataset.id);
@@ -88,11 +74,6 @@ export function attachGestures(stage: Stage, signal: AbortSignal) {
     if (mode.kind === 'drag' && e.pointerId === mode.pid) {
       p.x = Math.max(0, Math.min(WORLD, pt.x + mode.dx));
       p.y = Math.max(0, Math.min(WORLD, pt.y + mode.dy));
-    } else if (mode.kind === 'rotate') {
-      const a = Math.atan2(pt.y - p.y, pt.x - p.x);
-      p.r = mode.r0 + deg(a - mode.a0);
-      p.s = clampS((mode.s0 * Math.hypot(pt.x - p.x, pt.y - p.y)) / Math.max(1, mode.d0));
-      if (e.shiftKey) p.r = Math.round(p.r / 15) * 15;
     } else if (mode.kind === 'pinch') {
       const A = pointers.get(mode.a), B = pointers.get(mode.b);
       if (!A || !B) return;

@@ -30,6 +30,9 @@ button { font: inherit; color: inherit; }
 .card .name { display: block; text-align: center; font-weight: 800; font-size: 1.1rem; margin-top: 10px; }
 .card .badge { position: absolute; top: 18px; right: 18px; background: #fff; border-radius: 99px; padding: 3px 10px;
   font-size: 0.8rem; font-weight: 700; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
+.card .badge.eggs { right: auto; left: 18px; display: inline-flex; align-items: center; gap: 3px; padding-left: 6px; }
+.card .badge.eggs svg { width: 15px; height: 15px; fill: #ffe3ec; stroke: var(--ink); stroke-width: 2; }
+.card .badge.eggs.done svg { fill: #ffd23f; }
 
 /* ---------- editor ---------- */
 .editor { height: 100dvh; display: flex; flex-direction: column; background:
@@ -57,7 +60,6 @@ button { font: inherit; color: inherit; }
   filter: drop-shadow(0 10px 24px rgba(59, 47, 47, 0.18)); }
 .stage-svg .placed { cursor: grab; }
 .stage-svg .placed:active { cursor: grabbing; }
-.stage-svg .handle { cursor: pointer; }
 
 .sheet { width: clamp(240px, 26vw, 360px); display: flex; flex-direction: column; min-height: 0; background: var(--card);
   border-radius: 20px; border: 2px solid var(--line);
@@ -84,6 +86,68 @@ button { font: inherit; color: inherit; }
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.25)); transition: opacity 0.1s; }
 .drag-ghost svg { width: 100%; height: 100%; display: block; }
 .drag-ghost:not(.over) { opacity: 0.55; }
+
+/* ---------- easter eggs ---------- */
+.stage-svg #fx { pointer-events: none; }
+#fx .fx-pop { animation: fx-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+#fx .fx-bob { animation: fx-bob 2.6s ease-in-out infinite; }
+#fx .fx-rise { animation: fx-rise 2.4s ease-out infinite; }
+#fx .fx-fall { animation: fx-fall 1.6s ease-in infinite; }
+#fx .fx-twinkle { animation: fx-twinkle 1.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+#fx .fx-pulse { animation: fx-pulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+#fx .fx-glow { animation: fx-glow 2s ease-in-out infinite; }
+#fx .fx-dash { animation: fx-dash 1.2s linear infinite; }
+@keyframes fx-pop { from { transform: scale(0); opacity: 0; } }
+@keyframes fx-bob { 50% { transform: translateY(-5px); } }
+@keyframes fx-rise { 0% { transform: translateY(6px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-46px); opacity: 0; } }
+@keyframes fx-fall { 0% { transform: translateY(-8px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
+@keyframes fx-twinkle { 50% { transform: scale(0.45) rotate(45deg); opacity: 0.55; } }
+@keyframes fx-pulse { 0%, 100% { transform: scale(0.85); opacity: 0.9; } 15% { transform: scale(1.15); opacity: 1; } }
+@keyframes fx-glow { 50% { opacity: 0.6; } }
+@keyframes fx-dash { to { stroke-dashoffset: -22; } }
+@media (prefers-reduced-motion: reduce) { #fx * { animation: none !important; } }
+
+.eggs { position: relative; }
+.egg-btn svg { fill: #ffe3ec; }
+.egg-btn .n { font-variant-numeric: tabular-nums; }
+.egg-btn.done { background: #fff4c7; border-color: #ffd23f; }
+.egg-btn.done svg { fill: #ffd23f; }
+.toast svg.gift { fill: #ff9fc0; }
+.egg-panel { position: absolute; z-index: 50; top: calc(100% + 8px); right: 0; width: min(340px, calc(100vw - 24px));
+  max-height: min(70dvh, 560px); overflow-y: auto; background: var(--card); border: 2px solid var(--line); border-radius: 18px;
+  padding: 14px 16px; box-shadow: 0 14px 34px rgba(59, 47, 47, 0.2); }
+.egg-panel h2 { margin: 0; font-size: 1.1rem; }
+.egg-panel .sub { margin: 2px 0 10px; font-size: 0.88rem; opacity: 0.7; }
+.egg-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.egg-panel li { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; line-height: 1.3; }
+.egg-panel li small { display: block; font-size: 0.75rem; opacity: 0.6; font-weight: 700; margin-top: 1px; }
+.egg-panel .mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
+  background: #f1eadf; color: #9b8b78; }
+.egg-panel li.found .mark { background: #dff5e7; color: #2f9a5a; }
+.bonus-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 8px 10px; border-radius: 14px;
+  background: #fff8e1; border: 2px dashed #f0cf6a; font-size: 0.9rem; }
+.bonus-row svg { width: 52px; height: 52px; flex: none; }
+.bonus-row:not(.open) svg { filter: brightness(0); opacity: 0.25; }
+.egg-panel .link { margin-top: 10px; border: 0; background: none; padding: 0; color: #9b8b78; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
+
+.stage-wrap { position: relative; }
+.toasts { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 40; pointer-events: none;
+  display: grid; justify-items: center; width: max-content; max-width: 92%; }
+.toast { display: flex; align-items: center; gap: 10px; background: var(--card); border: 2px solid #ffd23f; border-radius: 99px;
+  padding: 6px 16px 6px 8px; font-size: 0.95rem; box-shadow: 0 8px 22px rgba(59, 47, 47, 0.2); animation: toast-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.toast svg { width: 34px; height: 34px; flex: none; fill: #ffd23f; stroke: var(--ink); stroke-width: 1.6; }
+.toast small { opacity: 0.6; font-weight: 700; margin-left: 4px; }
+.toast.out { opacity: 0; transform: translateY(-8px); transition: opacity 0.3s, transform 0.3s; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-14px) scale(0.9); } }
+
+.slot.bonus .peel { border-color: #f0cf6a; background: rgba(255, 236, 160, 0.35); }
+.slot.bonus.used .peel { border-color: #e6cf90; }
+.slot.locked { cursor: pointer; }
+.slot.locked svg { filter: brightness(0); opacity: 0.18; }
+.slot.locked::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 2rem; font-weight: 800;
+  color: #c9a63a; pointer-events: none; }
+.slot.fresh svg { animation: fresh 1.2s ease-in-out 2; }
+@keyframes fresh { 25% { transform: scale(1.15) rotate(-6deg); } 50% { transform: scale(1.05) rotate(5deg); } 75% { transform: scale(1.12) rotate(-3deg); } }
 
 /* portrait / phones: sheet becomes a bottom drawer that scrolls sideways */
 @media (orientation: portrait), (max-width: 760px) {

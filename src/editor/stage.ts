@@ -56,7 +56,7 @@ export class Stage {
     this.svg.setAttribute('class', 'stage-svg');
     this.svg.setAttribute('role', 'img');
     this.svg.setAttribute('aria-label', `${scene.name} scene`);
-    this.svg.innerHTML = `<g id="bg">${scene.background()}</g><g id="stickers"></g><g id="ui"></g>`;
+    this.svg.innerHTML = `<g id="bg">${scene.background()}</g><g id="stickers"></g><g id="fx"></g><g id="ui"></g>`;
     this.layer = this.svg.querySelector('#stickers')!;
     this.ui = this.svg.querySelector('#ui')!;
   }
@@ -124,26 +124,13 @@ export class Stage {
     const pad = 8 * unit;
     const w = (def.box[2] * p.s) / 2 + pad;
     const h = (def.box[3] * p.s) / 2 + pad;
-    const hr = 15 * unit; // handle radius: ~15 screen px regardless of zoom
     const sw = 2 * unit;
-    const icon = (path: string) =>
-      `<path d="${path}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="scale(${unit})"/>`;
     this.ui.innerHTML = `
       <g transform="translate(${p.x} ${p.y}) rotate(${p.r})">
         <rect x="${-w}" y="${-h}" width="${w * 2}" height="${h * 2}" rx="${6 * unit}" fill="none"
           stroke="#fff" stroke-width="${sw * 2.5}" opacity="0.9"/>
         <rect x="${-w}" y="${-h}" width="${w * 2}" height="${h * 2}" rx="${6 * unit}" fill="none"
           stroke="#7a5cff" stroke-width="${sw}" stroke-dasharray="${6 * unit} ${5 * unit}"/>
-        <g data-handle="rotate" transform="translate(${w} ${-h})" class="handle">
-          <circle r="${hr * 1.6}" fill="transparent"/>
-          <circle r="${hr}" fill="#7a5cff" stroke="#fff" stroke-width="${sw * 1.5}"/>
-          ${icon('M-6 2 A6 6 0 1 0 -2 -5.5 M-2 -5.5 L-6.5 -6 M-2 -5.5 L-2.5 -1')}
-        </g>
-        <g data-handle="delete" transform="translate(${-w} ${-h})" class="handle">
-          <circle r="${hr * 1.6}" fill="transparent"/>
-          <circle r="${hr}" fill="#ff6b81" stroke="#fff" stroke-width="${sw * 1.5}"/>
-          ${icon('M-4.5 -4.5 L4.5 4.5 M4.5 -4.5 L-4.5 4.5')}
-        </g>
       </g>`;
   }
 }
