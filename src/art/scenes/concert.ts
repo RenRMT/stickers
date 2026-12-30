@@ -2,44 +2,8 @@ import { char, obj } from '../animals/base';
 import { faceX, faceY, fp, isoBox, onFloorAt, room, stairs, wl, wr } from '../iso';
 import { LEFT, RIGHT, fill, scatter, tiles, truss } from '../objects/common';
 import { C, E, G, L, P, R, sparkle, star } from '../svg';
-import { blkC, cyl, disc, ip, line, onL, onT, poly, ringY, rodY } from '../objects/isoprop';
+import * as prop from '../objects/props/concert';
 import type { SceneDef } from '../types';
-
-const drumKit = () => {
-  const standL = (x: number, y: number, h: number) => line([ip(x, y, 0), ip(x, y, h)], '#9aa6b2', 2.6) + line([ip(x - 3, y, 0), ip(x, y, 14), ip(x + 3, y + 1, 0)], '#9aa6b2', 2);
-  const bz = 6.5 * 4.6;
-  return standL(-14, -9, 78) + disc(-14, -9, 78, 8, '#ffd45c', { sw: 2 }) + standL(15, -9, 62) + disc(15, -9, 60, 6, '#ffd45c', { sw: 2 }) + disc(15, -9, 64, 6, '#ffe58a', { sw: 2 }) +
-    cyl(-13, 4, 4.4, 0, 34, '#ff6b8b', '#fff8ee') +
-    rodY(-6, 6, 0, bz, 6.5, '#ff6b8b', '#fff8ee') + poly(ringY(6, 0, bz, 5.6), 'none', { s: '#d94f5c', sw: 2 }) + star(...ip(0, 6, bz), 9, '#ffe066', { sw: 1.4 }) +
-    cyl(-1, -3, 3.4, 2 * bz, 12, '#ff6b8b', '#fff8ee') +
-    standL(11, 7, 40) + cyl(11, 7, 4, 40, 9, '#c9ccd6', '#fff8ee');
-};
-
-const amp = () =>
-  blkC(0, 0, 18, 12, 74, '#4a4552', '#3a3540', '#2b2630') + onL(6, -8, 8, 6, 56, '#2b2630') +
-  poly(ringY(6, 0, 31, 5.6), '#4a4552', { sw: 2 }) + poly(ringY(6, 0, 31, 2.2), '#3a3540', { sw: 1.6 }) +
-  onL(6, -8, 8, 60, 70, '#c9ccd6') + [-5, -1.5, 2, 5.5].map((x) => { const [a, b] = ip(x, 6, 65); return C(a, b, 2.4, '#3a3540', { s: false }); }).join('') +
-  star(...ip(-6, 6, 50), 4, '#ffe066', { sw: 1 });
-
-const micStand = () =>
-  E(50, 166, 26, 14, '#3a3540') + L('M50 168 V40', '#9aa6b2', 4) + L('M50 40 L76 22', '#9aa6b2', 3.5) +
-  R(70, 4, 14, 24, 7, '#c9ccd6', { t: 'rotate(-35 77 16)' }) + L('M50 140 Q70 150 60 168', '#3b2f2f', 1.8);
-
-const keyboard = () => {
-  const legs = (x: number) => line([ip(x, -5, 0), ip(x, 5, 46)], '#9aa6b2', 3) + line([ip(x, 5, 0), ip(x, -5, 46)], '#9aa6b2', 3);
-  const blacks = Array.from({ length: 14 }, (_, i) => i).filter((i) => ![2, 6, 9, 13].includes(i))
-    .map((i) => onT(52.4, -17 + i * 2.5 + 1.6, -1, -17 + i * 2.5 + 2.8, 1.6, '#2b2630', { s: false })).join('');
-  return legs(-14) + legs(14) + blkC(0, 0, 40, 10, 6, '#2b2630', undefined, undefined, 46) +
-    onT(52, -18, -1, 18, 4.5, '#ffffff', { sw: 1.4 }) + Array.from({ length: 14 }, (_, i) => line([ip(-17 + i * 2.5 + 1.2, -1, 52), ip(-17 + i * 2.5 + 1.2, 4.5, 52)], '#c9ccd6', 1)).join('') + blacks +
-    onT(52, -18, -4.4, 18, -1.6, '#4a4552', { s: false }) + [-14, -10, 12].map((x) => { const [a, b] = ip(x, -3, 52); return E(a, b, 3, 1.8, x > 0 ? '#ff6b8b' : '#7ff0e6', { s: false }); }).join('');
-};
-
-const discoBall = () =>
-  L('M60 0 V20', '#9aa6b2', 2.5) + C(60, 60, 40, '#c9ccd6') +
-  Array.from({ length: 7 }, (_, i) => L(`M${24 + i * 12} ${28 + Math.abs(3 - i) * 4} V${92 - Math.abs(3 - i) * 4}`, '#9aa6b2', 1.2)).join('') +
-  [36, 48, 60, 72, 84].map((y) => L(`M${60 - Math.sqrt(1600 - (y - 60) ** 2)} ${y} H${60 + Math.sqrt(1600 - (y - 60) ** 2)}`, '#9aa6b2', 1.2)).join('') +
-  C(60, 60, 40, 'none') + R(44, 38, 10, 10, 1, '#ffffff', { s: false, op: 0.9 }) + R(66, 64, 8, 8, 1, '#bfe6ff', { s: false }) + R(52, 74, 8, 8, 1, '#ffc9de', { s: false }) +
-  sparkle(16, 40, 8, '#ffe066') + sparkle(106, 80, 7, '#ffffff');
 
 function concertBg() {
   const speaker = (x: number, y: number) => R(x, y, 22, 40, 2, '#2b2630', { sw: 2 }) + C(x + 11, y + 12, 6, '#4a4552', { sw: 1.4 }) + C(x + 11, y + 29, 8, '#4a4552', { sw: 1.4 });
@@ -102,10 +66,10 @@ export const concert: SceneDef = {
     char('rock-mouse-dj', 'Mouse DJ', { sp: 'mouse', body: ['hoodie', '#848fe8'], hat: 'headphones', held: 'laptop' }),
     char('rock-penguin-trophy', 'Penguin with award', { sp: 'penguin', neck: 'bowtie', held: 'trophy', eyes: 'happy' }),
     char('rock-duck-photo', 'Duck photographer', { sp: 'duck', body: ['tee', '#fbd677'], hat: 'cap', held: 'photo' }),
-    obj('rock-drums', 'Drum kit', drumKit(), [-120, -200, 240, 240], 0.95),
-    obj('rock-amp', 'Amplifier', amp(), [-120, -200, 240, 240], 0.85),
-    obj('rock-mic', 'Mic stand', micStand(), [20, 0, 70, 178], 0.6),
-    obj('rock-keys', 'Keyboard', keyboard(), [-120, -200, 240, 240], 0.9),
-    obj('rock-disco', 'Disco ball', discoBall(), [4, -2, 114, 106], 0.55),
+    obj('rock-drums', 'Drum kit', prop.drumKit(), [-98, -163, 234, 220], 0.95),
+    obj('rock-amp', 'Amplifier', prop.amplifier(), [-66, -114, 131, 155], 0.85),
+    obj('rock-mic', 'Mic stand', prop.micStand(), [18, 0, 80, 182], 0.6),
+    obj('rock-keys', 'Keyboard', prop.keyboard(), [-110, -118, 219, 168], 0.9),
+    obj('rock-disco', 'Disco ball', prop.discoBall(), [1, -6, 118, 114], 0.55),
   ],
 };

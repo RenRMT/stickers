@@ -7,7 +7,7 @@ import type { Pose } from '../art/animals/poses';
 
 /** Only for keys that don't read well by themselves; see label(). */
 const LABELS: Record<string, Record<string, string>> = {
-  sp: { brownbear: 'Brown bear', polar: 'Polar bear', greycat: 'Grey cat', blackcat: 'Black cat' },
+  sp: { brownbear: 'Brown bear', polar: 'Polar bear', greycat: 'Grey cat', blackcat: 'Black cat', redpanda: 'Red panda' },
   body: {
     tee: 'T-shirt', safari: 'Safari shirt', space: 'Space suit', puffer: 'Puffer jacket', clown: 'Clown suit', chef: 'Chef jacket',
     stripes: 'Striped shirt', flannel: 'Flannel shirt', labcoat: 'Lab coat', leather: 'Leather jacket', scout: 'Scout uniform',

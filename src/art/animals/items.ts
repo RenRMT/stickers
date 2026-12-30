@@ -3,7 +3,7 @@
 //   'abs' -> drawn in canvas coordinates (skis under the feet, a hoop round the waist).
 // Layers: 'back' = behind the whole figure, 'front' (default) = over body/arms, under the paws.
 
-import { C, CREAM, E, L, P, R, sparkle, tube, OUT } from './pen';
+import { C, E, L, P, R, sparkle, tube, OUT } from './pen';
 import { ART } from './held';
 import type { Pose } from './poses';
 
@@ -28,16 +28,11 @@ const skis =
   P('M24 136 L98 136 L98 141 L22 141 Q14 141 14 134 Q18 136 24 136 Z', '#ee7773', { sw: 2 }) +
   P('M30 131 L104 131 L104 135 L28 135 Q20 135 20 129 Q24 131 30 131 Z', '#f79693', { sw: 2 });
 const board = R(18, 133, 86, 9, 4.5, '#848fe8') + L('M30 137.5 H92', '#ffffff', 2) + C(61, 137.5, 2.5, '#fde17f', { s: false });
-const pole = (dx: number, dy: number) => L(`M0 0 L${dx} ${dy}`, '#5b6b7a', 3) + C(dx * 0.86, dy * 0.86, 3, '#ee7773', { sw: 1.3 });
+const pole = (dx: number, dy: number) => L(`M0 0 L${dx} ${dy}`, '#8f9bb3', 3) + C(dx * 0.86, dy * 0.86, 3, '#ee7773', { sw: 1.3 });
 const boomPole = L('M86 56 L8 -6', '#9aa6b2', 4.5) + E(4, -10, 12, 7, '#c9ccd6', { t: 'rotate(38 4 -10)' }) + L('M-2 -12 l8 6 M2 -16 l8 6', '#9aa6b2', 1.4);
-const guitar =
-  tube('M62 100 L20 80', '#8a5b3e', 5) + R(10, 73, 12, 9, 2, '#4a2c22', { t: 'rotate(25 16 77)' }) +
-  E(70, 106, 16, 12, '#d9755b', { t: 'rotate(25 70 106)' }) + E(58, 99, 11, 9, '#d9755b', { t: 'rotate(25 58 99)' }) +
-  C(62, 102, 4, '#4a2c22', { s: false }) + L('M20 79 L68 104 M21 81 L67 106', '#fff2d6', 0.8) + R(72, 104, 8, 4, 1, '#4a2c22', { s: false, t: 'rotate(25 76 106)' });
 const hoopBack = P('M24 106 Q60 88 96 100', 'none', { sw: 7 }) + P('M24 106 Q60 88 96 100', 'none', { s: '#f489b2', sw: 3.5 });
 const hoopFront = P('M24 106 Q58 124 96 100', 'none', { sw: 7 }) + P('M24 106 Q58 124 96 100', 'none', { s: '#f489b2', sw: 3.5 });
 const balls = C(18, 34, 6.5, '#ee7773') + C(52, -24, 6.5, '#fde17f') + C(100, 30, 6.5, '#6bc5a5') + L('M20 22 Q26 -10 44 -22 M60 -24 Q90 -16 98 18', OUT, 1.4, { op: 0.35 });
-const sign = L('M105.5 78 V4', '#a87c5c', 4) + R(80, -24, 51, 31.5, 7, CREAM) + P('M105.5 2 Q92 -9 94 -15 Q97.5 -21 105.5 -13 Q113.5 -21 117 -15 Q119 -9 105.5 2 Z', '#ee6f89', { s: false });
 const water = L('M-26 -18 Q-34 -6 -34 6 M-30 -18 Q-40 -4 -42 8', '#8bd1df', 2, { op: 0.9 }) + C(-36, 12, 1.8, '#8bd1df', { s: false }) + C(-42, 14, 1.6, '#8bd1df', { s: false });
 const seedsFall = C(-6, 10, 1.4, '#8a5b3e', { s: false }) + C(-2, 16, 1.4, '#8a5b3e', { s: false }) + C(-8, 20, 1.4, '#8a5b3e', { s: false });
 const dough = E(0, 6, 18, 5, '#fff3d7') + C(-6, 4, 1, '#e8c494', { s: false });
@@ -101,18 +96,18 @@ export const HELD: Record<string, Item> = {
   lantern: item('lead', at('far', ART.lantern, 'translate(-1 19) scale(1.12)')),
   stick: item('roast', at('far', ART.stick, 'rotate(-10)')),
   rod: item('fish', at('both', ART.rod, 'rotate(-30)')),
-  flashlight: item('lead', at('far', ART.flashlight, 'scale(-1 1) rotate(30)')),
+  flashlight: item('lead', at('far', ART.flashlight, 'rotate(-51)')),
   // music
-  guitar: item('strum', at('abs', guitar)),
+  guitar: item('strum', at('abs', ART.guitar)),
   drumsticks: item('drum', at('far', stick('#e8c494')), at('near', stick('#e8c494'))),
   glowsticks: item('cheer', at('far', stick('#8eebb9', 5)), at('near', stick('#f489b2', 5), 'scale(-1 1)')),
-  sign: item('protest', at('abs', sign, undefined, 'back')),
+  sign: item('protest', at('abs', ART.sign, undefined, 'back')),
   trophy: item('cheer', at('near', ART.trophy, 'translate(2 4) scale(1.05)')),
   // reading / travel
   book: item('read', at('both', ART.book)),
   newspaper: item('read', at('both', ART.newspaper)),
   suitcase: item('carry', at('near', ART.suitcase)),
-  umbrella: item('walk', at('near', ART.umbrella, 'rotate(10)', 'back')),
+  umbrella: item('walk', at('near', ART.umbrella, 'rotate(8) scale(1.14)', 'back')),
   // museum
   bone: item('present', at('both', ART.bone, 'rotate(-10) scale(1.1)')),
   brush: item('garden', at('far', ART.brush, 'rotate(-60)')),
@@ -132,7 +127,7 @@ export const HELD: Record<string, Item> = {
   net: item('run', at('near', ART.net, 'rotate(10)')),
   seeds: item('garden', at('far', ART.seeds, 'scale(0.7) rotate(-20)'), at('far', seedsFall)),
   // spooky
-  broom: item('sweep', at('both', ART.broom, 'rotate(60)')),
+  broom: item('sweep', at('both', ART.broom, 'translate(3 5) rotate(60)')),
   wand: item('cast', at('near', ART.wand)),
   candy: item('carry', at('near', ART.candy, 'translate(0 14)')),
   potion: item('offer', at('far', ART.potion, 'translate(0 -4)')),

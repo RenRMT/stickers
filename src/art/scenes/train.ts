@@ -1,49 +1,9 @@
 import { char, obj } from '../animals/base';
 import { faceY, isoBox, onFloorAt, room } from '../iso';
 import { FLOOR, LEFT, RIGHT, fill, scatter, windowFrame, type Box } from '../objects/common';
-import { C, E, L, P, R, rng } from '../svg';
-import { blk, blkC, cyl, ip, line, onL, onR, poly, ringX, rodX, wheelY } from '../objects/isoprop';
+import { C, L, P, R, rng } from '../svg';
+import * as prop from '../objects/props/train';
 import type { SceneDef } from '../types';
-
-const engine = () => {
-  const bz = 44, br = 6;
-  return blkC(0, 0, 72, 16, 8, '#3a3540', undefined, undefined, 8) +
-    blk(-36, -10, 22, 20, 56, '#d94f5c', '#c4434f', '#a83a45', 16) + onL(10, -32, -18, 42, 64, '#bfe6ff', { sw: 2 }) + line([ip(-25, 10, 42), ip(-25, 10, 64)], '#ffffff', 2.4) +
-    blk(-38, -12, 26, 24, 5, '#5b6b7a', undefined, undefined, 72) +
-    rodX(-14, 32, 0, bz, br, '#3d7ac0', '#2f5f99') + [-2, 12, 24].map((x) => line(ringX(x, 0, bz, br + 0.1, -Math.PI / 2, Math.PI / 2), '#2f5f99', 2.4)).join('') +
-    poly(ringX(32.2, 0, bz, br * 0.8), '#3a3540') + C(...ip(33, 0, bz + 4), 6, '#ffd45c') + C(...ip(33, 0, bz + 4), 3, '#fff1b8', { sw: 1.4 }) +
-    cyl(24, 0, 2.6, bz + br * 4.6 - 4, 22, '#3a3540') + cyl(24, 0, 3.8, bz + br * 4.6 + 18, 5, '#3a3540') + cyl(8, 0, 2.6, bz + br * 4.6 - 4, 9, '#ffd45c') +
-    poly([ip(36, -8, 14), ip(36, 8, 14), ip(44, 8, 0), ip(44, -8, 0)], '#5b6b7a') +
-    wheelY(8, -24, 6, '#d94f5c', '#ffd45c') + wheelY(8, -4, 7, '#d94f5c', '#ffd45c') + wheelY(8, 16, 7, '#d94f5c', '#ffd45c') +
-    line([ip(-24, 8.4, 28), ip(16, 8.4, 32)], '#c9ccd6', 4) +
-    E(...ip(24, 0, 106), 14, 9, '#ffffff', { sw: 2 }) + E(...ip(16, -4, 122), 11, 7, '#ffffff', { sw: 2 }) + E(...ip(8, -8, 134), 7, 4.5, '#ffffff', { sw: 2 });
-};
-
-const carriage = () =>
-  blkC(0, 0, 76, 16, 8, '#3a3540', undefined, undefined, 6) +
-  blkC(0, 0, 74, 18, 52, '#5cc9a7', '#4fb595', '#3e9c80', 14) + onL(9, -37, 37, 26, 28.5, '#3e9c80', { s: false }) +
-  [-31, -17, -3, 11, 25].map((x) => onL(9, x, x + 9, 34, 56, '#fff1b8', { sw: 2 })).join('') + onR(37, -5, 5, 18, 58, '#4fb595', { sw: 1.6 }) +
-  blkC(0, 0, 78, 22, 5, '#5b6b7a', undefined, undefined, 66) +
-  wheelY(8, -26, 5.2, '#5b6b7a') + wheelY(8, 26, 5.2, '#5b6b7a');
-
-const stationBench = () =>
-  blkC(-22, 0, 3, 10, 28, '#3a3540') + blkC(22, 0, 3, 10, 28, '#3a3540') +
-  blkC(0, -4.5, 50, 2, 28, '#3d7ac0', '#346db0', '#2f5f99', 33) + onL(-3.5, -25, 25, 44, 45.5, '#2f5f99', { s: false }) + onL(-3.5, -25, 25, 52, 53.5, '#2f5f99', { s: false }) +
-  blkC(0, 0, 50, 10, 5, '#3d7ac0', '#346db0', '#2f5f99', 28);
-
-const clockPost = () =>
-  R(54, 60, 12, 160, 4, '#3a3540') + E(60, 222, 24, 7, '#3a3540') +
-  C(60, 40, 36, '#3a3540') + C(60, 40, 28, '#fff8ee', { sw: 2 }) + L('M60 40 V22 M60 40 L72 46', '#3b2f2f', 3.5) + C(60, 40, 3, '#d94f5c', { s: false }) +
-  [0, 90, 180, 270].map((a) => C(60 + Math.cos((a * Math.PI) / 180) * 22, 40 + Math.sin((a * Math.PI) / 180) * 22, 2, '#3b2f2f', { s: false })).join('');
-
-const luggageCart = () =>
-  wheelY(-11, -16, 3.4, '#3a3540') + wheelY(-11, 16, 3.4, '#3a3540') +
-  blkC(0, 0, 46, 22, 5, '#9aa6b2', undefined, undefined, 12) +
-  blkC(-10, -2, 18, 14, 30, '#c98f55', '#b5743f', '#a5713f', 17) + onL(5, -19, -1, 30, 32, '#8b5a3c', { s: false }) +
-  blkC(-10, -2, 12, 9, 16, '#5cc9a7', '#4fb595', '#3e9c80', 47) +
-  blkC(9, 1, 14, 10, 40, '#ff8fb8', '#f07aa8', '#e86b98', 17) + onL(6, 6, 7.5, 17, 57, '#e86b98', { s: false }) + onL(6, 10.5, 12, 17, 57, '#e86b98', { s: false }) +
-  wheelY(11, -16, 3.4, '#3a3540') + wheelY(11, 16, 3.4, '#3a3540') +
-  line([ip(23, -9, 17), ip(30, -9, 72)], '#9aa6b2', 4) + line([ip(23, 9, 17), ip(30, 9, 72)], '#9aa6b2', 4) + line([ip(30, -10, 72), ip(30, 10, 72)], '#3a3540', 5);
 
 function trainBg() {
   const r = rng(77);
@@ -99,17 +59,17 @@ export const train: SceneDef = {
     char('tr-bear-conductor', 'Bear conductor', { sp: 'bear', body: 'uniform', hat: 'conductor', held: 'flag' }),
     char('tr-bunny-case', 'Bunny traveller', { sp: 'bunny', body: ['dress', '#86b7d7'], hat: 'bow', held: 'suitcase' }),
     char('tr-cat-ticket', 'Cat with ticket', { sp: 'greycat', body: ['sweater', '#fba4b2'], held: 'ticket' }),
-    char('tr-dog-paper', 'Dog reading the news', { sp: 'dog', body: ['vest', '#5b6b7a'], face: 'glasses', held: 'newspaper' }),
+    char('tr-dog-paper', 'Dog reading the news', { sp: 'dog', body: ['vest', '#85808a'], face: 'glasses', held: 'newspaper' }),
     char('tr-sheep-coffee', 'Sheep with coffee', { sp: 'sheep', body: ['hoodie', '#6bc5a5'], held: 'coffee' }),
     char('tr-tiger-wave', 'Tiger backpacker', { sp: 'tiger', body: 'safari', hat: 'cap', pose: 'wave', legs: 'walk', mouth: 'open' }),
     char('tr-duck-balloon', 'Duck with balloon', { sp: 'duck', body: ['tee', '#f797b6'], held: 'balloon' }),
     char('tr-panda-map', 'Panda tourist', { sp: 'panda', body: ['hoodie', '#fbd677'], neck: 'camera', held: 'map' }),
     char('tr-mouse-umbrella', 'Mouse with umbrella', { sp: 'mouse', body: ['coat', '#6bc5a5'], held: 'umbrella' }),
     char('tr-pig-gift', 'Pig with a gift', { sp: 'pig', body: ['sweater', '#cab4fd'], held: 'gift', eyes: 'happy' }),
-    obj('tr-engine', 'Steam engine', engine(), [-120, -200, 240, 240], 1.0),
-    obj('tr-carriage', 'Carriage', carriage(), [-120, -200, 240, 240], 1.0),
-    obj('tr-bench', 'Station bench', stationBench(), [-120, -200, 240, 240], 0.9),
-    obj('tr-clock', 'Station clock', clockPost(), [20, 0, 80, 232], 0.6),
-    obj('tr-cart', 'Luggage cart', luggageCart(), [-120, -200, 240, 240], 0.9),
+    obj('tr-engine', 'Steam engine', prop.steamEngine(), [-205, -198, 416, 322], 1.0),
+    obj('tr-carriage', 'Carriage', prop.carriage(), [-205, -192, 410, 298], 1.0),
+    obj('tr-bench', 'Station bench', prop.stationBench(), [-125, -137, 253, 209], 0.9),
+    obj('tr-clock', 'Station clock', prop.stationClock(), [16, -11, 88, 248], 0.6),
+    obj('tr-cart', 'Luggage cart', prop.luggageCart(), [-141, -121, 306, 193], 0.9),
   ],
 };

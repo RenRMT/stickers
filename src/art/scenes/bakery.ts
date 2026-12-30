@@ -1,60 +1,12 @@
 import { char, obj } from '../animals/base';
 import { faceX, faceY, isoBox, onFloorAt, room, sprites } from '../iso';
 import { LEFT, RIGHT, fill, planks, tiles, windowFrame } from '../objects/common';
-import { C, E, G, L, P, R, sparkle } from '../svg';
-import { blk, blkC, cyl, disc, hoop, ip, onL, onT, rodX } from '../objects/isoprop';
+import { C, E, G, L, P, R } from '../svg';
+import * as prop from '../objects/props/bakery';
 import type { SceneDef } from '../types';
 
 const loaf = (x: number, y: number, w = 10) =>
   E(x, y, w / 2, w / 3.2, '#e9a55f', { sw: 1.4 }) + L(`M${x - w / 4} ${y - 1} l2 -2 M${x} ${y - 1} l2 -2 M${x + w / 4} ${y - 1} l2 -2`, '#f6d3a8', 1.2);
-
-export const cafeTable = () => {
-  const stool = (x: number, y: number) => disc(x, y, 0, 3, '#c98f55') + cyl(x, y, 0.9, 0, 34, '#c98f55') + cyl(x, y, 4.4, 34, 6, '#ff9fb2', '#ffc2cf');
-  const cup = (x: number, y: number) => cyl(x, y, 1.6, 56, 7, '#ffffff', '#f3ece4') + disc(x, y, 63, 1.1, '#8b5a3c', { s: false });
-  return stool(-14, -3) + stool(-2, -15) +
-    disc(0, 0, 0, 4.5, '#5b6b7a') + cyl(0, 0, 1.2, 0, 52, '#5b6b7a') + cyl(0, 0, 10, 52, 4, '#ffffff', '#fff3e6') +
-    cup(-4, 2) + disc(4, -2, 56, 3.4, '#ffffff', { sw: 1.6 }) + cyl(4, -2, 1.9, 56, 6, '#ffd3e0', '#ffffff', { sw: 1.6 }) + disc(4, -2, 62, 0.7, '#ff5c7a', { s: false });
-};
-
-const counter = () =>
-  blk(-18, -7, 36, 14, 56, '#fff3e6', '#ffb3c6', '#f09ab0') +
-  onL(7, -18, 18, 0, 10, '#e98aa4') + onL(7, -16, 16, 16, 50, '#e6f6ff', { sw: 2 }) + onL(7, -16, 16, 32, 34, '#ffffff', { s: false }) +
-  [-13, -7, -1, 5, 11].map((x, i) => onL(7, x, x + 3.6, 35, 42, ['#ffd3e0', '#e9a55f', '#c9b3ff', '#ffe066', '#ff9fc0'][i], { sw: 1.3 }) +
-    onL(7, x, x + 3.6, 19, 26, ['#e9a55f', '#ffe066', '#ff9fb2', '#e9a55f', '#ffd3e0'][i], { sw: 1.3 })).join('') +
-  blkC(10, 0, 8, 7, 10, '#7fd3e6', undefined, undefined, 56) + blkC(10, -1, 6, 2, 9, '#3a3540', undefined, undefined, 66) +
-  disc(-8, 0, 56, 5, '#ffffff', { sw: 1.8 }) + cyl(-8, 0, 3.6, 56, 6, '#f2b05e', '#ffe066', { sw: 1.8 });
-
-const oven = () =>
-  blkC(0, 0, 18, 16, 84, '#ff9f8a') +
-  onL(8, -7, 7, 14, 52, '#3a3540') + onL(8, -5.5, 5.5, 18, 48, '#ffb347', { fo: 0.75 }) + rodX(-3.5, 3.5, 7.4, 24, 1.8, '#e9a55f', '#f6d3a8', { sw: 1.4 }) +
-  onL(8, -7, 7, 56, 59, '#c9ccd6') + [-6, -2, 2, 6].map((x) => { const [a, b] = ip(x, 8, 71); return C(a, b, 4.2, '#fff3e6', { sw: 1.6 }); }).join('') +
-  blkC(0, -3, 8, 6, 18, '#c9ccd6', undefined, undefined, 84) +
-  L('M-8 -112 q-4 -8 0 -14 M2 -116 q-4 -8 0 -14 M12 -112 q-4 -8 0 -14', '#ffffff', 2, { op: 0.8 });
-
-const bigCake = () => {
-  const dots = [-0.6, -0.2, 0.25, 0.7, 1.1, 1.5].map((t) => { const a = Math.PI / 4 + t; const [x, y] = ip(7.5 * Math.cos(a), 7.5 * Math.sin(a), 32); return C(x, y, 2.6, '#ff5c7a', { sw: 1.2 }); }).join('');
-  const candles = [-2.5, 0, 2.5].map((x) => { const [a, b] = ip(x, -x * 0.3, 74); return R(a - 2, b - 16, 4, 16, 1.5, '#7fd3e6', { sw: 1.2 }) + E(a, b - 20, 2.6, 4.4, '#ffd45c', { s: false }); }).join('');
-  return disc(0, 0, 0, 4, '#c9ccd6') + cyl(0, 0, 1.3, 0, 20, '#c9ccd6') + cyl(0, 0, 9, 20, 3, '#ffffff') +
-    cyl(0, 0, 7.5, 23, 26, '#ffd3e0', '#ffffff') + hoop(0, 0, 7.5, 45, '#ffffff', 5) + dots +
-    cyl(0, 0, 5, 49, 24, '#c9b3ff', '#ffffff') + hoop(0, 0, 5, 68, '#ffffff', 4.5) + candles + sparkle(40, -96, 6, '#ffe066');
-};
-
-const coffeeMachine = () =>
-  blkC(0, 0, 14, 12, 78, '#c9ccd6') + onL(6, -6, 6, 60, 72, '#5b6b7a') +
-  [-3.5, 0, 3.5].map((x, i) => { const [a, b] = ip(x, 6, 66); return C(a, b, 3.2, ['#ff6b6b', '#7cc96a', '#ffd45c'][i], { sw: 1.2 }); }).join('') +
-  onL(6, -5, 5, 8, 52, '#3a3540') + onL(6, -1.2, 1.2, 44, 52, '#9aa6b2', { sw: 1.4 }) +
-  blkC(0, 8, 11, 4, 4, '#9aa6b2') + cyl(0, 8, 1.9, 4, 9, '#ffffff', '#8b5a3c') +
-  L('M-6 -70 q-3 -6 0 -10 M2 -72 q-3 -6 0 -10', '#ffffff', 2, { op: 0.8 });
-
-const register = () =>
-  blkC(0, 0, 14, 12, 14, '#7fd3e6') + onL(6, -6, 6, 3, 9, '#5b9fb8', { sw: 1.4 }) +
-  blkC(0, 2.5, 12, 6, 4, '#5b9fb8', undefined, undefined, 14) +
-  [-4, 0, 4].map((x) => onT(18, x - 1.4, 1, x + 1.4, 3, '#ffffff', { sw: 1 }) + onT(18, x - 1.4, 3.6, x + 1.4, 5.4, '#ffffff', { sw: 1 })).join('') +
-  blkC(0, -3, 9, 3, 18, '#3a3540', undefined, undefined, 14) + onL(-1.5, -3.5, 3.5, 21, 29, '#7ff0b8', { s: false });
-
-const basket = () =>
-  blkC(0, 0, 16, 10, 12, '#c98f55', '#b5743f', '#a5713f') + onL(5, -8, 8, 4, 4.6, '#8b5a3c', { s: false }) + onL(5, -8, 8, 8, 8.6, '#8b5a3c', { s: false }) +
-  rodX(-6, 6, -1.8, 15, 2.6, '#e9a55f', '#f2b05e', { sw: 1.8 }) + rodX(-5, 6, 2, 14, 2.4, '#f2b05e', '#f6d3a8', { sw: 1.8 });
 
 function bakeryBg() {
   const shelves = [30, 52, 74].map((y) => R(8, y, 84, 3, 1, '#c98f55', { sw: 1.4 })).join('');
@@ -127,12 +79,12 @@ export const bakery: SceneDef = {
     char('bake-duck-tray', 'Duck with cookies', { sp: 'duck', body: ['apron', '#cab4fd'], hat: 'chef', held: 'tray' }),
     char('bake-dog-donut', 'Dog eating a donut', { sp: 'dog', body: ['tee', '#86b7d7'], held: 'donut', mouth: 'open' }),
     char('bake-hedgehog-cocoa', 'Hedgehog with cocoa', { sp: 'hedgehog', body: ['sweater', '#fbd677'], held: 'cocoa', pose: 'sit', eyes: 'happy' }),
-    obj('bake-table', 'Café table', cafeTable(), [-120, -200, 240, 240], 0.9),
-    obj('bake-counter', 'Pastry counter', counter(), [-120, -200, 240, 240], 0.9),
-    obj('bake-oven', 'Oven', oven(), [-120, -200, 240, 240], 0.9),
-    obj('bake-cake', 'Party cake', bigCake(), [-120, -200, 240, 240], 0.85),
-    obj('bake-basket', 'Bread basket', basket(), [-120, -200, 240, 240], 0.9),
-    obj('bake-register', 'Cash register', register(), [-120, -200, 240, 240], 0.9),
-    obj('bake-coffee', 'Coffee machine', coffeeMachine(), [-120, -200, 240, 240], 0.8),
+    obj('bake-table', 'Café table', prop.cafeTable(), [-76, -102, 159, 122], 0.9),
+    obj('bake-counter', 'Pastry counter', prop.pastryCounter(), [-106, -120, 211, 183], 0.9),
+    obj('bake-oven', 'Oven', prop.oven(), [-74, -146, 147, 191], 0.9),
+    obj('bake-cake', 'Party cake', prop.partyCake(), [-57, -112, 113, 131], 0.85),
+    obj('bake-basket', 'Bread basket', prop.breadBasket(), [-70, -65, 139, 108], 0.9),
+    obj('bake-register', 'Cash register', prop.cashRegister(), [-58, -61, 115, 97], 0.9),
+    obj('bake-coffee', 'Coffee machine', prop.coffeeMachine(), [-70, -114, 127, 157], 0.8),
   ],
 };

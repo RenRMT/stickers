@@ -43,6 +43,8 @@ export function measureStickers(defs: StickerDef[]) {
   svg.setAttribute('style', 'position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden');
   svg.innerHTML = todo.map((d) => `<g>${d.svg}</g>`).join('');
   document.body.appendChild(svg);
+  // getBBox ignores clipping: leave clipped details out, they never reach past the outline around them
+  svg.querySelectorAll('[clip-path]').forEach((g) => g.remove());
   const groups = svg.children;
   todo.forEach((d, i) => {
     const b = (groups[i] as SVGGElement).getBBox();

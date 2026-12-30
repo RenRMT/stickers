@@ -14,7 +14,7 @@ export interface Species {
   tail?: string;
   /** behind the head (ears, wool, spines) */
   back?: string;
-  /** extra silhouette path(s) merged with the head (the frog's eye bumps) */
+  /** extra silhouette path(s) merged with the head (the frog's bumps) */
   skull?: string[];
   /** replaces the round head */
   head?: keyof typeof HEADS;
@@ -28,6 +28,12 @@ export interface Species {
   noMouth?: boolean;
   /** eye centres: far (left) then near (right) */
   eyes?: [number, number, number, number];
+  /** size of open eyes */
+  eyeSize?: number;
+  /** drawn under the mouth (the beaver's front teeth) */
+  teeth?: string;
+  /** the nose is part of a big snout: draw the mouth on top of it */
+  mouthOver?: boolean;
   /** colour of closed and smiling eyes, for species with dark eye patches */
   lids?: string;
   /** blush centres: far then near */
@@ -43,6 +49,10 @@ export interface Species {
 export const HEADS = {
   round: 'M61 16 C83 16 95 30 99 48 C103 68 86 79 61 79 C36 79 19 68 23 48 C27 30 39 16 61 16 Z',
   wool: 'M61 24 C80 24 91 36 93 51 C95 68 81 77 61 77 C41 77 27 68 29 51 C31 36 42 24 61 24 Z',
+  /** wide cheeks */
+  hamster: 'M61 16 C80 16 92 28 97 42 C108 56 101 79 61 79 C21 79 14 56 25 42 C30 28 42 16 61 16 Z',
+  /** smaller, so the mane shows all around */
+  lion: 'M61 23 C81 23 91 35 94 50 C97 68 82 78 61 78 C40 78 25 68 28 50 C31 35 41 23 61 23 Z',
   robot: 'M45 18 H77 Q100 18 100 41 V56 Q100 79 77 79 H45 Q22 79 22 56 V41 Q22 18 45 18 Z',
 };
 
@@ -93,6 +103,11 @@ const catLike = (fur: string, inner: string, marks: string): Species => ({
   tail: tube('M76 118 Q102 122 99 98 Q98 90 104 88', fur, 9),
 });
 
+/** Long ears standing out sideways (hoofed animals). */
+const sideEars = (far: string, near: string, inner: string, y: number, tilt: number, rx = 12, ry = 7) =>
+  E(17, y, rx, ry, far, { t: `rotate(${tilt} 17 ${y})` }) + E(18, y + 0.5, rx - 5, ry - 3.3, inner, { s: false, t: `rotate(${tilt} 18 ${y + 0.5})` }) +
+  E(106, y - 1, rx + 0.5, ry + 0.4, near, { t: `rotate(${-tilt} 106 ${y - 1})` }) + E(105, y - 0.5, rx - 4.6, ry - 3.1, inner, { s: false, t: `rotate(${-tilt} 105 ${y - 0.5})` });
+
 // --- the hedgehog's ring of short spines ---------------------------------------------
 const SPINES =
   'M105.8 49.5 L112 58.1 L101.6 61.8 L103.9 72.2 L92.4 72 L90.5 82.7 L79.5 78.7 L73.6 88.3 L64.7 81 L55.6 88.2 L49.9 78.5 L38.9 82.4 ' +
@@ -136,7 +151,7 @@ export const SPECIES: Record<string, Species> = {
     head: 'wool',
     back:
       E(17, 53, 11, 6, '#f3cfb1', { t: 'rotate(-24 17 53)' }) + E(105, 53, 11, 6, '#f3cfb1', { t: 'rotate(24 105 53)' }) +
-      scallop(61, 45, 39, 33, 13, 4.5, WOOL),
+      scallop(61, 45, 39, 33, 13, 4, WOOL),
     nose: pinkNose,
     eyes: [37, 53, 66, 53],
     blushAt: [34, 62.5, 75, 62.5],
@@ -178,13 +193,19 @@ export const SPECIES: Record<string, Species> = {
   },
   frog: {
     fur: '#a3cf8b',
-    skull: [disc(37, 25, 13), disc(81, 24, 14)],
-    eyes: [37, 26, 80, 25],
-    nose: C(47, 47, 1, '#6f9c5c', { s: false }) + C(54, 47, 1, '#6f9c5c', { s: false }) + L('M33 55 Q41 62 50 59 Q59 62 68 55', INK, 2.4),
+    skull: [disc(37, 27, 13), disc(82, 26, 14)],
+    marks:
+      P('M12 63 Q30 58 50 61 Q74 58 110 63 V84 H12 Z', '#e6f2cb', { s: false }) +
+      C(59, 25, 3, '#86b872', { s: false }) + C(66, 29, 2, '#86b872', { s: false }) + C(53, 30.5, 1.8, '#86b872', { s: false }),
+    eyes: [36, 50, 67, 50.5],
+    eyeSize: 1.06,
+    nose:
+      C(47, 55.5, 1.1, '#5f8f4e', { s: false }) + C(54, 55.5, 1.1, '#5f8f4e', { s: false }) +
+      L('M29 59.5 Q34 67.5 50 66.5 Q70 67.5 77 59.5', INK, 2.4),
     noMouth: true,
-    mouthAt: [50, 60],
-    blushAt: [29, 58, 80, 58],
-    belly: '#edf5d2',
+    mouthAt: [50, 66],
+    blushAt: [27.5, 66, 80, 66],
+    belly: '#e6f2cb',
   },
   raccoon: {
     fur: '#bcb0a8',
@@ -235,8 +256,8 @@ export const SPECIES: Record<string, Species> = {
   koala: {
     fur: '#bdb7c0',
     back:
-      scallop(25, 33, 13, 13, 9, 3, '#bdb7c0') + C(26, 34, 9, '#f8ebe8', { s: false }) +
-      scallop(97, 32, 14, 14, 9, 3.2, '#bdb7c0') + C(96, 33, 10, '#f8ebe8', { s: false }),
+      scallop(25, 33, 13, 13, 9, 2.6, '#bdb7c0') + C(26, 34, 9, '#f8ebe8', { s: false }) +
+      scallop(97, 32, 14, 14, 9, 2.8, '#bdb7c0') + C(96, 33, 10, '#f8ebe8', { s: false }),
     nose: E(50, 57.5, 5.6, 7.6, '#5f5157', { s: false }) + E(48.5, 53.5, 1.8, 1.4, '#ffffff', { s: false, op: 0.5 }),
     mouthAt: [50, 68],
     eyes: [35, 53, 67, 53.5],
@@ -298,5 +319,173 @@ export const SPECIES: Record<string, Species> = {
       E(35, 60, 4, 2.2, '#f6aab4', { s: false, op: 0.7 }) + E(73, 60, 4.4, 2.4, '#f6aab4', { s: false, op: 0.7 }),
     noMouth: true,
     feet: '#a9adb2',
+  },
+
+  // --- Not used by any sticker yet, so they cannot be unlocked in "My sticker" either. ---
+  beaver: {
+    fur: '#a27656',
+    back: C(31, 28, 8.5, '#a27656') + C(31.5, 29, 4.2, '#d9b698', { s: false }) + C(91, 27, 9, '#a27656') + C(90.5, 28, 4.6, '#d9b698', { s: false }),
+    marks: muzzle('#ecd3b6', 15, 10),
+    nose: nose(4.8, 3.2),
+    teeth:
+      P('M45.6 66 H54.4 V71.5 Q54.4 73.5 52.4 73.5 H47.6 Q45.6 73.5 45.6 71.5 Z', '#fffaf0', { s: INK, sw: 1.7 }) + L('M50 66.5 V73', INK, 1.4),
+    mouthAt: [50, 64.5],
+    tail:
+      P('M78 124 C84 112 90 94 101 90 C112 87 119 97 115 108 C110 121 92 130 78 128 Z', '#7a5647') +
+      L('M91 109 L104 121 M97 99 L112 112 M109 94 L93 122 M116 102 L102 120', OUT, 1.8),
+    belly: '#ecd3b6',
+  },
+  cow: {
+    fur: '#fffaf1',
+    back:
+      P('M34 25 C27 20 26 11 30 7 C33 10 37 14 44 18 Z M88 25 C95 20 96 11 92 7 C89 10 85 14 78 18 Z', '#ecd3a6') +
+      sideEars('#fffaf1', '#8a6a5c', '#f7c3bf', 37, 18),
+    marks: P('M62 12 Q55 30 58 44 Q62 63 78 62 Q90 58 106 60 V12 Z M18 40 Q28 36 29 26 L18 20 Z', '#8a6a5c', { s: false }),
+    nose:
+      E(50, 64.5, 15, 9.6, '#f8cfc8', { sw: 2.2 }) + E(44.5, 61, 1.7, 2.2, '#a5605f', { s: false }) + E(55.5, 61, 1.7, 2.2, '#a5605f', { s: false }),
+    mouthAt: [50, 67],
+    mouthOver: true,
+    eyes: [35, 50, 68, 50.5],
+    blushAt: [27, 62, 79, 63],
+    tail: tube('M78 114 Q96 118 101 104', '#fffaf1', 4.5) + P('M97 106 C92 98 97 90 104 88 C110 94 110 103 104 108 Z', '#8a6a5c'),
+    belly: '#fbe3dc',
+    feet: '#7a5b4f',
+  },
+  deer: {
+    fur: '#d09c70',
+    back:
+      tube('M41 24 Q34 12 36 1 M36.5 11 Q29 9 27 3', '#a98060', 4.6) + tube('M80 23 Q88 11 86 0 M86 10 Q94 8 96 2', '#a98060', 4.6) +
+      sideEars('#d09c70', '#d09c70', '#fbe3cd', 34, 24, 13, 7.4),
+    marks:
+      muzzle('#fff1de', 13.5, 9.5) +
+      [[61, 25, 2.6], [70, 29, 2.2], [52.5, 29.5, 2], [62, 34, 1.8]].map(([x, y, r]) => C(x, y, r, '#fff1de', { s: false })).join(''),
+    nose: nose(3.8, 2.7),
+    tail:
+      P('M76 122 C88 127 104 120 107 104 C96 101 82 106 76 114 Z', '#d09c70') + P('M86 121 C96 118 102 112 103.5 106.5 C96 107 88 112 86 121 Z', '#fff7ea', { s: false }),
+    belly: '#fff1de',
+    feet: '#6d4c40',
+  },
+  giraffe: {
+    fur: '#f8d993',
+    back:
+      tube('M46 22 L43 6', '#f8d993', 5) + C(42.5, 4, 5, '#9b6c4e') + tube('M75 21 L79 5', '#f8d993', 5) + C(79.5, 3, 5.4, '#9b6c4e') +
+      sideEars('#f8d993', '#f8d993', '#fbe3cd', 34, 20, 12, 6.6),
+    marks:
+      P('M54 13 H69 L71 24 Q63 30 54 26 Z M76 14 L96 24 L89 34 Q78 35 75 27 Z M47 15 L49 26 Q42 34 33 31 L28 20 Z M106 38 L91 42 Q89 52 97 57 L106 56 Z M18 38 L28 41 Q30 49 24 53 L16 52 Z', '#cc9969', { s: false }) +
+      E(50, 66, 17, 11.5, '#fff0d8', { s: false }),
+    nose: E(45.5, 61, 1.5, 1.9, '#9b6c4e', { s: false }) + E(54.5, 61, 1.5, 1.9, '#9b6c4e', { s: false }),
+    mouthAt: [50, 66],
+    tail: tube('M78 114 Q95 119 101 106', '#f8d993', 4.5) + P('M97 107 C93 99 98 92 104 90 C110 95 110 104 104 109 Z', '#9b6c4e'),
+    belly: '#fff0d8',
+    feet: '#9b6c4e',
+  },
+  hamster: {
+    fur: '#efbd84',
+    head: 'hamster',
+    back: C(34, 21, 8, '#efbd84') + C(34.5, 22, 4, '#f7c3bf', { s: false }) + C(87, 20, 8.6, '#efbd84') + C(86.5, 21, 4.4, '#f7c3bf', { s: false }),
+    marks: P('M56 12 Q54 32 50 45 Q40 52 30 56 Q22 58 12 54 V84 H112 V54 Q96 60 78 57 Q62 53 60 45 Q63 30 67 12 Z', '#fffaf0', { s: false }),
+    nose: nose(2.8, 2.1, PINK),
+    blushAt: [26, 65, 81, 65.5],
+    tail: C(84, 118, 6, '#f7c3bf'),
+    belly: '#fffaf0',
+    feet: '#f5b9b2',
+  },
+  lion: {
+    fur: '#f6cb86',
+    head: 'lion',
+    back:
+      scallop(61, 47, 42, 36, 13, 4.6, '#bd835a') + C(31, 19, 8.5, '#f6cb86') + C(31.5, 20, 4.4, '#fdeacb', { s: false }) +
+      C(91, 18, 9, '#f6cb86') + C(90.5, 19, 4.8, '#fdeacb', { s: false }),
+    marks: muzzle('#fff3dc', 14.5, 9.8),
+    nose: nose(4.4, 3, '#8a5241'),
+    eyes: [37, 53, 66, 53.5],
+    blushAt: [33.5, 63, 77, 63.5],
+    top: P('M44 27 Q42 17 51 17 Q53 11 61 13 Q69 10 72 17 Q81 17 79 27 Q73 25 70 31 Q65 27 61 33 Q56 27 52 31 Q49 26 44 27 Z', '#bd835a', { sw: 2.2 }),
+    tail: tube('M76 119 Q100 124 104 109', '#f6cb86', 5.5) + P('M99 112 C93 103 98 93 107 90 C115 96 115 108 108 114 Z', '#bd835a'),
+    belly: '#fff3dc',
+  },
+  monkey: {
+    fur: '#a87b60',
+    back: C(18, 48, 11, '#a87b60') + C(19, 48.5, 6.4, '#f6d3b3', { s: false }) + C(104, 47, 12, '#a87b60') + C(103, 47.5, 7, '#f6d3b3', { s: false }),
+    marks: P('M50 43 C42 34 27 38 26 51 C25 58 28 61 30 65 C33 75 42 77 53 77 C68 77 76 73 79 64 C82 60 82 54 80 49 C76 37 59 34 50 43 Z', '#f9dcc0', { s: false }),
+    nose: E(48, 59.5, 1.2, 1.5, '#8a5a48', { s: false }) + E(52.6, 59.5, 1.2, 1.5, '#8a5a48', { s: false }),
+    mouthAt: [50, 65],
+    eyes: [37, 53, 66, 53.5],
+    blushAt: [32, 64, 73, 64.5],
+    top:
+      P('M54 19 Q49 11 56 7 Q57 11 60 12 Q61 4 69 5 Q66 9 68 13 Q72 11 75 14 Q71 16 70 20 Q62 16 54 19 Z', '#a87b60', { sw: 2.2 }) +
+      P('M55 21 Q62 17 69 21 L69 24 L55 24 Z', '#a87b60', { s: false }),
+    tail: tube('M76 118 Q100 126 104 106 Q106 90 95 91 Q88 93 92 100', '#a87b60', 5.5),
+    belly: '#f9dcc0',
+    feet: '#f6d3b3',
+  },
+  owl: {
+    fur: '#b8926f',
+    back:
+      P('M29 38 C20 32 12 25 9 14 C15 15 18 16 20 18 C20 14 21 12 23 9 C31 12 43 15 50 21 Z', '#8c6a50') +
+      P('M93 38 C102 32 110 25 113 14 C107 15 104 16 102 18 C102 14 101 12 99 9 C91 12 79 15 72 21 Z', '#8c6a50'),
+    marks:
+      P('M61 10 L50 44 L36 30 L20 34 L20 8 Z M61 10 L50 44 L70 28 L104 36 L104 8 Z', '#a37c5b', { s: false }) +
+      C(34.5, 53, 14.5, '#fff3de', { s: false }) + C(67.5, 53.5, 16.5, '#fff3de', { s: false }) + E(50, 65, 16, 8, '#fff3de', { s: false }),
+    nose: P('M45 57 Q50 53.5 55 57 Q54.5 64.5 50 67.5 Q45.5 64.5 45 57 Z', '#eeb872', { sw: 2.2 }),
+    noMouth: true,
+    mouthAt: [50, 68],
+    eyes: [35.5, 53, 67, 53.5],
+    eyeSize: 1.36,
+    blushAt: [26, 66, 80, 66.5],
+    tail: P('M84 88 C100 92 104 108 94 120 L80 122 Z', '#8c6a50') + P('M76 124 C86 126 97 121 100 112 C91 108 82 108 77 113 Z', '#8c6a50'),
+    belly: '#fbead0',
+    feet: '#eeb872',
+  },
+  redpanda: {
+    fur: '#cf7a50',
+    limb: '#6f5048',
+    back: sym(
+      P('M25 40 C18 26 18 12 25 9 C34 8 46 15 51 23 Z', '#fff5e6') + P('M29 30 C25 22 25 16 28 15 C33 15 39 19 43 24 Z', '#cf7a50', { s: false }),
+      61,
+    ),
+    marks:
+      E(34, 41.5, 5.4, 3.4, '#fff5e6', { s: false, t: 'rotate(-14 34 41.5)' }) + E(69, 41, 6.2, 3.8, '#fff5e6', { s: false, t: 'rotate(14 69 41)' }) +
+      P('M16 56 Q26 54 30 62 Q33 72 40 80 L18 82 Z M106 56 Q86 54 78 62 Q74 74 66 81 L104 82 Z', '#fff5e6', { s: false }) + muzzle('#fff5e6', 13, 9.5),
+    nose: nose(3.8, 2.7),
+    blushAt: [26, 65, 81, 65.5],
+    tail: tube('M76 118 Q105 123 104 94', '#cf7a50', 13) + L('M89.5 115 L89 124.5 M98.5 110 L106 116 M99.5 100 L108.5 101.5', '#f2c9a0', 4.4),
+    belly: '#6f5048',
+  },
+  sloth: {
+    fur: '#bfa78f',
+    marks:
+      P('M50 38 C38 32 23 40 23 55 C23 71 37 77 54 77 C74 77 86 70 86 55 C86 39 64 31 50 38 Z', '#f8e9d3', { s: false }) +
+      P('M41 50 C36 45 26 50 21 62 C28 65 38 62 42 56 Z M61 50 C67 44 80 50 88 62 C80 66 66 63 60 56 Z', '#7d6455', { s: false }),
+    nose: nose(4.4, 3),
+    lids: '#fff6ea',
+    blushAt: [31, 68, 74, 68.5],
+    top: P('M43 22 Q42 13 50 11 Q53 5 60 9 Q68 4 72 11 Q80 13 79 22 Q75 23 72 29 Q68 25 64 32 Q59 26 55 30 Q50 23 43 22 Z', '#a58d76', { sw: 2.2 }),
+    belly: '#f8e9d3',
+    feet: '#a58d76',
+  },
+  squirrel: {
+    fur: '#d58f62',
+    back: sym(
+      P('M30 35 C24 25 25 14 30 8 Q31 3 34 -1 Q36 4 37 8 C43 11 47 17 49 23 Z', '#d58f62') + P('M33.5 28 C30.5 21 31 16 33 13.5 C37 14.5 40 18 42 23 Z', '#fbe0c8', { s: false }),
+      61,
+    ),
+    marks: P('M50 51 Q44 57 36 58 Q31 72 44 77 Q56 80 68 76 Q74 66 65 58 Q56 57 50 51 Z', '#fff3e0', { s: false }) + L('M56 18 Q55 25 53 31 M66 18 Q66 25 65 31', '#a46845', 3),
+    nose: nose(3.4, 2.5),
+    tail:
+      P('M74 128 C90 137 110 131 114 114 C117 101 111 92 113 84 C115 78 122 78 122 70 C122 57 105 54 98 63 C90 73 95 86 94 96 C93 106 84 110 74 112 Z', '#d58f62') +
+      L('M88 123 Q104 121 104 104 Q103 90 103 80 Q103 70 111 70', '#f2c59f', 4.5),
+    belly: '#fff3e0',
+  },
+  turtle: {
+    fur: '#9fd0bb',
+    marks:
+      C(60, 25, 3.6, '#7fb8a1', { s: false }) + C(70, 28.5, 2.6, '#7fb8a1', { s: false }) + C(52, 30, 2.4, '#7fb8a1', { s: false }) + E(50, 67, 20, 11, '#d6ecdb', { s: false }),
+    nose: C(47, 57.5, 1.1, '#4f8a76', { s: false }) + C(53.4, 57.5, 1.1, '#4f8a76', { s: false }),
+    // the shell on its back shows on both sides of the body
+    tail:
+      P('M80 126 Q98 132 104 123 Q96 116 84 117 Z', '#9fd0bb') + E(68, 101, 44, 27, '#f6e0b2') + E(68, 99, 38, 22, '#c69269', { sw: 2 }) +
+      L('M89 84 L94 98 L88 116 M94 98 L105 98 M30 96 L38 98', '#966a4b', 2.4),
+    belly: '#f8e9c8',
   },
 };
