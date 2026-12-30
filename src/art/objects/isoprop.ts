@@ -5,7 +5,8 @@
 // Everything is mapped point by point, so outlines keep an even stroke at any sticker scale.
 
 import { UH, UX, UY } from '../iso';
-import { E, P, shade, type O } from '../svg';
+import { shade, type O } from '../svg';
+import { E, P } from './props/parts';
 
 export type Pt = [number, number];
 const K = Math.SQRT2;

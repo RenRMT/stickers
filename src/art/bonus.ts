@@ -1,4 +1,4 @@
-// Bonus stickers: one per scene, unlocked by finding all of that scene's easter eggs.
+// Bonus stickers: one per scene, unlocked by making all of that scene's wishes come true.
 
 import { char, obj } from './animals/base';
 import { Poly } from './svg';
@@ -7,6 +7,7 @@ import { nightOwl } from './objects/props/camp';
 import { butterfly } from './objects/props/garden';
 import { ghostCat } from './objects/props/haunted';
 import { babyDino } from './objects/props/museum';
+import { moonLight } from './objects/props/myroom';
 import { seaTurtle } from './objects/props/underwater';
 
 /** Gold star with rounded points. */
@@ -22,6 +23,7 @@ const goldStar = (cx: number, cy: number, r: number) =>
 const shine = goldStar(10, 4, 5.6) + goldStar(110, 14, 4.8) + goldStar(108, 126, 4);
 
 export const BONUS = {
+  myroom: obj('room-bonus-moon', 'Sleepy moon light', moonLight(), [2, -18, 116, 152], 0.6),
   underwater: obj('sea-bonus-turtle', 'Sea turtle', seaTurtle(), [-2, -8, 124, 143], 0.7),
   bakery: obj('bake-bonus-ginger', 'Gingerbread friend', gingerbreadFriend(), [-1, -8, 122, 143], 0.6),
   pirate: char('pir-bonus-queen', 'Pirate queen', { sp: 'blackcat', body: ['coat', '#a8424a'], hat: 'tricorn', face: 'eyepatch', held: 'telescope', extra: shine }),

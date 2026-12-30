@@ -1,6 +1,5 @@
 import { BODY_PATH } from './animals/outfits';
 import { HEADS } from './animals/species';
-import { HEX } from './iso';
 
 // Shared <defs>: mounted once in the page and copied into exported PNGs.
 // `stk` gives a sticker its white die-cut border + soft drop shadow.
@@ -26,5 +25,4 @@ export const DEFS = `
 </filter>
 <clipPath id="bodyclip"><path d="${BODY_PATH}"/></clipPath>
 ${Object.entries(HEADS).map(([id, d]) => `<clipPath id="head-${id}"><path d="${d}"/></clipPath>`).join('')}
-<clipPath id="hexclip"><polygon points="${HEX}"/></clipPath>
 </defs>`;

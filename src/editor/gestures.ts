@@ -2,7 +2,6 @@
 // resize + rotate, drag empty space to pan. Two fingers: zoom + pan the scene. Mouse wheel: resize
 // or rotate the selected sticker, else zoom. Mouse, pen and touch all go through Pointer Events.
 
-import { clampToView } from '../art/iso';
 import type { Stage } from './stage';
 
 const MIN_S = 0.2, MAX_S = 3.5;
@@ -117,7 +116,7 @@ export function attachGestures(stage: Stage, signal: AbortSignal) {
     if (!p) return;
     if (mode.kind === 'drag') {
       const pt = stage.toScene(c.x, c.y);
-      Object.assign(p, clampToView(pt.x + mode.dx, pt.y + mode.dy));
+      Object.assign(p, stage.clamp(pt.x + mode.dx, pt.y + mode.dy));
     } else {
       const { d, a } = polar(c, p);
       p.s = clampS((mode.s0 * d) / mode.d0);

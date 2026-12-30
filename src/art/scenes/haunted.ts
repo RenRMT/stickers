@@ -1,88 +1,101 @@
 import { char, obj } from '../animals/base';
-import { CX, TOPY, faceX, isoBox, onFloorAt, room, sprites, stairs } from '../iso';
-import { LEFT, RIGHT, fill, picture, planks, windowFrame, type Box } from '../objects/common';
-import { C, E, L, P, R, sparkle, star } from '../svg';
+import { BIG_UP, SMALL, framed } from '../iso';
 import * as prop from '../objects/props/haunted';
+import {
+  band, bars, boards, books, C, clip, CREAM, curtains, edge, flame, floor, FLOOR, fp, G, heart, INK, L, ladder, ledge, LW, opening, P, path, pendant,
+  pitHole, Poly, R, rail, rug, RW, seams, skirt, slab, star, stripes, TALL, uprights, walls, wbox,
+} from '../scenery';
+import { shade } from '../svg';
 import type { SceneDef } from '../types';
 
-const spiderWeb = () =>
-  [0, 22.5, 45, 67.5, 90].map((a) => L(`M0 0 L${Math.cos((a * Math.PI) / 180) * 100} ${Math.sin((a * Math.PI) / 180) * 100}`, '#ffffff', 1.4)).join('') +
-  [30, 55, 80].map((r) => L([0, 22.5, 45, 67.5, 90].map((a, i) => `${i ? 'L' : 'M'}${Math.cos((a * Math.PI) / 180) * r} ${Math.sin((a * Math.PI) / 180) * r}`).join(' '), '#ffffff', 1.2)).join('') +
-  L('M60 60 V90', '#ffffff', 1) + C(60, 96, 7, '#3a3540', { sw: 1.4 }) + C(57.6, 95, 1.4, '#ffffff', { s: false }) + C(62.4, 95, 1.4, '#ffffff', { s: false });
+const PINK = '#d6aebf', GOLD = '#f0c98c', PLUM = '#c78ea8', WOOD = '#c49b84';
 
-function hauntedBg() {
-  const paper = (bg: string, c: string, [x0, , x1]: Box) =>
-    fill(bg, [x0, 0, x1, 100]) + Array.from({ length: Math.round((x1 - x0) / 10) }, (_, i) => R(x0 + i * 10 + 4, 0, 2, 82, 0, c, { s: false })).join('') +
-    R(x0, 80, x1 - x0, 20, 0, '#3e2c52', { s: false }) + L(`M${x0} 80 H${x1}`, '#2b1f3a', 2.5);
-  const left = paper('#4a3566', '#55407a', LEFT) +
-    picture(-40, 22, 22, 28, E(-29, 34, 6, 7, '#c9e6b9', { s: false }) + P('M-38 50 Q-29 40 -20 50 Z', '#5aa84a', { s: false }) + C(-31, 33, 0.9, '#3b2f2f', { s: false }) + C(-27, 33, 0.9, '#3b2f2f', { s: false }), '#c9a46a') +
-    windowFrame(14, 16, 32, 44, '#3e2c52', '#26304f') + C(34, 28, 6, '#fff1b8', { s: false }) + C(32, 26, 5, '#26304f', { s: false, op: 0 }) +
-    P('M18 44 l4 -3 l4 3 l-4 -1 Z M38 50 l3 -2 l3 2 l-3 -1 Z', '#1f1a2e', { s: false }) + sparkle(20, 22, 1.6, '#ffffff') +
-    picture(60, 18, 26, 32, E(73, 32, 7, 8, '#b9aadb', { s: false }) + P('M64 50 Q73 38 82 50 Z', '#7a5aa6', { s: false }) + C(70, 31, 1, '#3b2f2f', { s: false }) + C(76, 31, 1, '#3b2f2f', { s: false }), '#c9a46a');
-  const right = paper('#3e2c52', '#4a3566', RIGHT) +
-    windowFrame(104, 16, 30, 44, '#3e2c52', '#26304f') + sparkle(112, 24, 1.6, '#ffffff') + sparkle(126, 40, 1.2, '#ffffff') + P('M114 34 l4 -3 l4 3 l-4 -1 Z', '#1f1a2e', { s: false }) +
-    R(30, 46, 46, 34, 2, '#5c4a4a', { sw: 2 }) + R(26, 42, 54, 6, 2, '#7a6262', { sw: 1.6 }) + R(38, 56, 30, 24, 10, '#1f1a2e', { sw: 1.6 }) +
-    P('M44 80 Q46 64 52 70 Q54 58 58 70 Q62 62 64 80 Z', '#ffb347', { s: false }) + P('M48 80 Q50 70 54 74 Q56 66 60 80 Z', '#ffe066', { s: false }) +
-    R(36, 34, 6, 8, 1, '#fff8ee', { sw: 1 }) + E(39, 32, 1.2, 2, '#ffb347', { s: false }) + R(64, 36, 6, 6, 1, '#fff8ee', { sw: 1 }) + E(67, 34, 1.2, 2, '#ffb347', { s: false }) +
-    picture(10, 14, 14, 18, star(17, 23, 4, '#ffe066', { s: false }), '#c9a46a') + picture(82, 14, 12, 16, C(88, 22, 3, '#7ff0b8', { s: false }), '#c9a46a');
-  const clock =
-    R(-22, -36, 44, 36, 3, '#4a3838') + R(-16, -122, 32, 88, 3, '#5c4a4a') + R(-10, -114, 20, 70, 9, '#26304f', { sw: 2 }) +
-    L('M0 -112 V-62', '#c9a46a', 2) + C(0, -60, 7, '#ffd45c', { sw: 1.6 }) +
-    R(-24, -176, 48, 56, 5, '#4a3838') + P('M-24 -170 Q0 -196 24 -170 Z', '#5c4a4a') + C(0, -148, 17, '#fff8ee', { sw: 2 }) +
-    L('M0 -148 V-160 M0 -148 L8 -144', '#3b2f2f', 2.4) + [0, 90, 180, 270].map((a) => C(Math.cos((a * Math.PI) / 180) * 12, -148 + Math.sin((a * Math.PI) / 180) * 12, 1.4, '#3b2f2f', { s: false })).join('') +
-    E(-14, -186, 8, 3, '#2b1f3a', { op: 0.4, s: false });
-  // grand staircase up the left wall to a landing in the back corner
-  const LW = 24, LD = 34, LH = 140, SW = 22, SL = 80, SN = 10;
-  const banister = (pts: Array<[number, number]>, posts: number[]) =>
-    L(`M${pts.map(([u, h]) => `${u} ${-h - 40}`).join(' L')}`, '#2b1f3a', 5) + L(`M${pts.map(([u, h]) => `${u} ${-h - 40}`).join(' L')}`, '#7a5240', 3) +
-    posts.map((u) => {
-      const [u0, h0] = pts[0], [u1, h1] = pts[pts.length - 1];
-      const h = h0 + ((h1 - h0) * (u - u0)) / (u1 - u0);
-      return L(`M${u} ${-h - 40} V${-h}`, '#7a5240', 2);
-    }).join('');
-  const underDoor =
-    R(9, -82, 16, 82, 2, '#2b1f3a', { sw: 2 }) + R(10.5, -78, 13, 78, 1.5, '#1a1424', { s: false }) +
-    E(15, -40, 1.1, 4, '#ffe066', { s: false }) + E(19, -40, 1.1, 4, '#ffe066', { s: false }) + R(8, -86, 18, 5, 1.5, '#5c4a4a', { sw: 1.4 });
-  const staircase =
-    isoBox(0, 0, LW, LD, LH, '#6b4f45', '#5c4a4a', '#4a3838') + onFloorAt(LH, planks('#6b4f45', 6, 'y', 4, [0, 0, LW, LD])) +
-    faceX(LW, 0, underDoor + banister([[0, LH], [LD, LH]], [4, 10, 16, 22, 28])) +
-    stairs(0, LD, SW, SL, LH, SN, '-y', '#7a3e5c', '#5c4a4a', '#4a3838') +
-    faceX(SW, LD, banister([[0, LH], [SL, LH / SN]], [8, 16, 24, 32, 40, 48, 56, 64, 72]) +
-      R(SL - 2, -LH / SN - 52, 4, 52, 1, '#7a5240', { sw: 1.6 }) + R(SL - 3, -LH / SN - 58, 6, 7, 2, '#c9a46a', { sw: 1.4 }) +
-      R(-2, -LH - 52, 4, 52, 1, '#7a5240', { sw: 1.6 }) + R(-3, -LH - 58, 6, 7, 2, '#c9a46a', { sw: 1.4 }));
-  const front = staircase + sprites([
-    { x: 92, y: 5, svg: clock },
-  ]);
-  return room({
-    left: '#4a3566', right: '#3e2c52', floor: '#6b4f45',
-    leftDecor: left, rightDecor: right,
-    floorDecor: planks('#6b4f45', 8, 'y', 13) + E(66, 66, 26, 22, '#7a3e5c', { s: false }) + E(66, 66, 22, 18, 'none', { s: '#ffd45c', sw: 1.5 }),
-    back: `<g transform="translate(${CX} ${TOPY}) scale(0.8)">${spiderWeb()}</g>`,
-    front,
+const night = (u: number, w: number, sill: number, h: number) =>
+  band(u, u + w, -sill - h, -sill, '#7f8bbd') + P(`M${u} ${-sill} V${-sill - h * 0.2} Q${u + w * 0.5} ${-sill - h * 0.7} ${u + w} ${-sill - h * 0.3} V${-sill} Z`, '#7480b0', { s: false }) +
+  [[0.3, 0.8], [0.62, 0.9], [0.2, 0.5], [0.8, 0.66]].map(([a, b]) => C(u + w * a, -sill - h * b, 0.8, CREAM, { s: false })).join('');
+
+function parlour(open: boolean) {
+  const wallOf = (a: string, b: string, dark: string, block: string) => stripes(0, 150, -TALL, 0, b, a) + band(0, 150, -24, 0, dark) +
+    Array.from({ length: 7 }, (_, i) => R(4 + i * 23, -20, 17, 12, 4, block, { s: false })).join('') + rail(0, 150, -27, 3.4, PINK) + rail(0, 150, -4, 4, PINK);
+  const niche = (u: number, view: string) => opening({ u, w: 24, sill: 32, h: 25, rise: 13, depth: 4, side: '#c8b6dc', bottom: '#a99ac1', back: '#e8d8f0', view, frame: GOLD, fw: 6 });
+  const ghost = LW.up(25, -31, P('M-22 0 V-58 C-22 -92 22 -92 22 -58 V0 L14 -9 L7 0 L0 -9 L-7 0 L-14 -9 Z', CREAM) + C(-9, -52, 3.4, '#6d6478', { s: false }) + C(8, -56, 3.4, '#6d6478', { s: false }) + L('M-5 -44 q4 5 8 -2', '#6d6478', 3));
+  const left = wallOf('#b09dcc', '#a48fc3', '#8f7cad', '#a99ac1') +
+    opening({ u: 57, w: 40, sill: 27, h: 44, shape: 'rect', depth: 9, side: '#8e7ca6', bottom: '#fef7ea', back: '#7f8bbd', view: night(57, 40, 27, 44) + bars(57, 40, 27, 44, '#d9c3dc'), frame: '#e3c8da' }) +
+    ledge(56, 42, -25, '#ddc2d0', '#a893a5') + curtains(56, 42, -71, -32, PLUM, '#db9fb5') + niche(17, ghost);
+  const right = wallOf('#a28cbf', '#9784b6', '#8a77a9', '#a391b9') + niche(120, heart(128, -42, 6, '#eba0aa'));
+  const top = '#dbbecc', H = 188;
+  const chimney = seams(55, 105, -200, 0, 5.6, '#a88ca2', 2.5), side = seams(-2, 24, -200, 0, 5.6, '#94798d', 2.5);
+  const hearth = opening({
+    u: 62, w: 40, sill: 1, h: 30, rise: 19, depth: 18, side: '#77688f', bottom: '#8a7a92', back: '#776589', frame: '#ead1d0',
+    over: C(74, -4, 13, '#f7c98a', { s: false, op: 0.35 }) + RW.up(78, 8, flame(0.95)),
   });
+  const [lx, ly] = [204, 475];
+  return walls(left, right, false) + floor(boards('#d0a898', FLOOR, 14) + rug(90, 92, 37, PLUM, star(90, 92, 10, '#f3d6ab', { s: '#f3d6ab', sw: 4 }))) + skirt() +
+    slab(59, 1, 42, 19, 900 - H, top, { r: 4, base: H - 6, left: '#b89caf', right: '#9f8798', sides: RW.on(chimney, 20, 0, 0) + LW.on(side, 101, 0, 0) }) +
+    slab(3, 51, 20, 53, 52, '#db9fb5', { r: 7, left: '#b57a98', right: '#9c6a85', trim: ['icing', GOLD] }) +
+    slab(51, 1, 58, 28, H, top, { r: 7, left: '#b89caf', right: '#a38c9d', trim: ['icing', '#ead1d0'] }) + RW.on(hearth, 29, 0, 0) +
+    (open ? ladder(8, 114, 'y', 0, 700, WOOD, 17)
+      : ladder(3, 106, 'y', 318, 690, WOOD, 17) + L(`M${lx} ${ly} V560`, INK, 4, { op: 0.6 }) + C(lx, 578, 18, '#e2949f') + heart(lx, 579, 9, CREAM) + pendant(660, 20, 385, PLUM));
 }
+
+function attic() {
+  const beam = '#c69f88', T = 83, S = 34;
+  const wallOf = (c: string) => band(0, 150, -TALL, 0, c) + uprights(0, 150, -TALL, 0, 14, shade(c, -0.06), 2.5);
+  const rafter = (u0: number, u1: number, c: string) => Poly([[u0, -76], [u0 + 6.5, -76], [u1 + 6.5, -148], [u1, -148]], c);
+  const girder = band(0, 150, -75, -69, beam) + L('M0 -75 H150 M0 -69 H150', INK, 2.5);
+  const left = wallOf('#917eb0') + rafter(16, 7, '#c0947d') + rafter(58, 30, '#c0947d') + rafter(101, 52, '#c0947d') + rafter(138, 72, '#c0947d') +
+    opening({
+      u: 70, w: 50, sill: 17, h: 51, shape: 'round', depth: 9, side: '#8674a4', back: '#7f8bbd', frame: '#e3c8da',
+      view: night(66, 58, 15, 56) + C(104, -53, 6.5, '#fdeebb', { s: false }) + bars(70, 50, 17, 51, '#d9c3dc'),
+    }) + girder;
+  const nook = wbox(14, -31, 34, 1.8, 7, '#dbb9a7', '#c49b84') + books(22, -32.8, ['#a5d3bd', '#eec58a', '#cc92ab', '#8fb0d6'], 13, 5) + books(17, -12, ['#cc92ab', '#8fb0d6', '#eec58a', '#a5d3bd', '#c07f9d', '#b7a3da', '#eec58a'], 14, 5);
+  const right = wallOf('#8a77a9') + rafter(16, 7, '#ab8478') + rafter(58, 26, '#ab8478') + rafter(108, 62, '#ab8478') + rafter(141, 96, '#ab8478') + girder +
+    opening({ u: 13, w: 36, sill: 12, h: 43, depth: 7, side: '#79678f', bottom: '#c49b84', back: '#76628c', frame: '#dbb39c', fw: 6, over: nook });
+  // the floor leaves the front of the room below open
+  const rim: Array<[number, number]> = [fp(T, 330)];
+  for (let i = 0; i <= 14; i++) { const t = i / 14; rim.push(fp(T + S * t * t, T + S * (1 - t) * (1 - t))); }
+  rim.push(fp(330, T));
+  const post = { r: 1, left: '#a9826f', right: '#a9826f' };
+  const top = path([fp(0, 0), fp(0, 330), ...rim, fp(330, 0)]);
+  return P(path([...rim, ...rim.map(([x, y]): [number, number] => [x, y + 46]).reverse()]) + ' Z', '#876a80', { sw: 3 }) +
+    LW.on(left) + RW.on(right) + clip(`<path d="${top} Z"/>`, floor(boards('#c8a08c', [0, 0, 330, 330], 9))) + L(path([fp(0, 330), fp(0, 0), fp(330, 0)]), INK, 2.5) + edge(rim, ['icing', GOLD]) +
+    slab(0, 47, 3, 12, 318, beam, post) + slab(0, 133, 3, 12, 318, beam, post) +
+    pitHole(1, 105, 21, 30, 34, '#7f6c92', '#76678c', '#dbb39c') +
+    clip(`<polygon points="${[fp(1, 135), fp(22, 135), fp(22, 105), fp(22, 105, 200), fp(1, 135, 200)].map((p) => p.join(',')).join(' ')}"/>`, ladder(8, 112, 'y', -60, 72, WOOD, 17)) +
+    slab(59, 1, 42, 19, 900, '#dbbecc', { r: 4, left: '#b89caf', right: '#9f8798', sides: RW.on(seams(55, 105, -200, 0, 5.6, '#a88ca2', 2.5), 20, 0, 0) + LW.on(seams(-2, 24, -200, 0, 5.6, '#94798d', 2.5), 101, 0, 0) }) +
+    slab(118, 1, 45, 29, 62, '#dbb3c5', { r: 7, left: '#ab859d', right: '#957890', trim: ['icing', GOLD] });
+}
+
+const hauntedBg = (open: boolean) => parlour(open) + (open ? G(attic(), 'translate(0 -680)') : '');
 
 export const haunted: SceneDef = {
   id: 'haunted',
-  name: 'Haunted House',
-  mat: '#5b3f7a',
-  background: hauntedBg,
+  name: 'My haunted house',
+  mat: '#8a70b0',
+  picture: SMALL,
+  background: (open = false) => framed(open ? BIG_UP : SMALL, hauntedBg(open)),
   stickers: [
-    char('hh-cat-witch', 'Witch cat', { sp: 'blackcat', body: 'robe', hat: 'witch', held: 'broom' }),
     char('hh-bear-vampire', 'Vampire bear', { sp: 'brownbear', body: 'cape', pose: 'raise', legs: 'walk', mouth: 'open' }),
     char('hh-bunny-pumpkin', 'Pumpkin bunny', { sp: 'bunny', body: 'pumpkin', held: 'candy', eyes: 'happy' }),
     char('hh-fox-wizard', 'Fox wizard', { sp: 'fox', body: ['robe', '#435b91'], hat: 'witch', held: 'wand' }),
     char('hh-raccoon-torch', 'Raccoon explorer', { sp: 'raccoon', body: ['hoodie', '#6bc5a5'], held: 'flashlight', mouth: 'o' }),
-    char('hh-panda-mummy', 'Mummy panda', { sp: 'panda', body: 'mummy', face: 'bandage', pose: 'raise', legs: 'walk', mouth: 'o' }),
-    char('hh-mouse-lantern', 'Mouse with lantern', { sp: 'mouse', body: 'cape', held: 'lantern' }),
     char('hh-frog-potion', 'Frog with potion', { sp: 'frog', body: ['robe', '#62a550'], hat: 'witch', held: 'potion', eyes: 'happy' }),
-    char('hh-dog-skull', 'Skeleton costume dog', { sp: 'dog', body: 'mummy', held: 'skull', mouth: 'open' }),
     char('hh-sheep-candy', 'Sheep trick-or-treater', { sp: 'sheep', body: 'pumpkin', hat: 'ears', held: 'candy' }),
     obj('hh-ghost', 'Friendly ghost', prop.friendlyGhost(), [2, 6, 116, 120], 0.6),
-    obj('hh-pumpkin', "Jack-o'-lantern", prop.jackOLantern(), [1, 10, 118, 101], 0.45),
     obj('hh-cauldron', 'Cauldron', prop.cauldron(), [-60, -132, 120, 142], 0.6),
-    obj('hh-candles', 'Candelabra', prop.candelabra(), [2, 4, 116, 161], 0.5),
     obj('hh-bat', 'Bat', prop.bat(), [-2, 8, 124, 60], 0.45),
     obj('hh-web', 'Spider web', prop.spiderWeb(), [-6, -6, 108, 119], 0.6),
   ],
+  extended: {
+    place: 'the attic',
+    picture: BIG_UP,
+    stickers: [
+      char('hh-cat-witch', 'Witch cat', { sp: 'blackcat', body: 'robe', hat: 'witch', held: 'broom' }),
+      char('hh-panda-mummy', 'Mummy panda', { sp: 'panda', body: 'mummy', face: 'bandage', pose: 'raise', legs: 'walk', mouth: 'o' }),
+      char('hh-mouse-lantern', 'Mouse with lantern', { sp: 'mouse', body: 'cape', held: 'lantern' }),
+      char('hh-dog-skull', 'Skeleton costume dog', { sp: 'dog', body: 'mummy', held: 'skull', mouth: 'open' }),
+      obj('hh-pumpkin', "Jack-o'-lantern", prop.jackOLantern(), [1, 10, 118, 101], 0.45),
+      obj('hh-candles', 'Candelabra', prop.candelabra(), [2, 4, 116, 161], 0.5),
+    ],
+  },
 };

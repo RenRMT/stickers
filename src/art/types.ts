@@ -1,5 +1,6 @@
 import type { EggDef } from '../eggs/engine';
 import type { AnimalSpec } from './animals/base';
+import type { Picture } from './iso';
 
 export interface StickerDef {
   id: string;
@@ -19,9 +20,21 @@ export interface SceneDef {
   name: string;
   /** theme colour for the page background and sheet title */
   mat: string;
-  /** full background SVG markup in world units */
-  background: () => string;
+  /** the part of the world the background fills */
+  picture: Picture;
+  /** full background SVG markup in world units; `open`: the extended version */
+  background: (open?: boolean) => string;
   stickers: StickerDef[];
+  /** the bigger version of the scene, opened by its secret wish */
+  extended?: {
+    /** what is found there, for "You found ..." */
+    place: string;
+    picture: Picture;
+    /** stickers that come with it */
+    stickers: StickerDef[];
+  };
+  /** only for My creations */
+  extras?: StickerDef[];
   /** hidden surprises, see eggs/engine.ts */
   eggs?: EggDef[];
   /** extra sticker that appears on the sheet once every egg has been found */

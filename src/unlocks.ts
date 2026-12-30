@@ -7,8 +7,8 @@ import { HELD } from './art/animals/items';
 import { BODIES, FACE, HATS, NECK } from './art/animals/outfits';
 import { SPECIES } from './art/animals/species';
 import { SCENES } from './art/scenes';
-import type { StickerDef } from './art/types';
-import { foundEggs } from './editor/eggs';
+import type { SceneDef, StickerDef } from './art/types';
+import { isComplete, isExtended, isOpen, openScenes } from './progress';
 
 /** Every drawing a character part can refer to. */
 export const PARTS = { sp: SPECIES, body: BODIES, hat: HATS, face: FACE, neck: NECK, held: HELD };
@@ -37,14 +37,18 @@ function partsOf(stickers: StickerDef[]): Partial<Options> {
   return out;
 }
 
+/** Two of everything to begin with. */
+const STARTER: Options = {
+  sp: ['cat', 'dog'], body: ['tee', 'hoodie'], hat: ['cap', 'bow'],
+  face: ['glasses', 'sunglasses'], neck: ['scarf', 'bowtie'], held: ['balloon', 'book'],
+};
+
 const RULES: UnlockRule[] = [
-  { id: 'starter', met: () => true, options: partsOf(SCENES.flatMap((s) => s.stickers)) },
-  // a bonus sticker brings its parts along
-  ...SCENES.filter((s) => s.bonus?.spec && s.eggs?.length).map((s) => ({
-    id: `bonus-${s.id}`,
-    met: () => foundEggs(s).size === s.eggs!.length,
-    options: partsOf([s.bonus!]),
-  })),
+  { id: 'starter', met: () => true, options: STARTER },
+  // an open place brings the parts of its stickers along, and so do extended scenes and bonus stickers
+  ...SCENES.map((s) => ({ id: s.id, met: () => isOpen(s), options: partsOf(s.stickers) })),
+  ...SCENES.map((s) => ({ id: `extended-${s.id}`, met: () => isExtended(s), options: partsOf(s.extended?.stickers ?? []) })),
+  ...SCENES.map((s) => ({ id: `bonus-${s.id}`, met: () => isComplete(s), options: partsOf(s.bonus ? [s.bonus] : []) })),
 ];
 
 /** Everything that can be chosen right now, in the order of the art files. */
@@ -55,3 +59,11 @@ export function unlockedOptions(): Options {
     return [kind, Object.keys(PARTS[kind]).filter((k) => keys.has(k))];
   })) as Options;
 }
+
+/** The stickers that can be used in My creations, by the place they come from. */
+export const unlockedStickers = (): Array<{ scene: SceneDef; stickers: StickerDef[] }> =>
+  openScenes().map((scene) => ({
+    scene,
+    stickers: [...(scene.extras ?? []), ...scene.stickers, ...(isExtended(scene) ? scene.extended!.stickers : []),
+      ...(scene.bonus && isComplete(scene) ? [scene.bonus] : [])],
+  }));

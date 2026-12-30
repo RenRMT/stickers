@@ -1,4 +1,4 @@
-import { CX, CY, clampToView } from './art/iso';
+import { clampTo, type View } from './art/iso';
 
 // Per-scene editor state: placed stickers (array order = z order), selection, undo/redo,
 // and localStorage persistence.
@@ -18,20 +18,18 @@ export interface Placed {
 }
 
 interface Saved {
-  v: 1;
   placed: Placed[];
-  /** room geometry the positions were saved in; missing = the original 1000-unit layout */
-  g?: 2;
-  /** world size of a short-lived intermediate layout (1500) */
-  w?: number;
 }
 
-const KEY = (scene: string) => `stickers:v1:${scene}`;
+/** world: one of each sticker, like a real sheet. creative: as many copies as you like. */
+export type Mode = 'world' | 'creative';
+
+const KEY = (mode: Mode, scene: string) => `stickers:v2:${mode}:${scene}`;
 const MAX_HISTORY = 80;
 
-export function savedCount(sceneId: string): number {
+export function savedCount(mode: Mode, sceneId: string): number {
   try {
-    const raw = localStorage.getItem(KEY(sceneId));
+    const raw = localStorage.getItem(KEY(mode, sceneId));
     return raw ? (JSON.parse(raw) as Saved).placed.length : 0;
   } catch {
     return 0;
@@ -46,29 +44,25 @@ export class SceneStore {
   private pending: string | null = null;
   private listeners = new Set<() => void>();
 
-  constructor(readonly sceneId: string, validIds: Set<string>) {
+  constructor(readonly mode: Mode, readonly sceneId: string, validIds: Set<string>, view: View) {
     try {
-      const raw = localStorage.getItem(KEY(sceneId));
+      const raw = localStorage.getItem(KEY(mode, sceneId));
       if (raw) {
         const data = JSON.parse(raw) as Saved;
-        if (data.v === 1 && Array.isArray(data.placed)) {
-          // older layouts: keep stickers on the same spot relative to the room's back corner
-          if (data.g !== 2) {
-            const k = data.w ? 1000 / data.w : 1;
-            for (const p of data.placed) {
-              p.x = p.x * k + CX - 500;
-              p.y = p.y * k + CY - 500;
-            }
-          }
+        if (Array.isArray(data.placed)) {
           const seen = new Set<string>();
-          this.placed = data.placed.filter((p) => validIds.has(p.sid) && !seen.has(p.sid) && seen.add(p.sid));
-          // the scene used to have a wider margin around the room
-          for (const p of this.placed) Object.assign(p, clampToView(p.x, p.y));
+          this.placed = data.placed.filter((p) => validIds.has(p.sid) && (this.copies || !seen.has(p.sid)) && seen.add(p.sid));
+          for (const p of this.placed) Object.assign(p, clampTo(view, p.x, p.y));
         }
       }
     } catch {
       /* corrupt save: start fresh */
     }
+  }
+
+  /** Can a sticker be placed more than once? */
+  get copies() {
+    return this.mode === 'creative';
   }
 
   onChange(fn: () => void) {
@@ -156,8 +150,8 @@ export class SceneStore {
 
   private save() {
     try {
-      const data: Saved = { v: 1, placed: this.placed, g: 2 };
-      localStorage.setItem(KEY(this.sceneId), JSON.stringify(data));
+      const data: Saved = { placed: this.placed };
+      localStorage.setItem(KEY(this.mode, this.sceneId), JSON.stringify(data));
     } catch {
       /* storage full or unavailable: keep working in memory */
     }
@@ -166,7 +160,7 @@ export class SceneStore {
   // --- actions -------------------------------------------------------------
 
   add(sid: string, x: number, y: number, s: number) {
-    if (this.isUsed(sid)) return;
+    if (!this.copies && this.isUsed(sid)) return;
     const p: Placed = { id: Math.random().toString(36).slice(2, 10), sid, x, y, r: 0, s, f: false };
     this.change(() => this.placed.push(p));
     this.select(p.id);

@@ -1,5 +1,6 @@
 // The sticker sheet. Drag a sticker onto the stage (or tap it to drop it in view).
-// Each sticker can be used once; used slots show an empty "peeled" outline.
+// In the world each sticker can be used once; used slots show an empty "peeled" outline. In creative
+// mode (store.copies) the sheet never runs out.
 
 import type { StickerDef } from '../art/types';
 import type { SceneStore } from '../state';
@@ -26,27 +27,19 @@ export interface TrayOpts {
 
 export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneStore, stage: Stage, signal: AbortSignal, opts: TrayOpts = {}) {
   const { bonus, unlocked = () => true, onLocked } = opts;
-  if (bonus) stickers = [...stickers, bonus];
-  el.innerHTML = stickers
-    .map(
-      (d) => `<button class="slot${d === bonus ? ' bonus' : ''}" data-sid="${d.id}" title="${esc(d.name)}" aria-label="${esc(d.name)}">
-        <span class="peel"></span>${thumb(d)}</button>`,
-    )
-    .join('');
   /** the bonus slot stays a mystery until unlocked, unless it is already in the scene */
   const isLocked = (sid: string) => sid === bonus?.id && !unlocked() && !store.isUsed(sid);
   let wasLocked = bonus ? isLocked(bonus.id) : false;
 
   const slots = new Map<string, HTMLButtonElement>();
-  el.querySelectorAll<HTMLButtonElement>('.slot').forEach((b) => slots.set(b.dataset.sid!, b));
-  const byId = new Map(stickers.map((d) => [d.id, d]));
+  let byId = new Map<string, StickerDef>();
 
   const refresh = () => {
     for (const [sid, b] of slots) {
-      const used = store.isUsed(sid);
+      const used = !store.copies && store.isUsed(sid);
       b.classList.toggle('used', used);
-      b.setAttribute('aria-pressed', String(used));
-      b.classList.toggle('selected', !!store.selected && store.byStickerId(sid)?.id === store.selected);
+      if (!store.copies) b.setAttribute('aria-pressed', String(used));
+      b.classList.toggle('selected', store.get(store.selected)?.sid === sid);
     }
     if (bonus) {
       const b = slots.get(bonus.id)!, locked = isLocked(bonus.id);
@@ -62,7 +55,25 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
   };
   const off = store.onChange(refresh);
   signal.addEventListener('abort', off);
-  refresh();
+
+  /** Fill the sheet with these stickers. `fresh` ones just arrived: scroll to them and make them wiggle. */
+  const show = (list: StickerDef[], fresh: StickerDef[] = []) => {
+    if (bonus) list = [...list, bonus];
+    el.innerHTML = list
+      .map(
+        (d) => `<button class="slot${d === bonus ? ' bonus' : ''}" data-sid="${d.id}" title="${esc(d.name)}" aria-label="${esc(d.name)}">
+          <span class="peel"></span>${thumb(d)}</button>`,
+      )
+      .join('');
+    slots.clear();
+    el.querySelectorAll<HTMLButtonElement>('.slot').forEach((b) => slots.set(b.dataset.sid!, b));
+    byId = new Map(list.map((d) => [d.id, d]));
+    el.scrollTo(0, 0);
+    refresh();
+    for (const d of fresh) slots.get(d.id)?.classList.add('fresh');
+    slots.get(fresh[0]?.id)?.scrollIntoView({ block: 'start', inline: 'start', behavior: 'smooth' });
+  };
+  show(stickers);
 
   let drag: {
     sid: string; pid: number; x0: number; y0: number; ghost?: HTMLDivElement; btn: HTMLButtonElement;
@@ -84,7 +95,7 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
       onLocked?.();
       return;
     }
-    if (store.isUsed(sid)) {
+    if (!store.copies && store.isUsed(sid)) {
       // tapping a used sticker selects it on the stage
       store.select(store.byStickerId(sid)!.id);
       return;
@@ -131,4 +142,6 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
   // the browser took over (e.g. the sheet started scrolling)
   el.addEventListener('pointercancel', removeGhost, { signal });
   signal.addEventListener('abort', removeGhost);
+
+  return { show };
 }

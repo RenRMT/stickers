@@ -7,12 +7,14 @@ import { concert } from './concert';
 import { garden } from './garden';
 import { haunted } from './haunted';
 import { museum } from './museum';
+import { myroom } from './myroom';
 import { pirate } from './pirate';
 import { train } from './train';
 import { underwater } from './underwater';
 import { vet } from './vet';
 
-const scenes = { underwater, bakery, pirate, camp, museum, train, vet, concert, garden, haunted };
+/** In the order in which they open in My world. */
+const scenes = { myroom, garden, bakery, train, vet, museum, camp, concert, pirate, underwater, haunted };
 
 export const SCENES: SceneDef[] = Object.entries(scenes).map(([key, s]) => ({
   ...s,

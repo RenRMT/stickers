@@ -5,11 +5,14 @@ import { char, type AnimalSpec } from '../art/animals/base';
 import { HELD } from '../art/animals/items';
 import { POSES } from '../art/animals/poses';
 import type { StickerDef } from '../art/types';
-import { AVATAR_ID, MAX_NAME, canSit, loadAvatar, saveAvatar } from '../avatar';
+import { MAX_NAME, canSit, loadAvatar, saveAvatar } from '../avatar';
 import { measureStickers } from '../editor/stage';
 import { thumb } from '../editor/tray';
+import { SCENES } from '../art/scenes';
+import { openScenes } from '../progress';
 import { icon } from '../ui';
 import { unlockedOptions, type PartKind } from '../unlocks';
+import { AVATAR_ID } from '../world';
 import { COLOURS, EXPRESSIONS, POSE_CHOICES, SITTING, hasColour, label } from './options';
 
 type Section = PartKind | 'look' | 'pose';
@@ -36,7 +39,7 @@ const CLOSE_UP: Partial<Record<Section, StickerDef['box']>> = {
   hat: [6, -14, 110, 98], face: [12, 2, 98, 84], look: [12, 2, 98, 84], neck: [14, 24, 92, 96],
 };
 
-const START: AnimalSpec = { sp: 'bear', body: 'tee' };
+const START: AnimalSpec = { sp: 'cat', body: 'tee' };
 const MAX_HISTORY = 50;
 
 const bodyOf = (s: AnimalSpec): [string | undefined, string | undefined] => (Array.isArray(s.body) ? s.body : [s.body, undefined]);
@@ -45,7 +48,7 @@ const any = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)
 /** Unsaved work, kept when the browser's Back button leaves the page. */
 let draft: AnimalSpec | null = null;
 
-/** Name of the sticker when it was just saved, for a one-time message on the home page. */
+/** Name of the sticker when it was just saved, for a one-time message on the next page. */
 let justSaved = '';
 export function takeSaved() {
   const name = justSaved;
@@ -53,7 +56,8 @@ export function takeSaved() {
   return name;
 }
 
-export function mountMaker(root: HTMLElement, signal: AbortSignal) {
+/** `next`: the page to open once the sticker is saved. */
+export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string) {
   const existing = loadAvatar();
   const first = existing?.spec ?? START;
   const cur = { spec: draft ?? first };
@@ -63,6 +67,7 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal) {
   signal.addEventListener('abort', () => (draft = dirty() ? cur.spec : null));
 
   const unlocked = unlockedOptions();
+  const more = openScenes().length < SCENES.length;
   /** parts already in use stay available even if they are locked again */
   const opened = first;
   /** remembered while trying on outfits that have no colours */
@@ -183,7 +188,8 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal) {
       ${sections.length > 1 ? `<h2>${title}</h2>` : ''}
       ${list.length ? `<div class="choices">${list.map((c, i) => `<button class="choice" data-i="${start + i}" aria-pressed="${c.on(cur.spec)}">
         ${defs[i] ? thumb(defs[i]) : `<i class="nothing">${icon('none')}</i>`}<span>${c.label}</span></button>`).join('')}</div>`
-        : '<p class="note">Put the item down to choose a pose.</p>'}`).join('');
+        : '<p class="note">Put the item down to choose a pose.</p>'}`).join('') +
+      (more && tab.id !== 'mood' ? '<p class="note">Open new places in My world to find more!</p>' : '');
 
     panel.scrollTop = top;
     const row = panel.querySelector('.swatches');
@@ -251,7 +257,7 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal) {
     }
     saved = JSON.stringify(cur.spec);
     justSaved = done.name;
-    location.hash = '#/';
+    location.hash = next;
   };
 
   // --- events --------------------------------------------------------------
