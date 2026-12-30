@@ -33,21 +33,45 @@ export const TOPY = Math.round((WORLD - (WALL + 2 * N * UY)) / 2);
 export const CY = TOPY + WALL;
 const SIDE_X = N * UX, SIDE_Y = N * UY;
 
-export const HEX_PTS: Array<[number, number]> = [
-  [CX, TOPY], [CX + SIDE_X, TOPY + SIDE_Y], [CX + SIDE_X, CY + SIDE_Y],
-  [CX, CY + 2 * SIDE_Y], [CX - SIDE_X, CY + SIDE_Y], [CX - SIDE_X, TOPY + SIDE_Y],
-].map(([x, y]) => [+x.toFixed(1), +y.toFixed(1)]) as Array<[number, number]>;
-export const HEX = HEX_PTS.map((p) => p.join(',')).join(' ');
+/**
+ * Part of the world a background fills: a hexagon between two heights. The back corner of the first
+ * room's floor is at (CX, CY) in every picture; walls and extra floors only make it taller.
+ */
+export interface Picture { top: number; bottom: number }
+/** The original room; the other pictures are measured from it. */
+export const ROOM: Picture = { top: TOPY, bottom: CY + 2 * SIDE_Y };
+/** A scene with 690 px high walls. */
+export const SMALL: Picture = { top: CY - 690, bottom: ROOM.bottom };
+/** Extended scenes: 640 px more below the first room, or above it. */
+export const BIG_DOWN: Picture = { top: SMALL.top, bottom: SMALL.bottom + 640 };
+export const BIG_UP: Picture = { top: SMALL.top - 640, bottom: SMALL.bottom };
 
-/** Visible scene area: the room's bounds plus its white frame. */
-const FRAME = 8;
-export const VIEW = { x: CX - SIDE_X - FRAME, y: TOPY - FRAME, w: 2 * (SIDE_X + FRAME), h: WALL + 2 * SIDE_Y + 2 * FRAME };
-export const VIEW_BOX = `${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`;
-/** Nearest point inside the visible scene area. */
-export const clampToView = (x: number, y: number) => ({
-  x: Math.max(VIEW.x, Math.min(VIEW.x + VIEW.w, x)),
-  y: Math.max(VIEW.y, Math.min(VIEW.y + VIEW.h, y)),
+/** Corners of a picture's hexagon, clockwise from the top; `out` moves the edges outward. */
+export function hexPts({ top, bottom }: Picture, out = 0): Array<[number, number]> {
+  const w = SIDE_X + out, k = out * (1 / Math.cos(Math.atan2(SIDE_Y, SIDE_X)) - SIDE_Y / SIDE_X), v = out / Math.cos(Math.atan2(SIDE_Y, SIDE_X));
+  return [[CX, top - v], [CX + w, top + SIDE_Y - k], [CX + w, bottom - SIDE_Y + k], [CX, bottom + v], [CX - w, bottom - SIDE_Y + k], [CX - w, top + SIDE_Y - k]];
+}
+const points = (pts: Array<[number, number]>) => pts.map(([x, y]) => `${+x.toFixed(1)},${+y.toFixed(1)}`).join(' ');
+
+export interface View { x: number; y: number; w: number; h: number }
+/** Visible area of a picture: its hexagon plus the white frame and the stitches around it. */
+const FRAME = 34;
+export const viewOf = ({ top, bottom }: Picture): View =>
+  ({ x: CX - SIDE_X - FRAME, y: top - FRAME, w: 2 * (SIDE_X + FRAME), h: bottom - top + 2 * FRAME });
+export const viewBox = (v: View) => `${v.x} ${v.y} ${v.w} ${v.h}`;
+/** Nearest point inside a visible area. */
+export const clampTo = (v: View, x: number, y: number) => ({
+  x: Math.max(v.x, Math.min(v.x + v.w, x)),
+  y: Math.max(v.y, Math.min(v.y + v.h, y)),
 });
+
+/** Clip a background to its hexagon and frame it. */
+export const framed = (p: Picture, inner: string) => {
+  const id = `hex${Math.round(-p.top)}-${Math.round(p.bottom)}`;
+  return `<clipPath id="${id}"><polygon points="${points(hexPts(p))}"/></clipPath><g clip-path="url(#${id})">${inner}</g>` +
+    `<polygon points="${points(hexPts(p))}" fill="none" stroke="#fffaf0" stroke-width="18" stroke-linejoin="round"/>` +
+    `<polygon points="${points(hexPts(p, 23))}" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="15 11" opacity="0.8"/>`;
+};
 
 /** Floor coordinate plus optional height in pixels -> screen point. */
 export function fp(x: number, y: number, h = 0): [number, number] {
@@ -61,11 +85,17 @@ export const FLOOR_M = `matrix(${UX} ${UY} ${-UX} ${UY} ${CX} ${CY})`;
 export const LEFT_M = `matrix(${UX} ${-UY} 0 ${UH} ${CX - 100 * UX} ${TOPY + 100 * UY})`;
 export const RIGHT_M = `matrix(${UX} ${UY} 0 ${UH} ${CX} ${TOPY})`;
 
-export const onFloor = (inner: string) => G(inner, FLOOR_M, 'class="flat"');
+/** Multiply every outline width; for drawings whose units aren't pixels. */
+export const strokes = (inner: string, k: number) =>
+  inner.replace(/stroke-width="([\d.]+)"/g, (_, w) => `stroke-width="${+(w * k).toFixed(3)}"`);
+/** Draw on a floor or wall plane, in its own units, with outline widths still in pixels. */
+export const flat = (inner: string, matrix: string) => G(strokes(inner, 1 / UX), matrix);
+
+export const onFloor = (inner: string) => flat(inner, FLOOR_M);
 /** Flat floor decor lifted h px (e.g. the top of a platform). */
-export const onFloorAt = (h: number, inner: string) => G(inner, `translate(0 ${-h}) ${FLOOR_M}`, 'class="flat"');
-export const onLeft = (inner: string) => G(inner, LEFT_M, 'class="flat"');
-export const onRight = (inner: string) => G(inner, RIGHT_M, 'class="flat"');
+export const onFloorAt = (h: number, inner: string) => flat(inner, `translate(0 ${-h}) ${FLOOR_M}`);
+export const onLeft = (inner: string) => flat(inner, LEFT_M);
+export const onRight = (inner: string) => flat(inner, RIGHT_M);
 
 /** Screen point of a left-wall decor coordinate. */
 export const wl = (x: number, y: number): [number, number] => [CX + (x - 100) * UX, TOPY + (100 - x) * UY + y * UH];
@@ -174,44 +204,3 @@ export function pit(id: string, x: number, y: number, w: number, d: number, dept
 /** Polygon on the floor plane given floor coords. */
 export const floorPoly = (pts: Array<[number, number]>, fill: string, sw = 2) =>
   Poly(pts.map(([x, y]) => fp(x, y)), fill, { sw, s: sw ? OUT : false });
-
-export interface RoomOpts {
-  left: string;
-  right: string;
-  floor: string;
-  /** decor drawn in left-wall space */
-  leftDecor?: string;
-  rightDecor?: string;
-  /** decor drawn in floor space (flat, e.g. rugs, tiles) */
-  floorDecor?: string;
-  /** screen-space content drawn after walls+floor, clipped to the hexagon (furniture, trees) */
-  front?: string;
-  /** screen-space content drawn before floor decor but after walls (rare) */
-  back?: string;
-  /** open sky instead of walls: no corner line where the two walls meet */
-  outdoor?: boolean;
-}
-
-/** Full scene background: hexagon room with a white die-cut frame. */
-export function room(o: RoomOpts) {
-  const [top, rTop, rBot, bot, lBot, lTop] = HEX_PTS;
-  const corner: [number, number] = [CX, CY];
-  const lw = Poly([lTop, top, corner, lBot], o.left, { s: false });
-  const rw = Poly([top, rTop, rBot, corner], o.right, { s: false });
-  const fl = Poly([corner, rBot, bot, lBot], o.floor, { s: false });
-  const edges = P(`${o.outdoor ? '' : `M${top.join(' ')} L${corner.join(' ')} `}M${lBot.join(' ')} L${corner.join(' ')} L${rBot.join(' ')}`, 'none', { s: shade(o.right, -0.45), sw: 3, op: 0.55 });
-  return (
-    `<g clip-path="url(#hexclip)">` +
-    lw + rw +
-    (o.leftDecor ? onLeft(o.leftDecor) : '') +
-    (o.rightDecor ? onRight(o.rightDecor) : '') +
-    (o.back ?? '') +
-    fl +
-    (o.floorDecor ? onFloor(o.floorDecor) : '') +
-    edges +
-    (o.front ?? '') +
-    `</g>` +
-    `<polygon points="${HEX}" fill="none" stroke="#fffaf0" stroke-width="14" stroke-linejoin="round"/>` +
-    `<polygon points="${HEX}" fill="none" stroke="${OUT}" stroke-width="2" stroke-linejoin="round" opacity="0.35"/>`
-  );
-}

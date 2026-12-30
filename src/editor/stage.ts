@@ -1,20 +1,19 @@
 // Renders a scene background plus placed stickers into one SVG, draws the selection frame, and
 // owns the camera (zoom + pan) and hit testing.
 
-import { FLOOR_CENTER, VIEW, VIEW_BOX, clampToView } from '../art/iso';
+import { FLOOR_CENTER, SMALL, clampTo, viewBox, viewOf, type Picture, type View } from '../art/iso';
 import type { SceneDef, StickerDef } from '../art/types';
 import type { Placed, SceneStore } from '../state';
 
 export const SVGNS = 'http://www.w3.org/2000/svg';
 
-export const MAX_ZOOM = 4;
+/** Closest zoom, relative to a view of a small scene. */
+const MAX_ZOOM = 4;
+/** A scene that becomes bigger is first shown as it was, then the view moves out (milliseconds). */
+const GLIDE_WAIT = 900, GLIDE = 1800;
 /** Smallest comfortable touch target, in screen pixels. */
 export const TOUCH = 44;
 const MOUSE_TARGET = 24;
-/** Default scales were drawn for a smaller view of the room; this keeps their size on screen. */
-const FIT_SCALE = 0.88;
-/** Stickers are never reduced below this size (world units) by FIT_SCALE. */
-const SMALL = 110;
 
 /** Resize handle: radius, and distance outside the frame corner (pixels). */
 const HANDLE_R = 14, HANDLE_GAP = 8;
@@ -33,7 +32,7 @@ export function stickerInner(def: StickerDef) {
 
 /**
  * Tighten each sticker's box to its real artwork bounds (props can poke outside the
- * nominal canvas) and adjust its default scale. Runs once per sticker; results are cached on the def.
+ * nominal canvas). Runs once per sticker; results are cached on the def.
  */
 const measured = new WeakSet<StickerDef>();
 export function measureStickers(defs: StickerDef[]) {
@@ -52,8 +51,6 @@ export function measureStickers(defs: StickerDef[]) {
       const pad = 3; // outline stroke
       d.box = [b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2];
     }
-    const size = Math.max(d.box[2], d.box[3]);
-    d.scale = Math.min(d.scale, Math.max(d.scale * FIT_SCALE, SMALL / size));
     measured.add(d);
   });
   svg.remove();
@@ -64,7 +61,9 @@ export class Stage {
   private layer: SVGGElement;
   private ui: SVGGElement;
   private nodes = new Map<string, SVGGElement>();
-  private cam = { cx: VIEW.x + VIEW.w / 2, cy: VIEW.y + VIEW.h / 2, zoom: 1 };
+  private view: View;
+  private cam: { cx: number; cy: number; zoom: number };
+  private glide = 0;
   /** stage element size in screen pixels */
   private size = { w: 0, h: 0 };
   private frame = 0;
@@ -77,20 +76,55 @@ export class Stage {
     readonly scene: SceneDef,
     readonly store: SceneStore,
     readonly defs: Map<string, StickerDef>,
+    look: { picture: Picture; background: string },
   ) {
+    const v = this.view = viewOf(look.picture);
+    this.cam = { cx: v.x + v.w / 2, cy: v.y + v.h / 2, zoom: 1 };
     this.svg = document.createElementNS(SVGNS, 'svg');
-    this.svg.setAttribute('viewBox', VIEW_BOX);
+    this.svg.setAttribute('viewBox', viewBox(v));
     this.svg.setAttribute('class', 'stage-svg');
     this.svg.setAttribute('role', 'img');
     this.svg.setAttribute('aria-label', `${scene.name} scene`);
-    this.svg.innerHTML = `<g id="bg">${scene.background()}</g><g id="stickers"></g><g id="fx"></g><g id="ui" pointer-events="none"></g>`;
+    this.svg.innerHTML = `<g id="bg">${look.background}</g><g id="stickers"></g><g id="fx"></g><g id="ui" pointer-events="none"></g>`;
     this.layer = this.svg.querySelector('#stickers')!;
     this.ui = this.svg.querySelector('#ui')!;
   }
 
+  /** The visible part of the world when zoomed out. */
+  get visible() {
+    return this.view;
+  }
+
+  /** Nearest point inside the picture. */
+  clamp(x: number, y: number): Pt {
+    return clampTo(this.view, x, y);
+  }
+
+  /** Change to a bigger picture: the view stays where it is, then moves out to show all of it. */
+  grow(look: { picture: Picture; background: string }) {
+    const { cx, cy } = this.cam, px = this.pxPerUnit();
+    this.svg.querySelector('#bg')!.innerHTML = look.background;
+    this.view = viewOf(look.picture);
+    const from = { cx, cy, zoom: px / this.pxPerUnit(1) };
+    this.setCamera(from.cx, from.cy, from.zoom);
+    const to = { cx: this.view.x + this.view.w / 2, cy: this.view.y + this.view.h / 2 };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start = performance.now() + (still ? 0 : GLIDE_WAIT);
+    const step = (now: number) => {
+      const t = still ? 1 : Math.max(0, Math.min(1, (now - start) / GLIDE)), k = t * t * (3 - 2 * t);
+      this.look(from.cx + (to.cx - from.cx) * k, from.cy + (to.cy - from.cy) * k, from.zoom ** (1 - k));
+      this.glide = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.glide = requestAnimationFrame(step);
+  }
+
   // --- camera ----------------------------------------------------------------
 
-  /** 1 = the whole room is visible */
+  get maxZoom() {
+    return (MAX_ZOOM * this.view.h) / viewOf(SMALL).h;
+  }
+
+  /** 1 = the whole picture is visible */
   get zoom() {
     return this.cam.zoom;
   }
@@ -103,21 +137,26 @@ export class Stage {
   resize() {
     const r = this.svg.getBoundingClientRect();
     this.size = { w: r.width, h: r.height };
-    this.setCamera(this.cam.cx, this.cam.cy, this.cam.zoom);
+    this.look(this.cam.cx, this.cam.cy, this.cam.zoom);
   }
 
   /** Screen pixels per scene unit. */
   pxPerUnit(zoom = this.cam.zoom) {
-    return (Math.min(this.size.w / VIEW.w, this.size.h / VIEW.h) || 1) * zoom;
+    return (Math.min(this.size.w / this.view.w, this.size.h / this.view.h) || 1) * zoom;
   }
 
   /** Look at a scene point; keeps the room filling the stage. */
   setCamera(cx: number, cy: number, zoom: number) {
-    zoom = Math.max(1, Math.min(MAX_ZOOM, zoom));
-    const k = this.pxPerUnit(zoom);
+    cancelAnimationFrame(this.glide);
+    this.look(cx, cy, zoom);
+  }
+
+  private look(cx: number, cy: number, zoom: number) {
+    zoom = Math.max(1, Math.min(this.maxZoom, zoom));
+    const k = this.pxPerUnit(zoom), v = this.view;
     const axis = (c: number, start: number, len: number, shown: number) =>
       shown >= len ? start + len / 2 : Math.max(start + shown / 2, Math.min(start + len - shown / 2, c));
-    this.cam = { cx: axis(cx, VIEW.x, VIEW.w, this.size.w / k), cy: axis(cy, VIEW.y, VIEW.h, this.size.h / k), zoom };
+    this.cam = { cx: axis(cx, v.x, v.w, this.size.w / k), cy: axis(cy, v.y, v.h, this.size.h / k), zoom };
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
       this.applyCamera();
@@ -135,7 +174,7 @@ export class Stage {
 
   /** Zoom so that scene point `pt` sits under a client (screen) point. */
   zoomTo(zoom: number, pt: Pt, clientX: number, clientY: number) {
-    zoom = Math.max(1, Math.min(MAX_ZOOM, zoom));
+    zoom = Math.max(1, Math.min(this.maxZoom, zoom));
     const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit(zoom);
     this.setCamera(pt.x - (clientX - r.left - r.width / 2) / k, pt.y - (clientY - r.top - r.height / 2) / k, zoom);
   }
@@ -150,7 +189,7 @@ export class Stage {
   dropPoint(): Pt {
     const [x, y] = this.cam.zoom > 1 ? [this.cam.cx, this.cam.cy] : FLOOR_CENTER;
     const j = () => ((Math.random() - 0.5) * 240) / this.cam.zoom;
-    return clampToView(x + j(), y + j() * 0.6);
+    return this.clamp(x + j(), y + j() * 0.6);
   }
 
   /** Client (screen) coordinates -> scene coordinates. */
@@ -161,10 +200,10 @@ export class Stage {
 
   /** Is the client point over the visible scene area? */
   contains(clientX: number, clientY: number) {
-    const { x, y } = this.toScene(clientX, clientY);
+    const { x, y } = this.toScene(clientX, clientY), v = this.view;
     const r = this.svg.getBoundingClientRect();
     const inside = clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
-    return inside && x >= VIEW.x && x <= VIEW.x + VIEW.w && y >= VIEW.y && y <= VIEW.y + VIEW.h;
+    return inside && x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h;
   }
 
   // --- hit testing -------------------------------------------------------------
@@ -175,7 +214,7 @@ export class Stage {
     return [w * k, h * k];
   }
 
-  private area(p: Placed) {
+  private areaOf(p: Placed) {
     const [w, h] = this.pxSize(p);
     return w * h;
   }
@@ -206,7 +245,7 @@ export class Stage {
     let best = hit, bestD = Infinity;
     for (let i = hit ? placed.indexOf(hit) + 1 : 0; i < placed.length; i++) {
       const p = placed[i];
-      if (hit && this.area(p) > this.area(hit) / 2) continue;
+      if (hit && this.areaOf(p) > this.areaOf(hit) / 2) continue;
       const [w, h] = this.pxSize(p), d = this.local(p, clientX, clientY);
       if (Math.abs(d.x) > Math.max(w, min) / 2 || Math.abs(d.y) > Math.max(h, min) / 2) continue;
       const dist = Math.hypot(d.x, d.y);
@@ -222,7 +261,7 @@ export class Stage {
     if (!sel || other === sel) return other;
     const [hw, hh] = this.frameHalf(sel), d = this.local(sel, clientX, clientY);
     if (Math.abs(d.x) > hw || Math.abs(d.y) > hh) return other;
-    const covers = other && other === this.direct(clientX, clientY) && this.area(sel) > this.area(other) / 2;
+    const covers = other && other === this.direct(clientX, clientY) && this.areaOf(sel) > this.areaOf(other) / 2;
     return covers ? other : sel;
   }
 

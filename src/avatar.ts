@@ -5,15 +5,14 @@ import { HELD } from './art/animals/items';
 import type { StickerDef } from './art/types';
 import { EXPRESSIONS, POSE_CHOICES, SITTING } from './studio/options';
 import { PARTS, PART_KINDS, type PartKind } from './unlocks';
+import { AVATAR_ID } from './world';
 
 export interface Avatar {
   name: string;
   spec: AnimalSpec;
 }
 
-/** Sticker id in saved scenes. */
-export const AVATAR_ID = 'my-sticker';
-const KEY = 'stickers:avatar:v1';
+const KEY = 'stickers:v2:avatar';
 export const MAX_NAME = 24;
 
 const has = (kind: PartKind, k: unknown): k is string => typeof k === 'string' && Object.hasOwn(PARTS[kind], k);
@@ -63,3 +62,6 @@ export function avatarSticker(): StickerDef | null {
   const a = loadAvatar();
   return a && char(AVATAR_ID, a.name, a.spec);
 }
+
+/** Stands in for the avatar until there is one. Wears starter parts only. */
+export const sampleAvatar = () => char(AVATAR_ID, 'My sticker', { sp: 'cat', body: ['hoodie', '#cab4fd'], hat: 'bow', pose: 'wave' });

@@ -20,6 +20,7 @@ const ICONS: Record<string, string> = {
   balloon: 'M12 3 C8 3 6 6 6 9 C6 12.5 9 15.5 12 15.5 C15 15.5 18 12.5 18 9 C18 6 16 3 12 3 Z M12 15.5 V21',
   smile: 'M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M9 10 V10.01 M15 10 V10.01 M8 14 C10 17 14 17 16 14',
   none: 'M4 12 A8 8 0 1 0 20 12 A8 8 0 1 0 4 12 M6.5 6.5 L17.5 17.5',
+  lock: 'M8 11 V8 A4 4 0 0 1 16 8 V11 M6 11 H18 V20 H6 Z M12 15 V16',
   reset: 'M4 12 A8 8 0 1 0 7 6 M4 4 V9 H9',
 };
 export const icon = (k: string) =>

@@ -1,90 +1,110 @@
 import { char, obj } from '../animals/base';
-import { faceX, faceY, isoBox, onFloorAt, room, sprites } from '../iso';
-import { LEFT, RIGHT, fill, planks, tiles, windowFrame } from '../objects/common';
-import { C, E, G, L, P, R } from '../svg';
+import { BIG_UP, SMALL, framed } from '../iso';
 import * as prop from '../objects/props/bakery';
+import {
+  band, bars, boards, C, checks, CREAM, dots, flame, floor, fp, G, INK, jar, L, ledge, lights, LW, meadow, opening, P, pendant, Poly, R, rail, rug, RW,
+  seams, skirt, slab, stripes, TALL, walls, wbox,
+} from '../scenery';
+import { rng } from '../svg';
 import type { SceneDef } from '../types';
 
-const loaf = (x: number, y: number, w = 10) =>
-  E(x, y, w / 2, w / 3.2, '#e9a55f', { sw: 1.4 }) + L(`M${x - w / 4} ${y - 1} l2 -2 M${x} ${y - 1} l2 -2 M${x + w / 4} ${y - 1} l2 -2`, '#f6d3a8', 1.2);
+/** Back corner of the bakehouse, behind the café. */
+const B = -180;
 
-function bakeryBg() {
-  const shelves = [30, 52, 74].map((y) => R(8, y, 84, 3, 1, '#c98f55', { sw: 1.4 })).join('');
-  const breads = [10, 21, 32, 43, 60, 72, 84].map((x, i) => loaf(x + 4, 27.5, i % 2 ? 9 : 11)).join('') +
-    [14, 28, 42, 58, 74].map((x) => E(x + 2, 49, 5, 3.4, '#f2b05e', { sw: 1.3 }) + E(x + 2, 47.5, 4, 1.6, '#f6d3a8', { s: false })).join('') +
-    [12, 24, 36, 48, 60, 72, 84].map((x, i) => P(`M${x} 74 Q${x + 4} 66 ${x + 8} 74 Z`, i % 2 ? '#c98f55' : '#e9a55f', { sw: 1.3 })).join('');
-  const jars = [-40, -30, -20].map((x, i) => R(x, 44, 8, 10, 2, '#e6f6ff', { sw: 1.4 }) + R(x + 1, 48, 6, 5, 1, ['#ff9fb2', '#ffd45c', '#c98f55'][i], { s: false }) + R(x - 0.5, 42, 9, 3, 1, '#c98f55', { sw: 1 })).join('');
-  const left = fill('#bfe8dc', LEFT) + L('M-50 84 H100', '#9fd3c4', 2) + R(-50, 84, 150, 16, 0, '#ffffff', { s: false }) +
-    L('M-50 88 H100 M-50 92 H100 M-50 96 H100', '#e6f2ee', 1) + shelves + breads +
-    R(-44, 54, 34, 3, 1, '#c98f55', { sw: 1.4 }) + jars + R(-42, 14, 30, 22, 2, '#ffffff', { s: '#ff9fb2', sw: 4 }) + P('M-27 32 Q-36 24 -34 20 Q-31 16 -27 21 Q-23 16 -20 20 Q-18 24 -27 32 Z', '#ff8fb8', { s: false });
-  const right = fill('#ffd9d2', RIGHT) + L('M0 84 H150', '#f2b5a7', 2) + R(0, 84, 150, 16, 0, '#ffffff', { s: false }) +
-    windowFrame(104, 18, 30, 34, '#ffffff', '#cdeefc') + P('M102 16 H136 V22 Q127 28 119 22 Q111 28 102 22 Z', '#ff9fb2', { sw: 1.4 }) +
-    L('M120 0 V8', '#3b2f2f', 1.2) + P('M116 12 Q120 6 124 12 Z', '#ffd45c', { sw: 1.2 }) +
-    R(10, 16, 36, 30, 2, '#3e4a4a', { s: '#c98f55', sw: 5 }) + L('M15 24 h20 M15 30 h26 M15 36 h16 M15 42 h22', '#ffffff', 1.5, { op: 0.8 }) + C(40, 24, 2.4, '#ff9fb2', { s: false }) +
-    windowFrame(58, 18, 30, 34, '#ffffff', '#cdeefc') + P('M56 16 H90 V22 Q81 28 73 22 Q65 28 56 22 Z', '#ff9fb2', { sw: 1.4 }) +
-    [30, 72].map((x) => L(`M${x} 0 V8`, '#3b2f2f', 1.2) + P(`M${x - 4} 12 Q${x} 6 ${x + 4} 12 Z`, '#ffd45c', { sw: 1.2 })).join('');
-  // pastry counter standing out in the room, with the baker's side toward the bread shelves
-  const CX0 = 40, CY0 = 42, CW = 26, CD = 78, CH = 80;
-  const pastryRow = (y: number, kinds: string[]) => kinds.map((c, i) => {
-    const u = 9 + i * 10;
-    return c === 'cro'
-      ? P(`M${u - 3.6} ${y} Q${u} ${y - 12} ${u + 3.6} ${y} Z`, '#e9a55f', { sw: 1.3 })
-      : c === 'don'
-        ? R(u - 3.6, y - 9, 7.2, 9, 3.5, '#ff9fc0', { sw: 1.3 }) + R(u - 1.2, y - 6, 2.4, 3, 1.2, '#fff3e6', { s: false })
-        : R(u - 3.4, y - 10, 6.8, 10, 2, c, { sw: 1.3 }) + R(u - 3.4, y - 13, 6.8, 4, 1.8, '#ffffff', { sw: 1 });
-  }).join('');
-  const display = faceX(CX0 + CW, CY0,
-    R(0, -12, CD, 12, 0, '#e98aa4', { s: false }) + L(`M0 -12 H${CD}`, '#d9738f', 1.4) +
-    R(4, -72, CD - 8, 50, 2, '#e6f6ff', { sw: 2 }) + L(`M4 -47 H${CD - 4}`, '#ffffff', 2.4) +
-    pastryRow(-50, ['cro', '#ffd3e0', 'don', 'cro', '#c9b3ff', 'don', '#ffe066']) +
-    pastryRow(-25, ['#ffe066', 'cro', '#ff9fb2', 'don', 'cro', '#ffd3e0', 'cro']) +
-    L('M10 -68 L17 -61 M54 -68 L62 -60', '#ffffff', 2, { op: 0.8 }));
-  const endPanel = faceY(CY0 + CD, CX0,
-    R(0, -12, CW, 12, 0, '#ff9fb2', { s: false }) +
-    G(P('M0 -28 Q-16 -38 -13 -48 Q-9 -57 0 -48 Q9 -57 13 -48 Q16 -38 0 -28 Z', '#ffffff', { s: false, op: 0.9 }), `translate(${CW / 2} 0) scale(${1 / 3.98 * 1.2} 1)`));
-  // café nook: one step up along the window wall, wooden floor, window seat, low rail with an opening
-  const NX = 30, ND = 32, NH = 20, GAP0 = 76, GAP1 = 96, up = (inner: string) => G(inner, `translate(0 ${-NH})`);
-  const nookRail = (len: number, gaps: Array<[number, number]>) => {
-    const open = (u: number) => gaps.some(([a, b]) => u > a && u < b);
-    const posts = Array.from({ length: Math.floor(len / 6) + 1 }, (_, i) => i * 6).filter((u) => !open(u));
-    const segs: string[] = [];
-    let start = 0;
-    for (const [a, b] of [...gaps, [len, len] as [number, number]]) { if (a > start) segs.push(`M${start} ${-NH - 34} H${a}`); start = b; }
-    return posts.map((u) => L(`M${u} ${-NH} V${-NH - 34}`, '#c98f55', 2.4)).join('') + L(segs.join(' '), '#3b2f2f', 6) + L(segs.join(' '), '#ffd3e0', 3.6);
-  };
-  const nook =
-    isoBox(NX, 0, 150 - NX, ND, NH, '#e9c28f', '#f09ab0', '#e07f98') + onFloorAt(NH, planks('#e9c28f', 6, 'x', 4, [NX, 0, 150, ND])) +
-    up(isoBox(56, 0, 84, 9, 30, '#ffffff', '#f2e6f0', '#e6d6e2')) + up(onFloorAt(30, [0, 1, 2, 3].map((i) => R(58 + i * 20.5, 1, 19, 7, 2.5, '#ff9fb2', { sw: 1.4 })).join(''))) +
-    faceY(ND, NX, nookRail(150 - NX, [[GAP0 - NX, GAP1 - NX]])) + faceX(NX, 0, nookRail(ND, []));
-  const front = nook + isoBox(CX0, CY0, CW, CD, CH, '#fff3e6', '#ffb3c6', '#f09ab0') + display + endPanel;
-  return room({
-    left: '#bfe8dc', right: '#ffd9d2', floor: '#fff3e6',
-    leftDecor: left, rightDecor: right, floorDecor: tiles('#fff3e6', '#f7c9c0', 10), front,
+/** Little town seen through a café window. */
+const town = (u: number, sill: number) => {
+  const house = (x: number, w: number, h: number, c: string, roof: string) =>
+    band(x, x + w, -sill - h, -sill, c) + Poly([[x - 1, -sill - h], [x + w + 1, -sill - h], [x + w / 2, -sill - h - 10]], roof, { s: false }) +
+    R(x + w / 2 - 1.6, -sill - h + 4, 3.2, 5, 1, '#fff0b8', { s: false });
+  return band(u, u + 40, -sill - 50, -sill, '#bfe5f7') + house(u + 2, 9, 27, '#f4d3d0', '#eda3a3') + house(u + 11, 9, 17, '#d8e6f0', '#a9c6dc') +
+    house(u + 19, 9, 16, '#f0e0b8', '#dcbf85') + house(u + 27, 12, 21, '#e3d8ee', '#c3b1dc');
+};
+
+const loaf = (c: string) =>
+  P('M-23 -8 C-24 -38 24 -38 23 -8 Q23 0 14 0 H-14 Q-23 0 -23 -8 Z', c) + L('M-9 -26 l5 9 M3 -27 l5 9', '#fff3e0', 4, { op: 0.7 });
+
+function cafe(open: boolean) {
+  const mint = '#acddc8';
+  const window = (u: number) =>
+    opening({ u, w: 40, sill: 21, h: 42, depth: 9, side: '#bfe0d2', bottom: '#fff4e7', back: '#bfe5f7', view: town(u, 21) + bars(u, 40, 21, 42) }) + ledge(u, 40, -19);
+  const left = stripes(0, 150, -TALL, 0, '#d0ebe0', '#c2e4d7') + band(0, 150, -20, 0, '#fff6ec') + rail(0, 150, -20) + rail(0, 150, -67) + window(24) + window(84);
+  // bread niche
+  const shelfV = [-20, -33.5, -47];
+  const bread = shelfV.map((v, i) => (i ? wbox(21, v, 58, 1.6, 9, '#f1d3a4', '#d9b27c') : '') +
+    [0, 1, 2, 3].map((j) => RW.up(21 + j * 13 + (i % 2) * 4, v + (i ? 1.5 : 4), G(loaf(['#dca873', '#f0d080', '#f7b3c4', '#e6b684'][(i + j) % 4]), 'scale(0.98)'))).join('')).join('');
+  const door = opening({
+    u: 98, w: 38, h: 53, depth: open ? 7 : 3, side: open ? '#e0ded3' : '#7fb8a5', bottom: open ? '#e0ded3' : '#efcea2', back: mint,
+    view: open
+      ? Poly([[98, 0], [136, -38], [136, 0]], '#fff1dd', { s: false }) + Poly([[118, -6], [126, -14], [134, -6], [126, 2]], '#f6d1c7', { s: false }) + L('M98 0 L136 -38', INK, 2)
+      : L('M108 0 V-60 M117 0 V-60 M126 0 V-60', '#93c9b5', 2.5) + R(107, -47, 19, 20, 3.5, '#ffeab4') + C(130, -23, 1.7, '#fbd677'),
   });
+  const right = band(0, 150, -TALL, 0, '#ffe1d5') + dots(0, 150, -TALL, -20, '#fbd0c5') + band(0, 150, -20, 0, '#fff6ec') + rail(0, 150, -20) + rail(0, 150, -67) +
+    opening({ u: 21, w: 58, sill: 20, h: 43, rise: 22, depth: 9, side: '#e3bd8c', bottom: '#f1d3a4', back: '#efcea2', over: bread }) + door;
+  return walls(left, right, open) +
+    floor(boards('#efcea2') + Poly([[30, 26], [52, 32], [50, 58], [28, 52]], '#fff0b8', { s: false, op: 0.5 }) + rug(88, 88, 33, mint)) + skirt() +
+    slab(2, 14, 19, 119, 46, '#fbd3d7', { r: 7, left: '#f7b1bd', right: '#d59da5', trim: ['icing', CREAM] }) +
+    slab(24, 3, 52, 17, 72, '#fff3e0', { r: 6, left: '#fbb8c1', right: '#d59da5', trim: ['icing', CREAM] }) +
+    (open ? '' : lights([660, 90], [66, 398], 45) + lights([660, 90], [1254, 398], 45) + pendant(660, -75, 260, '#fbdc8a') + pendant(803, -38, 348, '#f7a8b8'));
 }
+
+function bakehouse() {
+  const r = rng(5), brick = (u: number, v: number) => R(u, v, 17, 9, 3, '#f0d6b1', { s: false });
+  const bricks = Array.from({ length: 14 }, () => { const u = 40 + r() * 270, v = -40 - r() * 100; return brick(u, v) + brick(u + 8, v + 14); }).join('');
+  const tile = (n: number) => Array.from({ length: n }, (_, i) => R(4 + i * 20, -12, 16, 7, 3.5, '#bfe6d8', { s: false })).join('');
+  const base = '#abd9c7';
+  const left = band(0, 330, -TALL, 0, '#fbe3c2') + bricks + band(0, 330, -18, 0, base) + tile(17) + rail(0, 330, -21);
+  const jarAt = (u: number, v: number, c: string) => RW.up(u, v, jar(c));
+  const right = band(0, 330, -TALL, 0, '#fee9d2') + band(0, 330, -18, 0, base) + tile(3) + rail(0, 330, -21) +
+    opening({ u: 24, w: 46, sill: 27, h: 45, depth: 9, side: '#f3d8c6', bottom: '#fff4e7', back: '#bfe5f7', view: meadow(24, 46, 27, 45) + bars(24, 46, 27, 45) }) + ledge(24, 46, -25) +
+    wbox(85, -28, 80, 3, 11, '#efcea2', '#d6b083') + jarAt(94, -23, '#e2a9b4') + jarAt(111.5, -23, '#e3c992') + jarAt(129, -23, '#9cb8d0') +
+    wbox(85, -49.5, 80, 3, 11, '#efcea2', '#d6b083') + jarAt(94, -44.5, '#e3c992') + jarAt(111.5, -44.5, '#9cb8d0') + jarAt(146, -44.5, '#e2a9b4');
+  const row = (c: string, h: number) => (u0: number, u1: number) => seams(u0, u1, -h, 0, 5.5, c, 2.5);
+  const H = 193, lines = row('#cf8a78', H / 4.6), up = row('#d99482', 130);
+  const oven = slab(B + 3, B + 40, 44, 75, H, '#f4bca8', {
+    r: 7, left: '#e9aa94', right: '#c88f7e', trim: ['icing', CREAM],
+    sides: RW.on(lines(3, 41), B + 115, 0, B) + LW.on(lines(42, 109) + opening({
+      u: 55, w: 45, sill: 5, h: 34, rise: 22, depth: 20, side: '#8f6958', bottom: '#8f6958', back: '#ad6f62', frame: '#fbe3c2',
+      over: C(63, 0, 13, '#f7c98a', { s: false, op: 0.4 }) + LW.up(66, 10, flame(1)),
+    }), B + 47, 0, B),
+  });
+  const chimney = slab(B + 1, B + 58, 26, 38, 640, '#e9aa94', { r: 5, base: H, left: '#eab09c', right: '#cc9b89', sides: RW.on(up(1, 23), B + 96, H, B) + LW.on(up(61, 96), B + 27, H, B) });
+  return LW.on(left, B) + RW.on(right, B) + L(`M660 ${fp(B, B)[1]} V-790`, '#e8cfae', 3) +
+    floor(checks('#fff1dd', '#f6d1c7', [B, B, 150, 150])) + skirt(B) +
+    slab(B, B + 2, 171, 26, 82, '#efcea2', { r: 6, left: base, right: '#9ec7b7', trim: ['icing', CREAM] }) + oven + chimney +
+    pendant(700, -760, -278, '#a8dcc9');
+}
+
+const bakeryBg = (open: boolean) => (open ? bakehouse() : '') + cafe(open);
 
 export const bakery: SceneDef = {
   id: 'bakery',
-  name: 'Bakery & Café',
-  mat: '#f2b5a7',
-  background: bakeryBg,
+  name: 'My bakery',
+  mat: '#ee9f8e',
+  picture: SMALL,
+  background: (open = false) => framed(open ? BIG_UP : SMALL, bakeryBg(open)),
   stickers: [
-    char('bake-bear-pin', 'Bear baker', { sp: 'bear', body: 'chef', hat: 'chef', held: 'rollingpin' }),
     char('bake-bunny-cupcake', 'Bunny with cupcake', { sp: 'bunny', body: ['apron', '#fba4b2'], hat: 'bow', held: 'cupcake' }),
     char('bake-cat-coffee', 'Cat barista', { sp: 'cat', body: ['apron', '#6bc5a5'], hat: 'cap', held: 'coffee' }),
-    char('bake-sheep-cake', 'Sheep with cake', { sp: 'sheep', body: 'chef', hat: 'chef', held: 'cake', eyes: 'happy' }),
-    char('bake-mouse-croissant', 'Mouse with croissant', { sp: 'mouse', body: ['apron', '#fbd677'], held: 'croissant' }),
     char('bake-fox-baguette', 'Fox with baguette', { sp: 'fox', body: 'chef', hat: 'beret', held: 'baguette' }),
     char('bake-panda-pie', 'Panda with pie', { sp: 'panda', body: ['apron', '#f8a590'], held: 'pie' }),
     char('bake-duck-tray', 'Duck with cookies', { sp: 'duck', body: ['apron', '#cab4fd'], hat: 'chef', held: 'tray' }),
     char('bake-dog-donut', 'Dog eating a donut', { sp: 'dog', body: ['tee', '#86b7d7'], held: 'donut', mouth: 'open' }),
-    char('bake-hedgehog-cocoa', 'Hedgehog with cocoa', { sp: 'hedgehog', body: ['sweater', '#fbd677'], held: 'cocoa', pose: 'sit', eyes: 'happy' }),
     obj('bake-table', 'Café table', prop.cafeTable(), [-76, -102, 159, 122], 0.9),
-    obj('bake-counter', 'Pastry counter', prop.pastryCounter(), [-106, -120, 211, 183], 0.9),
-    obj('bake-oven', 'Oven', prop.oven(), [-74, -146, 147, 191], 0.9),
     obj('bake-cake', 'Party cake', prop.partyCake(), [-57, -112, 113, 131], 0.85),
-    obj('bake-basket', 'Bread basket', prop.breadBasket(), [-70, -65, 139, 108], 0.9),
     obj('bake-register', 'Cash register', prop.cashRegister(), [-58, -61, 115, 97], 0.9),
     obj('bake-coffee', 'Coffee machine', prop.coffeeMachine(), [-70, -114, 127, 157], 0.8),
   ],
+  extended: {
+    place: 'the bakehouse',
+    picture: BIG_UP,
+    stickers: [
+      char('bake-bear-pin', 'Bear baker', { sp: 'bear', body: 'chef', hat: 'chef', held: 'rollingpin' }),
+      char('bake-sheep-cake', 'Sheep with cake', { sp: 'sheep', body: 'chef', hat: 'chef', held: 'cake', eyes: 'happy' }),
+      char('bake-mouse-croissant', 'Mouse with croissant', { sp: 'mouse', body: ['apron', '#fbd677'], held: 'croissant' }),
+      char('bake-hedgehog-cocoa', 'Hedgehog with cocoa', { sp: 'hedgehog', body: ['sweater', '#fbd677'], held: 'cocoa', pose: 'sit', eyes: 'happy' }),
+      obj('bake-counter', 'Pastry counter', prop.pastryCounter(), [-106, -120, 211, 183], 0.9),
+      obj('bake-oven', 'Oven', prop.oven(), [-74, -146, 147, 191], 0.9),
+      obj('bake-basket', 'Bread basket', prop.breadBasket(), [-70, -65, 139, 108], 0.9),
+    ],
+  },
 };

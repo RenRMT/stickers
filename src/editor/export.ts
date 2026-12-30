@@ -2,16 +2,28 @@
 // rasterise through an <img> onto a canvas.
 
 import { DEFS } from '../art/defs';
-import { VIEW, VIEW_BOX } from '../art/iso';
+import { viewBox, type View } from '../art/iso';
 
-const W = 2000, H = Math.round((W * VIEW.h) / VIEW.w);
-const PAPER = '#fdf6ec';
+const W = 2000;
 
-export async function exportPng(svg: SVGSVGElement, fileName: string) {
+/** The checked cloth around the room; the same pattern as `.gingham` in styles.css. */
+function gingham(ctx: CanvasRenderingContext2D, w: number, h: number, mat: string) {
+  const step = w / 14;
+  ctx.fillStyle = mat;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  for (let x = 0; x < w; x += step) ctx.fillRect(x, 0, step / 2, h);
+  for (let y = 0; y < h; y += step) ctx.fillRect(0, y, w, step / 2);
+}
+
+export async function exportPng(svg: SVGSVGElement, view: View, mat: string, fileName: string) {
+  const H = Math.round((W * view.h) / view.w);
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.querySelector('#ui')?.remove();
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('viewBox', VIEW_BOX); // the whole room, whatever the current zoom
+  clone.setAttribute('viewBox', viewBox(view)); // the whole room, whatever the current zoom
   clone.setAttribute('width', String(W));
   clone.setAttribute('height', String(H));
   clone.insertAdjacentHTML('afterbegin', DEFS);
@@ -25,8 +37,7 @@ export async function exportPng(svg: SVGSVGElement, fileName: string) {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, W, H);
+  gingham(ctx, W, H, mat);
   ctx.drawImage(img, 0, 0, W, H);
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
   if (!blob) throw new Error('Could not create PNG');

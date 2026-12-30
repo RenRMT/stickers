@@ -1,13 +1,13 @@
-// Easter eggs in the editor: evaluates the scene's eggs after every finished change, draws their
-// effects on the stage, remembers which ones were found, and unlocks the bonus sticker.
+// Easter eggs in the editor, called "wishes" in the app: evaluates the scene's eggs after every finished
+// change, draws their effects on the stage, records which ones came true, and announces what that unlocks.
 
 import type { SceneDef, StickerDef } from '../art/types';
 import { World, geo, type Geo, type Kind } from '../eggs/engine';
+import { WISHES_NEEDED, foundEggs, isExtended, nextScene, recordEggs, secretWish } from '../progress';
 import type { SceneStore } from '../state';
 import { SVGNS, type Stage } from './stage';
+import { icon } from '../ui';
 import { thumb } from './tray';
-
-const KEY = (sceneId: string) => `stickers:eggs:v1:${sceneId}`;
 
 const KIND: Record<Kind, string> = {
   near: 'Close together',
@@ -16,51 +16,41 @@ const KIND: Record<Kind, string> = {
   group: 'All together',
 };
 
-/** Gift box: the toolbar, toast and picker icon for hidden surprises. Box and lid take the CSS fill. */
+/** Gift box: the toolbar, toast and card icon for wishes. Box and lid take the CSS fill. */
 export const SURPRISE_ICON =
   '<svg class="gift" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11 H19.5 V20.5 H4.5 Z"/><path d="M3 7.5 H21 V11 H3 Z"/>' +
   '<path style="fill:none" d="M12 7.5 V20.5 M12 7.5 C10.5 3.5 6 3.5 7 6 C7.6 7.3 10 7.5 12 7.5 C14 7.5 16.4 7.3 17 6 C18 3.5 13.5 3.5 12 7.5"/></svg>';
 
-/** Ids of the eggs already found in a scene. */
-export function foundEggs(scene: SceneDef): Set<string> {
-  try {
-    const ids: unknown = JSON.parse(localStorage.getItem(KEY(scene.id)) ?? '[]');
-    return new Set(Array.isArray(ids) ? ids.filter((id) => scene.eggs?.some((e) => e.id === id)) : []);
-  } catch {
-    return new Set();
-  }
-}
-
 export interface EggsHandle {
-  /** every egg found, so the bonus sticker is available */
+  /** every wish came true, so the bonus sticker is available */
   unlocked(): boolean;
-  /** show the list of surprises */
+  /** show the list of wishes */
   open(): void;
 }
 
 export function mountEggs(
   root: HTMLElement, scene: SceneDef, store: SceneStore, stage: Stage, defs: Map<string, StickerDef>,
-  signal: AbortSignal, persist: boolean,
+  signal: AbortSignal,
+  /** the secret wish came true: show the extended scene */
+  onExtend: () => void,
 ): EggsHandle {
   const eggs = scene.eggs ?? [];
   if (!eggs.length) return { unlocked: () => false, open: () => {} };
 
   const found = foundEggs(scene);
   const unlocked = () => found.size === eggs.length;
-  const save = () => {
-    if (!persist) return;
-    try {
-      localStorage.setItem(KEY(scene.id), JSON.stringify([...found]));
-    } catch {
-      /* storage unavailable: keep progress in memory */
-    }
-  };
+  const next = nextScene(scene);
+  const enough = () => found.size >= WISHES_NEEDED;
+  /** the last wish stays a secret until the others came true */
+  const secret = secretWish(scene)!;
+  const more = scene.extended;
+  let extended = isExtended(scene);
 
   // --- header button + panel ---------------------------------------------------------
   root.querySelector('.bar h1')!.insertAdjacentHTML('afterend', `
     <div class="eggs">
-      <button class="btn egg-btn" aria-expanded="false" aria-haspopup="dialog" title="Hidden surprises">${SURPRISE_ICON}<span class="n"></span></button>
-      <div class="egg-panel" role="dialog" aria-label="Hidden surprises" hidden></div>
+      <button class="btn egg-btn" aria-expanded="false" aria-haspopup="dialog" title="My wishes" aria-label="My wishes">${SURPRISE_ICON}<span class="n"></span></button>
+      <div class="egg-panel" role="dialog" aria-label="My wishes" hidden></div>
     </div>`);
   const wrap = root.querySelector<HTMLElement>('.eggs')!;
   const btn = wrap.querySelector<HTMLButtonElement>('.egg-btn')!;
@@ -74,16 +64,21 @@ export function mountEggs(
   const renderPanel = () => {
     const b = scene.bonus;
     panel.innerHTML = `
-      <h2>Hidden surprises</h2>
-      <p class="sub">Place stickers in just the right way to discover them.</p>
+      <h2>My wishes</h2>
+      <p class="sub">${next && !enough() ? `Make any ${WISHES_NEEDED} come true to open the next place on the map.` : 'Place stickers in just the right way to make them come true.'}</p>
       <ul>${eggs.map((e) => found.has(e.id)
         ? `<li class="found"><span class="mark">✓</span><span><b>${e.title}</b><small>${KIND[e.kind]}</small></span></li>`
-        : `<li><span class="mark">?</span><span>${e.hint}<small>${KIND[e.kind]}</small></span></li>`).join('')}
+        : e === secret && !enough()
+          ? '<li><span class="mark">?</span><span>???<small>A secret wish</small></span></li>'
+          : `<li><span class="mark">?</span><span>${e.hint}<small>${KIND[e.kind]}</small></span></li>`).join('')}
       </ul>
+      ${more ? `<div class="more-row${extended ? ' open' : ''}">${icon(extended ? 'fit' : 'lock')}<span>${extended
+        ? `You found <b>${more.place}</b>!`
+        : 'The secret wish opens a <b>hidden part</b> of this place, with new stickers.'}</span></div>` : ''}
       ${b ? `<div class="bonus-row${unlocked() ? ' open' : ''}">${thumb(b)}<span>${unlocked()
-        ? `<b>${b.name}</b> is waiting on your sticker sheet!`
-        : `Find all ${eggs.length} surprises to unlock a bonus sticker.`}</span></div>` : ''}
-      ${found.size ? '<button class="link" data-forget>Hide my discoveries again</button>' : ''}`;
+        ? `<b>${b.name}</b> is waiting in <b>My stickers</b>!`
+        : `Make all ${eggs.length} wishes come true for a bonus sticker.`}</span></div>` : ''}
+      ${next && enough() ? `<a class="btn primary to-map" href="#/world">${next.name} is open! Go to the map</a>` : ''}`;
   };
 
   const setOpen = (open: boolean) => {
@@ -92,15 +87,6 @@ export function mountEggs(
     btn.setAttribute('aria-expanded', String(open));
   };
   btn.addEventListener('click', () => setOpen(panel.hidden !== false), { signal });
-  panel.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('[data-forget]')) return;
-    if (!confirm('Hide all discovered surprises again? You can find them again any time.')) return;
-    found.clear();
-    save();
-    renderPanel();
-    renderButton();
-    store.emit();
-  }, { signal });
   window.addEventListener('pointerdown', (e) => {
     if (!panel.hidden && !wrap.contains(e.target as Node)) setOpen(false);
   }, { signal });
@@ -113,24 +99,24 @@ export function mountEggs(
   toasts.className = 'toasts';
   toasts.setAttribute('role', 'status');
   root.querySelector('.stage-wrap')!.appendChild(toasts);
-  const queue: string[] = [];
+  const queue: Array<{ html: string; ms: number }> = [];
   let showing = false;
-  const next = () => {
-    const html = queue.shift();
-    showing = !!html;
-    if (!html || signal.aborted) return;
+  const nextToast = () => {
+    const item = queue.shift();
+    showing = !!item;
+    if (!item || signal.aborted) return;
     const t = document.createElement('div');
     t.className = 'toast';
-    t.innerHTML = html;
+    t.innerHTML = item.html;
     toasts.appendChild(t);
     setTimeout(() => {
       t.classList.add('out');
-      setTimeout(() => { t.remove(); next(); }, 300);
-    }, 2800);
+      setTimeout(() => { t.remove(); nextToast(); }, 300);
+    }, item.ms);
   };
-  const toast = (html: string) => {
-    queue.push(html);
-    if (!showing) next();
+  const toast = (html: string, ms = 2800) => {
+    queue.push({ html, ms });
+    if (!showing) nextToast();
   };
 
   // --- evaluation + effects ------------------------------------------------------------
@@ -174,15 +160,24 @@ export function mountEggs(
     const fresh = eggs.filter((e) => now.has(e.id) && !wasActive.has(e.id) && !found.has(e.id));
     wasActive = new Set(now.keys());
     if (!fresh.length) return;
+    const before = found.size, wasExtended = extended;
     for (const e of fresh) {
       found.add(e.id);
-      toast(`${SURPRISE_ICON}<span>Surprise found: <b>${e.title}</b> <small>${found.size} of ${eggs.length}</small></span>`);
+      toast(`${SURPRISE_ICON}<span>A wish came true: <b>${e.title}</b> <small>${found.size} of ${eggs.length}</small></span>`);
     }
-    save();
+    recordEggs(scene, fresh.map((e) => e.id));
+    extended = isExtended(scene);
+    if (more && extended && !wasExtended) {
+      toast(`${icon('fit')}<span>You found <b>${more.place}</b>, and ${more.stickers.length} new stickers!</span>`, 5000);
+      queueMicrotask(() => !signal.aborted && onExtend()); // after the page is complete
+    }
     renderButton();
     if (!panel.hidden) renderPanel();
+    if (next && before < WISHES_NEEDED && enough()) {
+      toast(`${SURPRISE_ICON}<span><b>${next.name}</b> is open!</span><a class="btn primary" href="#/world">Go to the map</a>`, 9000);
+    }
     if (unlocked() && scene.bonus) {
-      toast(`${thumb(scene.bonus)}<span>All surprises found! <b>${scene.bonus.name}</b> is now on your sheet.</span>`);
+      toast(`${thumb(scene.bonus)}<span>All wishes came true! <b>${scene.bonus.name}</b> is now in <b>My stickers</b>.</span>`);
       queueMicrotask(() => store.emit()); // let the tray show the new sticker
     }
   };
