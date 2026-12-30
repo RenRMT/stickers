@@ -45,7 +45,7 @@ Real objects take you somewhere, felt buttons change a sticker, and pictures do 
 
 ## Using the editor
 
-The stickers are in a drawer: at the bottom, or on the right of a wide screen. The heart opens and closes it. While a sticker is selected, the drawer shows the buttons to change it.
+The stickers are in a drawer: at the bottom, or on the right of a wide screen. The heart opens and closes it. At the bottom it has one row, with buttons for the characters and the things, and it lies over the lower tip of the scene. While a sticker is selected, the drawer shows the buttons to change it.
 
 | Action | Mouse / keyboard | Touch |
 | --- | --- | --- |

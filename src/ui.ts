@@ -28,6 +28,8 @@ const ICONS = {
   facing: shape('M4 24Q24 4 44 24 24 44 4 24Z', '#fffdf7') + oval(24, 24, 8.5, 8.5, '#8bb9d8') + `<circle cx="24" cy="24" r="3" fill="${INK}"/>`,
   inside: shape('M6 28v8q0 6 6 6h24q6 0 6-6v-8', '#ffe39a') + line('M24 5v24M15 21l9 9 9-9', 4.6),
   group: oval(24, 12, 8, 8, '#f7b9c4') + oval(12, 32, 8, 8, '#a9cbe8') + oval(36, 32, 8, 8, '#a5d692'),
+  // the things in the drawer
+  chair: line('M12 38v5M36 38v5') + shape('M11 24V13Q11 6 18 6H30Q37 6 37 13V24Z', '#a9cbe8') + shape('M5 24Q5 19 9.5 19 14 19 14 24V28H34V24Q34 19 38.5 19 43 19 43 24V38H5Z', '#86b5d9'),
   // drawer tabs of the sticker maker
   paw: oval(24, 32, 12, 9.5, '#f4a0ae') + oval(9, 22, 4.5, 5.5, '#f4a0ae') + oval(19, 12, 4.5, 6, '#f4a0ae') + oval(30, 12, 4.5, 6, '#f4a0ae') + oval(40, 22, 4.5, 5.5, '#f4a0ae'),
   shirt: shape('M17 7Q24 14 31 7L44 15 39 25 34 22V42H14V22L9 25 4 15Z', '#86b5d9'),
