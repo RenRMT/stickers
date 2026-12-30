@@ -5,7 +5,7 @@ import { char, type AnimalSpec } from '../art/animals/base';
 import { HELD } from '../art/animals/items';
 import { POSES } from '../art/animals/poses';
 import type { StickerDef } from '../art/types';
-import { MAX_NAME, canSit, loadAvatar, saveAvatar } from '../avatar';
+import { MAX_NAME, canSit, loadAvatar, loadDraft, saveAvatar, saveDraft, type Avatar } from '../avatar';
 import { measureStickers, stickerInner } from '../editor/stage';
 import { thumb } from '../editor/tray';
 import { SCENES } from '../art/scenes';
@@ -63,11 +63,13 @@ const SIGN = `<svg class="sign" viewBox="0 -40 320 156" aria-hidden="true">
 
 const START: AnimalSpec = { sp: 'cat', body: 'tee' };
 const MAX_HISTORY = 50;
+/** Height of the name tag. The message under it starts here. */
+const TAG = 196;
 
 const bodyOf = (s: AnimalSpec): [string | undefined, string | undefined] => (Array.isArray(s.body) ? s.body : [s.body, undefined]);
 const partOf = (s: AnimalSpec, kind: PartKind) => (kind === 'body' ? bodyOf(s)[0] : s[kind]);
 const any = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
-/** Unsaved work, kept when the browser's Back button leaves the page. */
+/** Work that could not be saved when the player left the page. */
 let draft: AnimalSpec | null = null;
 
 /** Name of the sticker when it was just saved, for a one-time message on the next page. */
@@ -82,11 +84,17 @@ export function takeSaved() {
 export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string) {
   const existing = loadAvatar();
   const first = existing?.spec ?? START;
-  const cur = { spec: draft ?? first };
+  const cur = { spec: draft ?? (existing ? null : loadDraft()) ?? first };
   let saved = JSON.stringify(first);
   const dirty = () => JSON.stringify(cur.spec) !== saved;
   draft = null;
-  signal.addEventListener('abort', () => (draft = dirty() ? cur.spec : null));
+  // runs before the next page is drawn
+  signal.addEventListener('abort', () => {
+    if (existing && dirty()) store({ name: name.value.trim() || existing.name, spec: cur.spec });
+    draft = dirty() ? cur.spec : null;
+    saveDraft(existing ? null : draft); // the first sticker still needs a name
+    if (!/^(#\/world)?$/.test(location.hash)) justSaved = ''; // only the map tells
+  });
 
   const unlocked = unlockedOptions();
   const more = openScenes().length < SCENES.length;
@@ -264,24 +272,32 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   };
 
   const defaultName = () => `My ${label('sp', cur.spec.sp).toLowerCase()}`;
+  /** Hang the name tag from the bottom of the mirror, with at least `room` pixels below its top. */
+  const hang = (room: number) => {
+    const r = root.querySelector('.mirror > svg')!.getBoundingClientRect();
+    dialog.style.setProperty('--x', `${Math.max(8, r.left + r.width / 2 - 160)}px`);
+    dialog.style.setProperty('--y', `${Math.max(40, Math.min(r.top + r.height * 0.82, innerHeight - room))}px`);
+  };
   const finish = () => {
     $('.sorry').textContent = '';
     name.placeholder = defaultName();
-    // the strings are tied to the bottom of the mirror
-    const r = root.querySelector('.mirror > svg')!.getBoundingClientRect();
-    dialog.style.setProperty('--x', `${Math.max(8, r.left + r.width / 2 - 160)}px`);
-    dialog.style.setProperty('--y', `${Math.max(40, Math.min(r.top + r.height * 0.82, innerHeight - 196))}px`);
+    hang(TAG);
     dialog.showModal();
+  };
+  const store = (a: Avatar) => {
+    if (!saveAvatar(a)) return false;
+    saved = JSON.stringify(a.spec);
+    justSaved = a.name;
+    return true;
   };
   const save = () => {
     const done = { name: name.value.trim() || defaultName(), spec: cur.spec };
-    if (!saveAvatar(done)) {
-      $('.sorry').textContent = 'Sorry, this browser could not save the sticker.';
+    if (store(done)) {
+      location.hash = next;
       return;
     }
-    saved = JSON.stringify(cur.spec);
-    justSaved = done.name;
-    location.hash = next;
+    $('.sorry').textContent = 'Sorry, this browser could not save the sticker.';
+    hang(TAG + $('.sorry').offsetHeight + 8);
   };
 
   // --- events --------------------------------------------------------------

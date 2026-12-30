@@ -162,11 +162,13 @@ export class SceneStore {
 
   // --- actions -------------------------------------------------------------
 
-  add(sid: string, x: number, y: number, s: number) {
-    if (!this.copies && this.isUsed(sid)) return;
+  /** Returns the id of the new sticker, or null if it is already used. */
+  add(sid: string, x: number, y: number, s: number): string | null {
+    if (!this.copies && this.isUsed(sid)) return null;
     const p: Placed = { id: Math.random().toString(36).slice(2, 10), sid, x, y, r: 0, s, f: false };
     this.selected = null; // keep the sheet open for the next sticker
     this.change(() => this.placed.push(p));
+    return p.id;
   }
 
   select(id: string | null) {

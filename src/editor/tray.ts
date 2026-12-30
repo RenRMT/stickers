@@ -4,7 +4,7 @@
 
 import type { StickerDef } from '../art/types';
 import type { SceneStore } from '../state';
-import { esc } from '../ui';
+import { esc, swallowClick } from '../ui';
 import { TOUCH, stickerInner, type Stage } from './stage';
 
 const TAP_SLOP = 8;
@@ -39,6 +39,8 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
   const tray = el.querySelector<HTMLElement>('.tray')!;
   let slots = new Map<string, HTMLButtonElement>();
   let byId = new Map<string, StickerDef>();
+  /** a new sticker to scroll to as soon as the sheet can be seen */
+  let waiting: string | undefined;
 
   const refresh = () => {
     if (!store.copies) for (const [sid, b] of slots) {
@@ -53,7 +55,7 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
       b.setAttribute('aria-label', b.title);
       if (wasLocked && !locked) {
         b.classList.add('fresh');
-        b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        waiting = bonus.id;
       }
       wasLocked = locked;
     }
@@ -61,16 +63,23 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
   const off = store.onChange(refresh);
   signal.addEventListener('abort', off);
 
-  /** Fill the drawer with these stickers. `fresh` ones just arrived: scroll to them and make them wiggle. */
+  /** Fill the drawer with these stickers. `fresh` ones just arrived: they wiggle, and reveal() scrolls to them. */
   const show = (list: StickerDef[], fresh: StickerDef[] = []) => {
     if (bonus) list = [...list, bonus];
     tray.innerHTML = list.map(slot).join('');
     slots = new Map([...el.querySelectorAll<HTMLButtonElement>('.slot')].map((b) => [b.dataset.sid!, b]));
     byId = new Map([...(me ? [me] : []), ...list].map((d) => [d.id, d]));
     tray.scrollTo(0, 0);
+    waiting = undefined;
     refresh();
     for (const d of fresh) slots.get(d.id)?.classList.add('fresh');
-    slots.get(fresh[0]?.id)?.scrollIntoView({ block: 'start', inline: 'start', behavior: 'smooth' });
+    if (fresh.length) waiting = fresh[0].id;
+  };
+  /** Scroll to a sticker that just arrived, unless the sheet is still hidden. */
+  const reveal = () => {
+    if (!waiting || !tray.clientHeight) return;
+    slots.get(waiting)?.scrollIntoView({ block: 'start', inline: 'start', behavior: 'smooth' });
+    waiting = undefined;
   };
   show(stickers);
 
@@ -83,7 +92,7 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
   };
   const drop = (def: StickerDef) => {
     const { x, y } = stage.dropPoint();
-    store.add(def.id, x, y, def.scale);
+    return store.add(def.id, x, y, def.scale);
   };
 
   let drag: {
@@ -134,6 +143,7 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     const { sid, ghost, lift } = drag, def = byId.get(sid)!;
     removeGhost();
     if (!ghost) {
+      swallowClick(); // the tools or the wishes may appear under the finger
       if (!special(sid)) drop(def);
     } else if (stage.contains(e.clientX, e.clientY - lift)) {
       const { x, y } = stage.toScene(e.clientX, e.clientY - lift);
@@ -141,15 +151,16 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     }
   }, { signal });
 
-  // a click without a pointer: Enter, the space bar, or a screen reader
+  // a click without a pointer: Enter, the space bar, or a screen reader. There is no other way to select a copy
+  // without a pointer, so the new sticker is selected right away.
   el.addEventListener('click', (e) => {
     const btn = slotAt(e);
-    if (btn && e.detail === 0 && !special(btn.dataset.sid!)) drop(byId.get(btn.dataset.sid!)!);
+    if (btn && e.detail === 0 && !special(btn.dataset.sid!)) store.select(drop(byId.get(btn.dataset.sid!)!));
   }, { signal });
 
   // the browser took over (e.g. the drawer started scrolling)
   el.addEventListener('pointercancel', removeGhost, { signal });
   signal.addEventListener('abort', removeGhost);
 
-  return { show };
+  return { show, reveal };
 }

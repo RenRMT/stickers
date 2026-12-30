@@ -9,7 +9,7 @@ import { avatarSticker, sampleAvatar } from '../avatar';
 import { REVIEW, lookOf } from '../progress';
 import { object } from '../shelf';
 import { SceneStore, type Mode } from '../state';
-import { feltButton } from '../ui';
+import { felt, feltButton } from '../ui';
 import { unlockedStickers } from '../unlocks';
 import { mountEggs } from './eggs';
 import { exportPng } from './export';
@@ -66,6 +66,13 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
           <button type="button" class="tap knob" data-act="drawer" aria-controls="drawer">${HEART}</button>
         </div>
       </aside>
+      <dialog class="ask patch" aria-labelledby="ask-title">
+        <div class="body">
+          <h2 id="ask-title">Start again?</h2>
+          <button type="button" class="tap" data-act="clear">${felt('restart', 'pink', 76)}<b>Start again</b></button>
+          <button type="button" class="tap" data-act="keep" autofocus>${felt('done', 'green', 76)}<b>Keep my stickers</b></button>
+        </div>
+      </dialog>
     </div>`;
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
 
@@ -111,7 +118,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     update();
   };
   const eggs = creative ? null : mountEggs(root, scene, store, stage, defs, signal, extend);
-  const { show } = buildTray(sheetEl, sheet, store, stage, signal, {
+  const { show, reveal } = buildTray(sheetEl, sheet, store, stage, signal, {
     me, bonus: creative ? undefined : scene.bonus, unlocked: eggs?.unlocked, onLocked: eggs?.open,
   });
 
@@ -157,6 +164,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     sheetEl.hidden = !!store.selected;
     if (store.selected && store.selected !== selected) setDrawer(true);
     selected = store.selected;
+    reveal();
   };
   const off = store.onChange(update);
   signal.addEventListener('abort', () => off());
@@ -183,6 +191,11 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
       b.disabled = false;
     }
   };
+  const ask = $<HTMLDialogElement>('.ask');
+  ask.addEventListener('click', (e) => {
+    if (e.target === ask) ask.close(); // next to the card
+  }, { signal });
+
   const onSelected = (fn: (id: string) => void) => () => store.selected && fn(store.selected);
   const acts: Record<string, () => unknown> = {
     undo: () => store.undo(),
@@ -194,11 +207,17 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     behind: onSelected((id) => store.reorder(id, -Infinity)),
     away: onSelected((id) => store.remove(id)),
     done: () => store.select(null),
-    restart: () => store.clear(),
+    restart: () => ask.showModal(),
+    clear: () => {
+      ask.close();
+      store.clear();
+    },
+    keep: () => ask.close(),
     drawer: () => {
       const closed = drawer.classList.contains('closed');
       if (!closed) store.select(null);
       setDrawer(closed);
+      reveal();
     },
     export: savePicture,
   };
@@ -208,6 +227,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
   }, { signal });
 
   window.addEventListener('keydown', (e) => {
+    if (ask.open) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); return e.shiftKey ? store.redo() : store.undo(); }

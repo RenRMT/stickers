@@ -55,5 +55,18 @@ export const sewn = (on: boolean, x: number, y: number, r = 10) => (on
     [-1, 1].map((s) => `<circle cx="${x + s * r * 0.28}" cy="${y}" r="${r * 0.17}" fill="${INK}"/>`).join('')
   : `<circle cx="${x}" cy="${y}" r="${r * 0.92}" fill="#fffaf0" stroke="#a5816b" stroke-width="${r * 0.34}" stroke-dasharray="${r * 0.5} ${r * 0.42}"/>`);
 
+/** A tap that was handled on pointerup can change what is under the finger. Keep its click from landing there. */
+export function swallowClick() {
+  const done = new AbortController(), { signal } = done;
+  window.addEventListener('click', (e) => {
+    if (e.detail === 0) return; // from the keyboard
+    e.preventDefault();
+    e.stopPropagation();
+    done.abort();
+  }, { capture: true, signal });
+  window.addEventListener('pointerdown', () => done.abort(), { capture: true, signal });
+  setTimeout(() => done.abort(), 500);
+}
+
 /** Escape text typed by the user before it goes into markup. */
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

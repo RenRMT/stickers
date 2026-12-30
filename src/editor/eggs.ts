@@ -100,6 +100,8 @@ export function mountEggs(
     card.hidden = veil.hidden = !open;
     ribbon.setAttribute('aria-expanded', String(open));
     (open ? card : ribbon).focus({ preventScroll: true });
+    // the ids in a hidden copy of a sticker would break the clip paths of the copy in the drawer
+    if (!open) card.innerHTML = '';
   };
   ribbon.addEventListener('click', () => setOpen(!!card.hidden), { signal });
   veil.addEventListener('click', () => setOpen(false), { signal });

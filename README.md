@@ -53,11 +53,11 @@ The stickers are in a drawer: at the bottom, or on the right of a wide screen. T
 | Turn around | F or purple button | Purple button |
 | Bring to front / put behind | Blue buttons; `]` and `[` move one step | Blue buttons |
 | Undo / redo | Ctrl+Z / Ctrl+Y, or arrow buttons | Arrow buttons |
-| Start again (undo brings everything back) | Round arrow next to the heart | Round arrow next to the heart |
+| Start again (asks first; undo brings everything back) | Round arrow next to the heart | Round arrow next to the heart |
 
 ### My sticker
 
-There is one. Choose an animal, clothes and colour, a hat, extras, something to hold and a mood, then tap the green check mark to name and save it. It has a fixed place in the drawer of every scene, and changing it also changes it where it is already placed. There are two of everything to begin with. Each place that opens adds the parts of its stickers, and so does each bonus sticker.
+There is one. Choose an animal, clothes and colour, a hat, extras, something to hold and a mood, then tap the green check mark to name and save it. After that, leaving the page also saves changes. Without a name yet, the look is kept for the next visit. It has a fixed place in the drawer of every scene, and changing it also changes it where it is already placed. There are two of everything to begin with. Each place that opens adds the parts of its stickers, and so does each bonus sticker.
 
 ### Stickers
 

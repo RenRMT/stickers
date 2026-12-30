@@ -9,7 +9,7 @@ import { measureStickers, stickerInner } from '../editor/stage';
 import { WISHES_NEEDED, foundEggs, isOpen, isSeen, openScenes, takeUnrevealed } from '../progress';
 import { shelf } from '../shelf';
 import { takeSaved } from '../studio';
-import { esc, icon, sewn } from '../ui';
+import { icon, sewn } from '../ui';
 
 /** Part of its height that the cloud over the next place is lowered, so the building peeks out. */
 const PEEK = 0.3;
@@ -88,11 +88,14 @@ export function mountMap(root: HTMLElement, signal: AbortSignal) {
       <main><h1 class="sr-only">My world</h1>${mapSvg(takeUnrevealed())}</main>
       ${shelf('world')}
       <button class="veil" type="button" aria-label="Close" hidden></button>
-      <div class="hint-card patch" role="status">${saved ? `<span class="sr-only">${esc(saved)} is ready!</span>` : ''}</div>
+      <div class="hint-card patch" role="status"></div>
+      <p class="sr-only saved" role="status"></p>
     </div>`;
   const main = root.querySelector('main')!, town = root.querySelector<SVGSVGElement>('.town')!;
   const card = root.querySelector<HTMLElement>('.hint-card')!, veil = root.querySelector<HTMLElement>('.veil')!;
   let asked: SVGElement | null = null;
+  // screen readers only announce what changes after the page is there
+  if (saved) setTimeout(() => !signal.aborted && (root.querySelector('.saved')!.textContent = `${saved} is ready!`), 300);
 
   const close = () => {
     if (!asked) return;

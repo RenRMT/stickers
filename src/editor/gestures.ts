@@ -2,6 +2,7 @@
 // resize + rotate, drag empty space to pan. Two fingers: zoom + pan the scene. Mouse wheel: resize
 // or rotate the selected sticker, else zoom. Mouse, pen and touch all go through Pointer Events.
 
+import { swallowClick } from '../ui';
 import type { Stage } from './stage';
 
 const MIN_S = 0.2, MAX_S = 3.5;
@@ -153,6 +154,7 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
     if (mode.kind === 'press' && e.type === 'pointerup') {
       // a tap selects what is under the finger, even inside the selected sticker's frame
       const { at, type, id } = mode;
+      swallowClick(); // the drawer may open under the finger
       store.select(stage.pick(at.x, at.y, type)?.id ?? id ?? null);
     }
     stop(e.type === 'pointerup' && overDrawer({ x: e.clientX, y: e.clientY }));
