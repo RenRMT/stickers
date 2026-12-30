@@ -101,6 +101,12 @@ img, svg { display: block; }
 .town .drift { animation: drift 6s ease-in-out infinite alternate; }
 .town .clearing { opacity: 0; animation: part-left 1.6s ease-in 0.5s backwards; }
 .town .clearing.right { animation-name: part-right; }
+/* a bubble with its point up, towards the event island */
+.event-sign { position: absolute; z-index: 5; top: calc(18px + env(safe-area-inset-top)); left: calc(50% - 36px); width: 72px; height: 72px; border-radius: 50%; visibility: hidden; opacity: 0; transition: opacity 0.25s, visibility 0.25s; }
+.event-sign.away { visibility: visible; opacity: 1; }
+.event-sign span { position: relative; display: block; height: 100%; border: 3px solid var(--wood-line); border-radius: 50%; background: #fff8ec; box-shadow: 0 4px 0 var(--shadow); animation: bob 2.6s ease-in-out infinite; }
+.event-sign span::before { content: ''; position: absolute; left: calc(50% - 10px); top: -10px; width: 20px; height: 20px; border: solid var(--wood-line); border-width: 3px 0 0 3px; border-radius: 5px 0 0; background: linear-gradient(135deg, #fff8ec 55%, transparent 0); transform: rotate(45deg); }
+.event-sign img { position: absolute; left: -7px; top: -4px; width: 80px; height: 80px; max-width: none; }
 @keyframes bob { 0%, 55%, 85%, 100% { transform: translateY(0); } 70% { transform: translateY(-7px); } 92% { transform: translateY(-3px); } }
 @keyframes drift { from { transform: translateX(-4px); } to { transform: translateX(5px); } }
 @keyframes part-left { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-60px); } }

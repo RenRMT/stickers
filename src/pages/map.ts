@@ -73,6 +73,9 @@ function quietIsland() {
   return art(`cloud-${no}`, x, y, w, w * CLOUD_RATIO, 'class="drift"');
 }
 
+/** Points up to the event island while that is out of view, because the map opens at the newest place. */
+const eventSign = (s: SceneDef) => `<button type="button" class="tap event-sign" aria-label="Go to ${s.name}" title="${s.name}"><span><img src="${artUrl(`place-${s.id}`)}" alt="" draggable="false"></span></button>`;
+
 function mapSvg(cleared: SceneDef[]) {
   const places = [...SCENES].sort((a, b) => SPOTS[a.id].y - SPOTS[b.id].y);
   const open = places.filter(isOpen), next = SCENES.find((s) => !isOpen(s));
@@ -87,10 +90,11 @@ function mapSvg(cleared: SceneDef[]) {
 }
 
 export function mountMap(root: HTMLElement, signal: AbortSignal) {
-  const saved = takeSaved(), cleared = takeUnrevealed();
+  const saved = takeSaved(), cleared = takeUnrevealed(), event = currentEvent();
   root.innerHTML = `
     <div class="page world">
       <main><h1 class="sr-only">My world</h1>${mapSvg(cleared)}</main>
+      ${event ? eventSign(event) : ''}
       ${shelf('world')}
       <p class="sr-only saved" role="status"></p>
     </div>`;
@@ -101,4 +105,19 @@ export function mountMap(root: HTMLElement, signal: AbortSignal) {
   // where something just opened, or else the newest place
   const spot = spotOf(cleared.at(-1) ?? newest());
   main.scrollTop = (spot.y + PLACE / 2) * (town.getBoundingClientRect().width / MAP_W) - main.clientHeight / 2;
+  if (event) watchEvent(root, main, event, signal);
+}
+
+/** Shows the sign only while most of the event island is out of view. */
+function watchEvent(root: HTMLElement, main: HTMLElement, event: SceneDef, signal: AbortSignal) {
+  const sign = root.querySelector<HTMLElement>('.event-sign')!, place = root.querySelector<SVGAElement>(`.town a[href="#/world/${event.id}"]`)!;
+  const watcher = new IntersectionObserver((seen) => {
+    const away = seen.at(-1)!.intersectionRatio < 0.5;
+    // the sign is about to disappear: keep the keyboard at the place it led to
+    if (!away && document.activeElement === sign) place.focus({ preventScroll: true });
+    sign.classList.toggle('away', away);
+  }, { root: main, threshold: 0.5 });
+  watcher.observe(place.querySelector('.place')!);
+  signal.addEventListener('abort', () => watcher.disconnect());
+  sign.addEventListener('click', () => main.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), { signal });
 }

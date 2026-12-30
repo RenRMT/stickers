@@ -117,6 +117,7 @@ Make it like any other scene, with these differences:
 
 - Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
 - It needs no entry in `SPOTS`: all events share `EVENT_SPOT` in `src/art/map.ts`. Don't paint the building on `island.webp`; only add `place-<id>.svg`.
+- While an event is on, a sign at the top of the map shows its `place-<id>.svg` until the island is in view. Tapping it scrolls there.
 - Leave past events in the list. Without the scene, players lose its stickers and wishes.
 
 ### Adding an unlock
