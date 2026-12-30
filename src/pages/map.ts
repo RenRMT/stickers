@@ -2,7 +2,7 @@
 // show in pictures how to open the next one.
 
 import { CLOUD_RATIO, MAP_H, MAP_W, PLACE, SPOTS, art, artUrl } from '../art/map';
-import { SCENES } from '../art/scenes';
+import { SCENES as ALL } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
 import { measureStickers, stickerInner } from '../editor/stage';
@@ -10,6 +10,10 @@ import { WISHES_NEEDED, foundEggs, isOpen, isSeen, openScenes, takeUnrevealed } 
 import { shelf } from '../shelf';
 import { takeSaved } from '../studio';
 import { icon, sewn } from '../ui';
+
+/** The places that are on the map already. */
+const SCENES = ALL.filter((s) => SPOTS[s.id]);
+const newest = () => openScenes().filter((s) => SPOTS[s.id]).at(-1)!;
 
 /** Part of its height that the cloud over the next place is lowered, so the building peeks out. */
 const PEEK = 0.3;
@@ -67,13 +71,13 @@ function mapSvg(cleared: SceneDef[]) {
     ${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
     ${open.map((s) => art(`place-${s.id}`, SPOTS[s.id].x, SPOTS[s.id].y, PLACE, PLACE, 'class="building"')).join('')}
     ${cleared.map(clearing).join('')}
-    <g class="signs">${open.map(counter).join('')}${player(openScenes().at(-1)!)}</g>
+    <g class="signs">${open.map(counter).join('')}${player(newest())}</g>
     ${SCENES.map(target).join('')}</svg>`;
 }
 
 /** Three wishes in the newest open place open the next one, told in pictures. */
 function hint() {
-  const here = openScenes().at(-1)!, found = foundEggs(here).size;
+  const here = newest(), found = foundEggs(here).size;
   return `<img class="from" src="${artUrl(`place-${here.id}`)}" alt="">
     <svg class="how" viewBox="0 0 96 64" aria-hidden="true">${Array.from({ length: WISHES_NEEDED }, (_, i) => sewn(i < found, 16 + i * 31, 16, 11.5)).join('')}
       <path d="M12 52H76M66 44l11 8-11 8" fill="none" stroke="#5e4238" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -130,6 +134,6 @@ export function mountMap(root: HTMLElement, signal: AbortSignal) {
     if (e.key === 'Escape') close();
   }, { signal });
 
-  const spot = SPOTS[openScenes().at(-1)!.id];
+  const spot = SPOTS[newest().id];
   main.scrollTop = (spot.y + PLACE / 2) * (town.getBoundingClientRect().width / MAP_W) - main.clientHeight / 2;
 }

@@ -284,4 +284,29 @@ export const EGGS: Record<string, EggDef[]> = {
       fx: (gs) => say(speaker(gs, 'hh-bunny-pumpkin', 'hh-sheep-candy'), 'Trick or treat!') + confetti(gs),
     }),
   ],
+
+  newyear: [
+    near({
+      id: 'cheers', title: 'Cheers!', hint: 'Two friends with a drink want to clink their cups.',
+      a: 'ny-penguin-toast', b: 'ny-bear-cocoa',
+      fx: (p, b) => say(p, 'Cheers!') + sparkles(b),
+    }),
+    facing({
+      id: 'clock', title: 'Almost midnight', hint: 'The fox with the party horn keeps an eye on the clock.',
+      who: 'ny-fox-horn', at: 'ny-clock', range: 400,
+      fx: (fox, clock) => say(fox, 'Almost!') + sparkles(clock),
+    }),
+    inside({
+      id: 'cosy', title: 'Snuggled up', hint: 'It is a cold night. Who wants to sit on the blanket?',
+      inner: ['ny-cat-sparkler', 'ny-bear-cocoa', 'ny-fox-horn', 'ny-penguin-toast', 'ny-bunny-dance', 'ny-panda-star', AVATAR_ID],
+      box: 'ny-blanket', at: 'feet', layer: 'above', zone: [0.08, 0.05, 0.92, 0.95],
+      fx: (who) => say(who, '', { icon: ICON.heart() }) + hearts(who, 2),
+    }),
+    group({
+      id: 'countdown', title: 'Happy New Year!', hint: 'Count down with three friends around the clock.',
+      members: ['ny-clock', 'ny-panda-star', 'ny-bunny-dance', 'ny-cat-sparkler', 'ny-bear-cocoa', 'ny-fox-horn', 'ny-penguin-toast', AVATAR_ID],
+      require: ['ny-clock'], min: 4,
+      fx: (gs) => confetti(gs) + say(pick(gs, 'ny-clock')!, '3, 2, 1...'),
+    }),
+  ],
 };

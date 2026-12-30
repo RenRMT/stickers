@@ -9,7 +9,7 @@ import { avatarSticker, sampleAvatar } from '../avatar';
 import { REVIEW, lookOf } from '../progress';
 import { object } from '../shelf';
 import { SceneStore, type Mode } from '../state';
-import { felt, feltButton } from '../ui';
+import { felt, feltButton, icon } from '../ui';
 import { unlockedStickers } from '../unlocks';
 import { mountEggs } from './eggs';
 import { exportPng } from './export';
@@ -49,7 +49,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
       <aside class="drawer" aria-label="My stickers">
         <div class="inside" id="drawer">
           ${groups.length > 1 ? `<div class="tabs" role="tablist" aria-label="Stickers from">${groups.map((g) =>
-            `<button type="button" role="tab" data-from="${g.scene.id}" aria-label="${g.scene.name}" title="${g.scene.name}" style="--mat:${g.scene.mat}"><img src="${artUrl(`place-${g.scene.id}`)}" alt="" draggable="false"></button>`).join('')}</div>` : ''}
+            `<button type="button" role="tab" data-from="${g.scene.id}" aria-label="${g.scene.name}" title="${g.scene.name}" style="--mat:${g.scene.mat}">${artUrl(`place-${g.scene.id}`) ? `<img src="${artUrl(`place-${g.scene.id}`)}" alt="" draggable="false">` : icon('star')}</button>`).join('')}</div>` : ''}
           <div class="paper">
             <div class="sheet"></div>
             <div class="tools" role="group" aria-label="Change this sticker" hidden>

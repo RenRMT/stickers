@@ -18,6 +18,8 @@ For reviewing, these URL parameters open every place and save no progress (stick
 - `?all` only opens everything, extended versions included.
 - `?small` opens every place in its small version, without any wishes. `?demo&small` fills the small version.
 
+A place without a spot on the map (now My New Year) only shows up with these parameters: `http://localhost:5173/?all#/world/newyear`.
+
 ## Deploy to GitHub Pages
 
 1. Push this folder to a GitHub repository on the `main` branch.
@@ -103,7 +105,7 @@ Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Draw the background
 
 - `EGGS` in `src/eggs/scenes.ts`: at least three, or the next place can't open. The last one is the secret and opens the extended version, so all of them must be possible with the stickers of the small version.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
-- `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`.
+- `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`. Until it has a spot, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
 
 ### Adding an unlock
 

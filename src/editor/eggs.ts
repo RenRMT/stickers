@@ -78,7 +78,7 @@ export function mountEggs(
       return `<button type="button" class="wish tap" data-wish="${i}" aria-pressed="${e === chosen}" aria-label="${done ? `${e.title}, came true` : secret ? 'A secret wish' : `${KIND[e.kind]}: ${e.hint}`}">
         ${tile(seen(0))}${secret ? '<b class="dots">…</b>' : icon(e.kind)}${tile(seen(1))}${button(done, 44)}</button>`;
     }).join('');
-    const place = next && `<img src="${artUrl(`place-${next.id}`)}" alt="">`;
+    const place = next && artUrl(`place-${next.id}`) && `<img src="${artUrl(`place-${next.id}`)}" alt="">`;
     const count = (i: number): string => button(i < found.size, 28);
     const last = Array.from({ length: Math.max(0, eggs.length - WISHES_NEEDED) }, (_, i) => count(WISHES_NEEDED + i)).join('');
     const bonus = scene.bonus && (unlocked() ? thumb(scene.bonus) : mystery);
@@ -201,7 +201,7 @@ export function mountEggs(
         `All wishes came true! ${more ? `You found ${more.place}, with new stickers. ` : ''}Your bonus sticker is ${scene.bonus.name}.`, 5000);
       queueMicrotask(() => store.emit()); // let the drawer show the new sticker
     }
-    if (next && before < WISHES_NEEDED && enough()) {
+    if (next && artUrl(`place-${next.id}`) && before < WISHES_NEEDED && enough()) {
       tell(`<img src="${artUrl(`place-${next.id}`)}" alt=""><a class="tap" href="#/world" aria-label="${next.name} is open. Go to the map" title="Go to the map">${felt('go', 'green', 78)}</a>`,
         `${next.name} is open!`, 9000);
     }

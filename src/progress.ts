@@ -2,6 +2,7 @@
 // Places open in the order of SCENES, and the secret wish of a place makes it bigger. Everything else that unlocks is derived from this, see unlocks.ts.
 
 import { SCENES } from './art/scenes';
+import { REVIEW, START_SMALL } from './review';
 import type { Picture } from './art/iso';
 import type { SceneDef, StickerDef } from './art/types';
 
@@ -10,13 +11,7 @@ export const WISHES_NEEDED = 3;
 
 const KEY = 'stickers:v2:progress';
 
-/**
- * ?demo, ?egg=<id>, ?all and ?small open every place for reviewing, and save no progress. ?demo and ?all also show
- * the extended scenes; ?egg and ?small start without any wishes, so they show the small ones.
- */
-const params = new URLSearchParams(location.search);
-export const REVIEW = ['demo', 'egg', 'all', 'small'].some((p) => params.has(p));
-const START_SMALL = ['egg', 'small'].some((p) => params.has(p));
+export { REVIEW };
 
 interface Progress {
   /** egg ids by scene id */
