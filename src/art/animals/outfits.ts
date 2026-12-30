@@ -1,9 +1,10 @@
 // Clothing: bodies (shirt colour + decoration), hats, face accessories.
-// Body silhouette spans roughly x 41..79, y 78..124 in the 120-wide animal canvas.
+// The body is a pear, roughly x 35..86, y 74..128 in the 120-wide animal canvas. Decoration is
+// clipped to it, so hems and stripes can simply run past the sides.
 
-import { C, E, L, P, R, sparkle, star, sym, tube, OUT, shade } from '../svg';
+import { C, CREAM, E, L, P, R, sparkle, star, sym, tube, G, OUT, shade } from './pen';
 
-export const BODY_PATH = 'M43 78 C39 96 39 116 44 124 L76 124 C81 116 81 96 77 78 Z';
+export const BODY_PATH = 'M46 74 C38 88 33 106 37 119 Q39 128 48 128 L73 128 Q82 128 84 119 C87 106 82 88 74 74 Z';
 
 export interface Body {
   /** shirt / sleeve colour */
@@ -11,206 +12,253 @@ export interface Body {
   /** leg colour */
   legs?: string;
   shoes?: string;
-  /** behind the body (backpacks, capes, coat tails) */
+  /** behind the body (backpacks, capes) */
   back?: string;
   /** on top of the body */
   deco?: string;
   /** collar / scarf, drawn above the body but under the head */
   neck?: string;
-  /** replaces the default body silhouette */
+  /** replaces the default body silhouette (not shaded or clipped) */
   shape?: string;
 }
 
-const buttons = (color: string, ys = [92, 102, 112]) => ys.map((y) => C(60, y, 2.2, color, { sw: 1.4 })).join('');
-const scarf = (c: string) => tube('M42 80 Q60 90 78 80', c, 8) + R(64, 82, 8, 16, 3, c, { t: 'rotate(-12 68 90)' });
+const DENIM = '#5d6f8f';
+const BOOTS = '#7a5636';
+const BLACK = '#5f545c';
+const BRASS = '#fddb96';
+
+const buttons = (color: string, ys = [92, 103, 114]) => ys.map((y) => C(60, y, 2.2, color, { sw: 1.4 })).join('');
+/** ribbed knit hem along the bottom of the body */
+const hem = (c: string) =>
+  P('M28 119 Q60 126 94 119 V134 H28 Z', shade(c, -0.1), { sw: 1.8 }) +
+  L('M42 124 v5 M49 125 v5 M56 125.5 v5 M63 125.5 v5 M70 125 v5 M77 124 v5', shade(c, -0.25), 1.5);
+const chestPocket = (c: string) => R(57, 97, 12, 10, 3, shade(c, 0.3), { sw: 1.6 }) + L('M57 100.5 h12', shade(c, -0.19), 1.4);
+const stitches = (c: string) => {
+  const row = (x0: number, y: number) => Array.from({ length: 7 }, (_, i) => `M${x0 + i * 8} ${y} l2 2.6 l2 -2.6`).join(' ');
+  return L(`${row(36, 90)} ${row(40, 112)}`, shade(c, -0.17), 1.5);
+};
+const heart = (x: number, y: number, k: number, c: string) =>
+  P(`M${x} ${y + 4 * k} q${-7 * k} ${-5 * k} ${-4 * k} ${-8.4 * k} q${2.4 * k} ${-2 * k} ${4 * k} ${0.8 * k} q${1.6 * k} ${-2.8 * k} ${4 * k} ${-0.8 * k} q${3 * k} ${3.4 * k} ${-4 * k} ${8.4 * k} Z`, c, { s: false });
+const scarf = (c: string) => tube('M42 80 Q60 92 78 80', c, 8) + R(64, 83, 9, 17, 3.5, c, { t: 'rotate(-12 68 90)' });
+
+const ROBE = 'M46 74 C38 90 30 110 29.5 124 Q29.5 132 38 132.5 Q60 134 84 132.5 Q92 132 92 124 C91 108 82 90 74 74 Z';
 
 export const BODIES: Record<string, (c?: string) => Body> = {
-  tee: (c = '#7fb7dd') => ({ top: c, legs: '#5d6f8f' }),
+  tee: (c = '#86b7d7') => ({ top: c, legs: '#7b87a3', shoes: '#9a7259', deco: hem(c) + chestPocket(c) }),
   safari: () => ({
-    top: '#d8c08b', legs: '#b59b66', shoes: '#7a5636',
-    deco: R(45, 95, 10, 9, 2, '#c7a96f', { sw: 1.6 }) + R(65, 95, 10, 9, 2, '#c7a96f', { sw: 1.6 }) + L('M60 80 V122', OUT, 1.5),
-    back: R(36, 82, 48, 32, 9, '#a2c27a'),
+    top: '#d8c18f', legs: '#b59c6a', shoes: BOOTS,
+    deco: L('M60 74 V123', OUT, 1.8) + R(45.5, 95, 10, 10, 2.5, '#c7aa75', { sw: 1.8 }) + R(65, 95, 10, 10, 2.5, '#c7aa75', { sw: 1.8 }),
+    back: R(36, 82, 50, 34, 11, '#a5c17e'),
   }),
   space: () => ({
     top: '#f5f7fa', legs: '#f5f7fa', shoes: '#9aa6b2',
-    back: R(34, 80, 52, 36, 10, '#cdd6df') + C(37, 86, 3, '#ffb3c6', { sw: 1.4 }),
-    deco: R(51, 90, 18, 13, 3, '#a8e0ef', { sw: 1.8 }) + C(56, 96, 1.8, '#ff8fa3', { s: false }) + C(64, 96, 1.8, '#ffd166', { s: false }) + L('M44 114 H76', '#cdd6df', 3),
+    back: R(33, 80, 54, 38, 12, '#cdd6df'),
+    deco: R(50, 92, 20, 14, 4, '#ade0ec', { sw: 1.8 }) + C(56, 99, 1.8, '#f896a4', { s: false }) + C(64, 99, 1.8, '#fbd37c', { s: false }) + L('M28 116 H94', '#cdd6df', 3),
   }),
-  puffer: (c = '#ff8fab') => ({
-    top: c, legs: '#5b6aa8', shoes: '#ffffff',
-    deco: L('M43 92 Q60 96 77 92 M42 104 Q60 108 78 104 M43 116 Q60 119 77 116', shade(c, -0.2), 2) + L('M60 80 V123', shade(c, -0.3), 1.8),
+  puffer: (c = '#f896ab') => ({
+    top: c, legs: '#5f6ba2', shoes: CREAM,
+    deco: L('M28 91 Q60 97 94 91 M28 104 Q60 110 94 104 M28 117 Q60 122 94 117', shade(c, -0.2), 2.2) + L('M60 76 V128', shade(c, -0.3), 1.8),
   }),
-  coat: (c = '#d9534f') => ({
+  coat: (c = '#cb5d56') => ({
     top: c, legs: '#3c3747', shoes: '#2b2630',
-    back: P('M46 110 L40 132 L52 126 Z M74 110 L80 132 L68 126 Z', c),
-    deco: buttons('#ffd45c') + P('M53 80 L60 88 L67 80', '#ffffff', { sw: 1.8 }) + P('M55 84 L60 87 L65 84 L60 90 Z', OUT, { s: false }),
+    deco: P('M51 72 L60 86 L69 72 Z', CREAM, { sw: 1.8 }) + buttons('#fbd677', [92, 102, 112]),
   }),
   clown: () => ({
-    top: '#ffd34d', legs: '#7fc8f8', shoes: '#ff5c7a',
-    deco: [[50, 96, '#ff5c7a'], [69, 92, '#5cc9a7'], [62, 108, '#7a8cff'], [49, 114, '#5cc9a7'], [72, 114, '#ff5c7a']]
-      .map(([x, y, c]) => C(x as number, y as number, 3.4, c as string, { s: false })).join(''),
-    neck: P('M38 80 Q44 74 50 80 Q55 74 60 80 Q65 74 70 80 Q76 74 82 80 Q76 90 70 84 Q65 90 60 84 Q55 90 50 84 Q44 90 38 80 Z', '#ffffff', { sw: 2 }),
+    top: '#fbd677', legs: '#8cc7ec', shoes: '#eb6b7d',
+    deco: [[48, 98, '#eb6b7d'], [70, 94, '#6bc5a5'], [61, 109, '#848fe8'], [46, 117, '#6bc5a5'], [74, 116, '#eb6b7d']]
+      .map(([x, y, c]) => C(x as number, y as number, 3.6, c as string, { s: false })).join(''),
+    neck: P('M38 80 Q44 74 50 80 Q55 74 60 80 Q65 74 70 80 Q76 74 82 80 Q76 90 70 84 Q65 90 60 84 Q55 90 50 84 Q44 90 38 80 Z', CREAM, { sw: 2 }),
   }),
-  leotard: (c = '#ff7eb6') => ({
-    top: c, legs: c, shoes: '#ffffff',
-    deco: star(60, 100, 8, '#ffe066', { sw: 1.6 }) + sparkle(48, 112, 3) + sparkle(72, 88, 3),
+  leotard: (c = '#f489b2') => ({
+    top: c, legs: c, shoes: CREAM,
+    deco: star(60, 102, 9, '#fde17f', { sw: 1.6 }) + sparkle(46, 114, 3) + sparkle(73, 90, 3),
   }),
   wetsuit: () => ({
-    top: '#2f7389', legs: '#2f7389', shoes: '#f7b24a',
-    deco: L('M60 80 V120', '#ffd166', 2.2) + L('M43 100 H48 M72 100 H77', '#7fd3e6', 3),
-    back: R(38, 80, 16, 30, 7, '#f7b24a') + R(66, 80, 16, 30, 7, '#f7b24a'),
+    top: '#377284', legs: '#377284', shoes: '#eeb764',
+    deco: L('M60 74 V120', '#f0cf7c', 2.4) + L('M43 101 h6.5 M71 101 h6.5', '#8bd1df', 3.4),
+    back: R(38, 80, 16, 32, 7, '#eeb764') + R(69, 80, 16, 32, 7, '#eeb764'),
   }),
   chef: () => ({
     top: '#ffffff', legs: '#4d4d5c', shoes: '#2b2b33',
-    deco: [92, 102, 112].map((y) => C(54, y, 1.8, '#c9ccd6', { sw: 1.2 }) + C(66, y, 1.8, '#c9ccd6', { sw: 1.2 })).join(''),
-    neck: P('M48 79 L60 90 L72 79 Z', '#ff6b6b', { sw: 2 }),
+    deco: [92, 102, 112].map((y) => C(54, y, 1.9, '#c9ccd6', { sw: 1.5 }) + C(66, y, 1.9, '#c9ccd6', { sw: 1.5 })).join(''),
+    neck: P('M46 74 L60 91 L74 74 Z', '#ee7773', { sw: 2.2 }),
   }),
-  apron: (c = '#ff9fb2') => ({
+  apron: (c = '#fba4b2') => ({
     top: '#fff3d6', legs: '#6a7bb0',
-    deco: P('M47 88 L73 88 L76 123 L44 123 Z', c, { sw: 2 }) + R(53, 102, 14, 9, 3, shade(c, 0.35), { sw: 1.6 }) + L('M47 88 L42 81 M73 88 L78 81', OUT, 2),
+    deco:
+      tube('M46 90 L41 78 M74 90 L79 78', c, 3, 1.5) + P('M43 90 Q60 94 77 90 L88 132 L32 132 Z', c, { sw: 2.2 }) +
+      P('M50 104 H70 V110 Q70 116 60 116 Q50 116 50 110 Z', shade(c, 0.33), { sw: 1.8 }),
   }),
-  stripes: (c = '#4f7fbf') => ({
+  stripes: (c = '#5980b3') => ({
     top: '#ffffff', legs: '#3d3a4a', shoes: '#5c3d2e',
-    deco: L('M44 90 H76 M43 101 H77 M43 112 H77', c, 4.5),
+    deco: L('M28 91 H94 M28 104 H94 M28 117 H94', c, 5.5),
   }),
-  flannel: (c = '#d9534f') => ({
-    top: c, legs: '#5d6f8f', shoes: '#7a5636',
-    deco: L('M44 92 H76 M43 108 H77 M51 80 V123 M69 80 V123', shade(c, -0.3), 2.5, { op: 0.6 }) + buttons('#fff2d6', [90, 100, 110]),
+  flannel: (c = '#cb5d56') => ({
+    top: c, legs: DENIM, shoes: BOOTS,
+    deco:
+      L('M28 94 H94 M28 110 H94 M47 74 V130 M73 74 V130', shade(c, -0.29), 5, { op: 0.35 }) +
+      L('M28 102 H94 M28 118 H94 M54 74 V130 M81 74 V130', '#fff2d6', 1.4, { op: 0.6 }) + buttons('#fff2d6'),
   }),
   labcoat: () => ({
-    top: '#ffffff', legs: '#5d6f8f',
-    shape: 'M43 78 C38 98 37 120 42 130 L78 130 C83 120 82 98 77 78 Z',
-    deco: L('M54 80 L60 98 L66 80 M60 98 V128', '#c9ccd6', 2) + R(65, 108, 9, 8, 2, '#eef1f6', { sw: 1.5 }) + L('M68 108 v-5', '#5aa9e6', 2),
+    top: '#ffffff', legs: DENIM,
+    shape: 'M46 74 C38 90 34 106 34 121 Q35 131.5 45 131.5 L77 131.5 Q87 131.5 88 121 C88 106 82 90 74 74 Z',
+    deco: L('M52 76 L60 97 L68 76 M60 97 V129', '#c9ccd6', 2.2) + R(65.5, 107, 9.5, 9, 2.5, '#eef1f6', { sw: 1.7 }) + L('M69 106 v-6', '#6ba8d5', 2.2),
   }),
-  scrubs: (c = '#5cc9b5') => ({
+  scrubs: (c = '#6bc5b2') => ({
     top: c, legs: c, shoes: '#ffffff',
-    deco: P('M52 80 L60 92 L68 80', 'none', { sw: 2 }) + R(64, 98, 9, 8, 2, shade(c, -0.15), { sw: 1.5 }),
+    deco:
+      P('M48 74 L60 91 L72 74 Z', CREAM, { sw: 2.2 }) + R(65, 99, 12, 11, 3, shade(c, 0.23), { sw: 1.8 }) + heart(71, 105, 0.6, '#ea8e8f') +
+      L('M28 121 H94', shade(c, -0.2), 2),
   }),
   leather: () => ({
-    top: '#3a3540', legs: '#4c5a7a', shoes: '#2b2630',
-    deco: P('M52 80 L60 94 L68 80', '#ffffff', { sw: 1.8 }) + L('M60 94 V122', '#c0c0c8', 2) + C(48, 108, 1.6, '#c0c0c8', { s: false }) + C(72, 108, 1.6, '#c0c0c8', { s: false }),
+    top: BLACK, legs: '#6f7a96', shoes: '#4a4046',
+    deco:
+      P('M46 72 L60 98 L74 72 Z', CREAM, { sw: 2 }) + L('M60 98 V130', '#d8cfc8', 2.4) +
+      P('M46 74 L58 96 L48 98 L39 84 Z M74 74 L62 96 L72 98 L81 84 Z', '#6f626a', { sw: 1.8 }) + hem(BLACK),
   }),
-  overalls: (c = '#5b8fd6') => ({
-    top: '#fff3d6', legs: c, shoes: '#7a5636',
-    deco: P('M46 98 L74 98 L77 123 L43 123 Z', c, { sw: 2 }) + L('M49 98 L47 80 M71 98 L73 80', OUT, 2) + L('M49 98 L47 80 M71 98 L73 80', c, 1) +
-      C(49, 99, 2, '#ffd45c', { sw: 1.2 }) + C(71, 99, 2, '#ffd45c', { sw: 1.2 }) + R(55, 104, 10, 8, 2, shade(c, -0.15), { sw: 1.5 }),
+  overalls: (c = '#688fc6') => ({
+    top: '#fff3d6', legs: c, shoes: BOOTS,
+    deco:
+      tube('M47 98 L44 76 M73 98 L76 76', c, 3.6, 1.7) + P('M43 97 Q60 100 77 97 L79 106 Q90 108 94 114 V134 H26 V114 Q32 108 41 106 Z', c, { sw: 2.2 }) +
+      C(48, 100, 2.6, BRASS, { sw: 1.4 }) + C(72, 100, 2.6, BRASS, { sw: 1.4 }) +
+      P('M52 105 H68 V111 Q68 117 60 117 Q52 117 52 111 Z', shade(c, 0.22), { sw: 1.8 }),
   }),
-  robe: (c = '#7b5aa6') => ({
-    top: c, legs: c,
-    shape: 'M43 78 C37 98 35 120 38 132 L82 132 C85 120 83 98 77 78 Z',
-    deco: star(66, 110, 5, '#ffe066', { sw: 1.4 }) + sparkle(52, 100, 3.5, '#ffe066') + sparkle(54, 122, 2.5, '#ffe066'),
+  robe: (c = '#7c5da0') => ({
+    top: c, legs: c, shape: ROBE,
+    deco: star(66, 110, 5, '#fde17f', { sw: 1.6 }) + sparkle(52, 100, 3.5, '#fde17f') + sparkle(54, 122, 2.5, '#fde17f'),
   }),
   cape: () => ({
-    top: '#3a3540', legs: '#3a3540',
-    back: P('M40 80 Q26 112 32 132 L88 132 Q94 112 80 80 Z', '#d94f5c'),
-    neck: P('M38 76 L48 90 L60 82 L72 90 L82 76 Z', '#2b2630', { sw: 2 }),
-    deco: P('M54 84 L60 98 L66 84 Z', '#ffffff', { sw: 1.6 }) + C(60, 90, 2, '#d94f5c', { s: false }),
+    top: BLACK, legs: BLACK, shoes: '#4a4046',
+    back: P('M42 78 Q18 108 23 128 Q30 134 37 129 Q48 135 60 130 Q72 135 84 129 Q91 134 98 128 Q102 108 78 78 Z', '#c76666'),
+    neck: P('M34 74 Q38 90 49 91 L60 83 L71 91 Q82 90 86 74 Z', '#c76666', { sw: 2.2 }),
+    deco: P('M48 80 L60 108 L72 80 Z', CREAM, { sw: 1.8 }) + C(60, 97, 2, '#c76666', { s: false }),
   }),
   pumpkin: () => ({
-    top: '#f79a3e', legs: '#3c7d4a',
-    shape: 'M40 84 Q30 104 42 122 Q60 132 78 122 Q90 104 80 84 Q60 74 40 84 Z',
-    deco: L('M50 84 Q44 104 50 124 M70 84 Q76 104 70 124 M60 80 V128', '#c8661c', 2) + P('M53 100 l4 -5 l4 5 Z M63 100 l4 -5 l4 5 Z', '#5a3a1a', { s: false }) + P('M51 108 Q60 116 69 108 L66 112 L63 109 L60 113 L57 109 L54 112 Z', '#5a3a1a', { s: false }),
+    top: '#eaa159', legs: '#3c7d4a',
+    shape: 'M42 78 C26 88 25 116 40 126 Q60 134 80 126 C95 116 94 88 78 78 Q60 72 42 78 Z',
+    deco:
+      L('M48 80 Q36 104 48 127 M72 80 Q84 104 72 127', '#c8814b', 2.4) +
+      P('M38 78 Q44 90 50 83 Q55 93 60 84 Q65 93 70 83 Q76 90 82 78 Q60 70 38 78 Z', '#91b76c', { sw: 2.2 }) +
+      P('M50 104 l4 -6 l4 6 Z M62 104 l4 -6 l4 6 Z', '#794b2c', { s: '#794b2c', sw: 1.6 }) + L('M52 110 Q60 118 68 110', '#794b2c', 2.8),
   }),
   sweater: (c = '#9ccf8a') => ({
-    top: c, legs: '#5d6f8f', shoes: '#7a5636',
-    deco: L('M43 100 H77', '#ffffff', 4) + L('M48 100 l3 -3 l3 3 l3 -3 l3 3 l3 -3 l3 3 l3 -3', shade(c, -0.3), 1.6),
+    top: c, legs: DENIM, shoes: BOOTS,
+    deco: stitches(c) + L('M28 101 H94', CREAM, 9) + L('M34 103' + ' l4 -4 l4 4'.repeat(6) + ' l4 -4', shade(c, -0.25), 1.8) + hem(c),
   }),
   scout: () => ({
-    top: '#8fb76a', legs: '#6c7d4a', shoes: '#7a5636',
-    neck: P('M46 79 L60 98 L74 79 Z', '#ffb347', { sw: 2 }) + C(60, 88, 3, '#d98a2a', { sw: 1.4 }),
-    deco: R(45, 100, 9, 8, 2, '#79a157', { sw: 1.5 }) + R(66, 100, 9, 8, 2, '#79a157', { sw: 1.5 }) + C(70, 112, 3, '#ffd45c', { sw: 1.2 }),
+    top: '#91b76c', legs: '#6c7d4a', shoes: BOOTS,
+    neck: P('M38 77 Q60 85 82 77 L62 97 Q60 99 58 97 Z', '#f9c47d', { sw: 2.2 }) + C(60, 89, 3.4, '#d1905a', { sw: 1.6 }),
+    deco: R(42, 101, 11, 10, 3, '#a5c784', { sw: 1.7 }) + R(67, 101, 11, 10, 3, '#a5c784', { sw: 1.7 }) + hem('#91b76c'),
   }),
-  vest: (c = '#c98f55') => ({
+  vest: (c = '#c6935f') => ({
     top: '#ffffff', legs: '#6b5a4a', shoes: '#5c3d2e',
-    deco: P('M43 80 L55 80 L58 123 L44 123 Z M77 80 L65 80 L62 123 L76 123 Z', c, { sw: 2 }) + R(46, 98, 8, 7, 2, shade(c, -0.15), { sw: 1.4 }),
+    deco:
+      P('M28 70 L52 70 Q57 92 55 134 L28 134 Z M94 70 L68 70 Q63 92 65 134 L94 134 Z', c, { sw: 2.2 }) +
+      R(41, 106, 10, 9, 3, shade(c, 0.22), { sw: 1.6 }) + R(69, 106, 10, 9, 3, shade(c, 0.22), { sw: 1.6 }),
   }),
-  uniform: (c = '#3d5a99') => ({
+  uniform: (c = '#435b91') => ({
     top: c, legs: shade(c, -0.25), shoes: '#2b2630',
-    deco: buttons('#ffd45c') + L('M43 112 H77', '#2b2630', 3) + R(55, 109, 10, 6, 1.5, '#ffd45c', { sw: 1.4 }) + L('M44 86 l6 2', '#ffd45c', 2),
+    deco: buttons('#fbd677', [92, 102]) + L('M28 112 H94', BLACK, 4.5) + R(55, 108.5, 10, 7, 1.5, '#fbd677', { sw: 1.6 }),
   }),
-  hoodie: (c = '#ffb37a') => ({
-    top: c, legs: '#5d6f8f', shoes: '#ffffff',
+  hoodie: (c = '#f9b886') => ({
+    top: c, legs: DENIM, shoes: '#ffffff',
     back: P('M36 74 Q60 64 84 74 L80 88 Q60 82 40 88 Z', shade(c, -0.12)),
-    deco: R(50, 104, 20, 10, 4, shade(c, -0.1), { sw: 1.6 }) + L('M55 82 v8 M65 82 v8', '#ffffff', 1.8),
+    deco: P('M47 118 Q48 104 54 103 H66 Q72 104 73 118 Z', shade(c, 0.17), { sw: 1.8 }) + L('M54 80 v11 M66 80 v11', CREAM, 2.4) + hem(c),
   }),
-  dress: (c = '#ff8fb8') => ({
-    top: c, legs: '#fff3d6', shoes: '#ff5c7a',
-    shape: 'M45 78 C42 92 36 112 34 122 Q60 130 86 122 C84 112 78 92 75 78 Z',
-    deco: L('M37 118 Q60 126 83 118', '#ffffff', 2.5) + sparkle(52, 98, 3) + sparkle(68, 108, 3) + sparkle(56, 114, 2.5),
+  dress: (c = '#f797b6') => ({
+    top: c, legs: '#fff3d6', shoes: '#eb6b7d',
+    shape: 'M46 74 C41 90 35 106 28 121.5 Q60 139 92 121.5 C86 106 80 90 74 74 Z',
+    deco: L('M36 118 Q60 130 84 118', '#ffffff', 2.8) + sparkle(52, 98, 3) + sparkle(68, 108, 3) + sparkle(56, 113, 2.5),
   }),
   mummy: () => ({
     top: '#f1ead9', legs: '#f1ead9',
-    deco: L('M43 88 L77 84 M42 98 L78 102 M42 110 L78 106 M44 120 L76 122', '#c9bea4', 2),
+    deco: L('M28 87 L94 81 M28 98 L94 104 M28 114 L94 107 M28 121 L94 127', '#c9bea4', 2.2),
   }),
-  bandage: (c = '#ffffff') => ({ top: c, legs: '#5d6f8f', deco: R(48, 96, 10, 10, 2, '#ffffff', { sw: 1.4 }) + L('M53 98 v6 M50 101 h6', '#ff6b6b', 1.6) }),
+  bandage: (c = '#ffffff') => ({ top: c, legs: DENIM, deco: R(47.5, 97, 10, 11, 2, '#ffffff', { sw: 1.8 }) + L('M52.5 99.5 v6 M49.5 102.5 h6', '#ee7773', 1.8) }),
   none: () => ({ top: '' }),
 };
 
 // ---------------------------------------------------------------------------------------
-// Hats & head accessories (drawn after the face). Head top is around y = 20.
+// Hats & head accessories (drawn after the face). The head's top is at y = 16.
+
+const beanie = (c: string, brim: string) =>
+  P('M25 36 C25 14 41 6 60 6 C79 6 95 14 95 36 Z', c) +
+  L('M42 14 l3 4 l3 -4 M57 11 l3 4 l3 -4 M72 14 l3 4 l3 -4 M35 24 l3 4 l3 -4 M50 21 l3 4 l3 -4 M65 21 l3 4 l3 -4 M80 24 l3 4 l3 -4', shade(c, -0.17), 2) +
+  R(20, 29, 80, 13, 6.5, brim) + L('M30 32 v7 M40 32.5 v7 M50 33 v7 M60 33 v7 M70 33 v7 M80 32.5 v7 M90 32 v7', shade(brim, -0.18), 2) +
+  P('M66.5 3 Q69.5 6.5 65 7.2 Q65 11.8 61.1 9.4 Q58.3 13 56.8 8.6 Q52.3 9.5 53.9 5.2 Q49.9 3 53.9 0.8 Q52.3 -3.5 56.8 -2.6 Q58.3 -7 61.1 -3.4 Q65 -5.8 65 -1.2 Q69.5 -0.5 66.5 3 Z', CREAM);
+/** peaked cap with a dark band, for captains and conductors */
+const peaked = (crown: string, band: string, peak: string, badge: string) =>
+  P('M34 30 Q34 14 62 14 Q90 14 90 30 Z', crown) + R(34, 24, 56, 8, 3, band) + P('M62 31 Q40 33 24 38 Q40 41 64 35 Z', peak) + badge;
+const petals = (x: number, y: number, c: string) =>
+  Array.from({ length: 5 }, (_, i) => C(x + Math.sin((i * 72 * Math.PI) / 180) * 7, y - Math.cos((i * 72 * Math.PI) / 180) * 7, 5, c)).join('');
+const catEar = P('M27 24 C22 8 27 -4 32 -3 C39 -1 46 10 45 17 Z', '#7b6a86') + P('M31 17 C29 9 31 5 33 5 C36 6 39 11 39 14 Z', '#c3aecb', { s: false });
 
 export const HATS: Record<string, string> = {
-  safari:
-    E(60, 33, 41, 7.5, '#d9c18a') + P('M31 33 Q30 15 60 13 Q90 15 89 33 Z', '#ead8aa') + L('M33 27 Q60 22 87 27', '#a5814f', 4),
-  cap: P('M32 32 Q32 12 62 12 Q92 12 92 32 Z', '#ff6b6b') + P('M64 31 Q42 25 22 33 Q42 38 64 35 Z', '#e04f55') + C(62, 13, 3, '#e04f55', { sw: 1.6 }),
-  beret: P('M30 30 Q34 10 62 12 Q88 14 86 28 Q60 22 30 30 Z', '#d9534f') + L('M60 12 l2 -5', OUT, 2.5),
-  headset: tube('M40 26 Q60 6 90 40', '#5b6b7a', 4) + R(84, 36, 13, 21, 6, '#5b6b7a') + L('M88 56 Q76 70 44 70', OUT, 2.2) + C(43, 70, 3, '#5b6b7a', { sw: 1.6 }),
-  headphones: tube('M38 26 Q60 4 92 38', '#ff7eb6', 5) + R(84, 34, 15, 23, 7, '#ff7eb6'),
-  beanie: (() => {
-    const c = '#5cc9a7';
-    return P('M26 38 Q26 10 60 10 Q94 10 94 38 Z', c) + R(24, 31, 72, 11, 5.5, shade(c, -0.18)) + L('M40 14 v18 M50 11 v21 M60 10 v22 M70 11 v21 M80 14 v18', shade(c, -0.18), 1.6) + C(60, 8, 7, '#ffffff');
-  })(),
-  beanieRed: P('M26 38 Q26 10 60 10 Q94 10 94 38 Z', '#ff6b6b') + R(24, 31, 72, 11, 5.5, '#e04f55') + C(60, 8, 7, '#ffffff'),
-  goggles: tube('M26 32 Q60 22 96 32', '#4f5d75', 4) + R(30, 22, 17, 12, 6, '#8fd3ff') + R(50, 21, 21, 13, 6.5, '#8fd3ff') + L('M33 26 l4 -2 M54 25 l5 -2', '#ffffff', 2),
-  tophat: E(60, 25, 30, 6, '#3a3340') + R(42, -4, 36, 29, 4, '#3a3340') + R(42, 14, 36, 7, 0, '#d9534f'),
-  party: P('M47 26 L60 -4 L73 26 Z', '#7a8cff') + C(55, 16, 2.2, '#ffe066', { s: false }) + C(64, 8, 2.2, '#ff5c7a', { s: false }) + C(62, 20, 2.2, '#5cc9a7', { s: false }) + C(60, -5, 5, '#ffe066'),
-  headband: tube('M30 40 Q58 18 96 34', '#ff7eb6', 5) + star(84, 26, 6, '#ffe066', { sw: 1.4 }),
-  chef: R(38, 20, 44, 12, 3, '#ffffff') + P('M40 22 Q28 8 42 4 Q48 -8 60 -2 Q72 -8 78 4 Q92 8 80 22 Z', '#ffffff'),
-  tricorn: P('M40 24 Q60 -4 80 24 Z', '#3a3340') + P('M20 30 Q40 14 60 22 Q80 14 100 30 Q80 26 60 34 Q40 26 20 30 Z', '#3a3340') + C(60, 16, 4, '#ffffff', { sw: 1.4 }) + L('M24 29 Q42 18 60 25 Q78 18 96 29', '#ffd45c', 1.6),
-  bandana: P('M26 34 Q28 12 60 12 Q92 12 94 34 Q60 26 26 34 Z', '#d94f5c') + P('M92 30 L104 26 L100 38 Z', '#d94f5c') + C(46, 22, 2, '#ffffff', { s: false }) + C(64, 18, 2, '#ffffff', { s: false }) + C(78, 24, 2, '#ffffff', { s: false }),
-  captain: P('M34 30 Q34 14 62 14 Q90 14 90 30 Z', '#ffffff') + R(34, 24, 56, 8, 3, '#2f3b55') + P('M62 31 Q40 33 24 38 Q40 41 64 35 Z', '#2f3b55') + C(54, 22, 3.5, '#ffd45c', { sw: 1.4 }),
-  conductor: P('M34 30 Q34 14 62 14 Q90 14 90 30 Z', '#3d5a99') + R(34, 24, 56, 8, 3, '#2b3d6b') + P('M62 31 Q40 33 24 38 Q40 41 64 35 Z', '#2b2630') + R(48, 17, 10, 6, 1.5, '#ffd45c', { sw: 1.4 }),
-  straw: E(60, 29, 45, 9, '#f3d27a') + P('M36 29 Q38 10 60 10 Q82 10 84 29 Z', '#f3d27a') + L('M37 24 Q60 18 83 24', '#e85d75', 4.5) + L('M30 32 l4 -2 M86 32 l4 -2', '#d9b45c', 1.5),
-  witch: E(60, 28, 42, 8, '#6b4a9c') + P('M38 28 Q48 4 66 -10 Q66 6 82 28 Z', '#6b4a9c') + L('M41 23 Q60 18 80 23', '#ffd45c', 4) + star(72, 6, 4, '#ffe066', { sw: 1.2 }),
-  scout: E(60, 32, 42, 7, '#a2884f') + P('M36 32 Q36 14 50 12 L60 18 L70 12 Q84 14 84 32 Z', '#b89a5c') + L('M37 27 Q60 22 83 27', '#6c5530', 3.5),
-  nurse: P('M42 26 Q42 14 62 14 Q82 14 82 26 Z', '#ffffff') + L('M58 16 v8 M54 20 h8', '#ff6b6b', 2.4),
-  mirror: tube('M30 34 Q60 16 96 34', '#e4e7ee', 3) + C(46, 24, 8, '#cfe9f7') + C(46, 24, 3.5, '#ffffff', { s: false }),
-  crown: P('M40 25 L42 6 L51 15 L60 3 L69 15 L78 6 L80 25 Z', '#ffd45c') + C(60, 18, 3, '#ff5c7a', { sw: 1.4 }) + C(48, 19, 2, '#5cc9a7', { s: false }) + C(72, 19, 2, '#5cc9a7', { s: false }),
-  flower: C(78, 24, 6, '#ff8fb8') + C(85, 20, 6, '#ff8fb8') + C(86, 28, 6, '#ff8fb8') + C(79, 32, 6, '#ff8fb8') + C(82, 26, 4, '#ffe066'),
-  bow: P('M60 22 L46 12 Q40 22 46 32 Z M60 22 L74 12 Q80 22 74 32 Z', '#ff6b8b') + C(60, 22, 4.5, '#ff6b8b'),
+  safari: E(60, 33, 41, 7.5, '#d9c28e') + P('M31 33 Q30 15 60 13 Q90 15 89 33 Z', '#ebd9ad') + L('M33 27 Q60 22 87 27', '#a48354', 4),
+  cap: P('M33 32 C35 18 46 13 61 13 C78 13 90 18 92.5 32 Z', '#ee7773') + P('M65 30 Q42 26 21.5 33 Q42 38 65 36 Z', '#d0585a') + C(62, 13.5, 3, '#d0585a', { sw: 1.8 }),
+  beret: P('M30 31 C34 18 44 13 60 13 C76 13 84 19 87 29 Q58 23 30 31 Z', '#cb5d56') + L('M60 13 l2 -6', OUT, 2.5),
+  headset: tube('M40 26 Q60 6 90 40', '#5b6b7a', 4) + R(84, 36, 13, 21, 6, '#5b6b7a') + L('M88 57 Q76 72 46 69', OUT, 2.2) + C(44.5, 69, 3, '#5b6b7a', { sw: 1.8 }),
+  headphones: tube('M38 26 Q60 4 92 38', '#f489b2', 5) + R(84, 34, 15, 23, 7, '#f489b2'),
+  beanie: beanie('#6bc5a5', '#86d4b9'),
+  beanieRed: beanie('#df857d', '#ec9c96'),
+  goggles: tube('M22 32 Q60 20 99 32', '#4f5d75', 4) + R(29, 21, 18, 13, 6.5, '#9bd2f5') + R(51, 20, 22, 14, 7, '#9bd2f5') + L('M33 26 l4 -2 M55 25 l5 -2', '#ffffff', 2),
+  tophat: E(60, 25, 30, 6, BLACK) + P('M43 25 Q41 8 42 -2 Q60 -7 78 -2 Q79 8 77 25 Z', BLACK) + L('M43.5 18 Q60 22 76.5 18', '#cb5d56', 6),
+  party: P('M46 24 Q56 6 60 -4 Q64 6 74 24 Q60 29 46 24 Z', '#848fe8') + C(55, 16, 2.2, '#fde17f', { s: false }) + C(63, 8, 2.2, '#eb6b7d', { s: false }) + C(64, 20, 2.2, '#6bc5a5', { s: false }) + C(60, -5, 5, '#fde17f'),
+  headband: tube('M30 40 Q58 18 96 34', '#f489b2', 5) + star(84, 26, 6, '#fde17f', { sw: 1.6 }),
+  chef: P('M41 24 C31 18 32 8 43 8 C44 -2 55 -5 60.5 -1 C66 -5 77 -2 78 7 C88 8 89 18 81 24 Z', '#ffffff') + R(38.5, 23, 44, 10, 2, '#ffffff'),
+  tricorn: P('M40 24 Q60 -4 80 24 Z', '#3a3340') + P('M20 30 Q40 14 60 22 Q80 14 100 30 Q80 26 60 34 Q40 26 20 30 Z', '#3a3340') + C(60, 16, 4, '#ffffff', { sw: 1.4 }) + L('M24 29 Q42 18 60 25 Q78 18 96 29', '#fbd677', 1.8),
+  bandana:
+    P('M94 32 Q108 22 111 30 Q110 36 96 36 Z M95 34 Q108 38 105 45 Q99 47 93 37 Z', '#d57a76') + P('M22 40 C23 20 38 11 60 11 C82 11 97 20 98 40 Q60 27 22 40 Z', '#d57a76') +
+    [[37, 27], [50, 20], [64, 23], [78, 20], [87, 30]].map(([x, y]) => C(x, y, 2.4, '#fff3e4', { s: false })).join(''),
+  captain: peaked('#ffffff', '#2f3b55', '#2f3b55', C(54, 22, 3.5, '#fbd677', { sw: 1.6 })),
+  conductor: peaked('#435b91', '#2e3e67', '#2b2630', R(48, 17, 10, 6, 1.5, '#fbd677', { sw: 1.6 })),
+  straw: E(60, 29, 45, 9, '#f2d487') + P('M36 29 Q38 10 60 10 Q82 10 84 29 Z', '#f2d487') + L('M37 24 Q60 18 83 24', '#da6877', 4.5) + L('M30 32 l4 -2 M86 32 l4 -2', '#d7b66a', 1.8),
+  witch: E(60, 28, 42, 8, '#6c4d95') + P('M38 28 Q48 4 66 -10 Q66 6 82 28 Z', '#6c4d95') + L('M41 23 Q60 18 80 23', '#fbd677', 4) + star(72, 6, 4, '#fde17f', { sw: 1.4 }),
+  scout:
+    P('M12 33 Q14 25 30 26 H90 Q106 25 108 33 Q104 40 60 40 Q16 40 12 33 Z', '#c2a170') + P('M39 32 C39 13 43 5 51 6 Q57 7 60 11 Q63 7 69 6 C77 5 81 13 81 32 Q60 37 39 32 Z', '#d3b585') +
+    L('M41 29 Q60 34 79 29', '#96704e', 5) + C(48, 30.5, 3, BRASS, { sw: 1.4 }),
+  nurse: P('M37 29 C33 17 40 11 48 12 Q60 7 72 12 C80 11 87 17 83 29 Q60 21 37 29 Z', '#fffaf2') + heart(60, 18, 1, '#e78888'),
+  mirror: tube('M30 34 Q60 16 96 34', '#e4e7ee', 4) + C(46, 24, 8, '#cfe9f7') + C(46, 24, 3.5, '#ffffff', { s: false }),
+  crown: P('M40 25 L42 7 L51 15 L60 4 L69 15 L78 7 L80 25 Q60 30 40 25 Z', '#fbd677') + C(60, 20, 3, '#eb6b7d', { sw: 1.4 }) + C(48, 19, 2, '#6bc5a5', { s: false }) + C(72, 19, 2, '#6bc5a5', { s: false }),
+  flower: petals(82, 26, '#f797b6') + C(82, 26, 4, '#fde17f'),
+  bow: P('M60 23.5 L45 14 Q41 23.5 45 34 Z M60 23.5 L75 14 Q79 23.5 75 34 Z', '#ef788d') + C(60, 23.5, 4.5, '#ef788d'),
   spiky: P('M28 36 L30 18 L38 26 L42 8 L50 22 L58 4 L64 20 L74 6 L76 22 L86 12 L88 28 L92 36 Q60 26 28 36 Z', '#4a4552'),
-  ears: sym(E(36, 14, 6, 12, '#4a4552', { t: 'rotate(-20 36 14)' })) + tube('M30 30 Q60 10 90 30', '#4a4552', 3),
-  hood: P('M22 58 Q14 6 60 4 Q106 6 98 58 Q90 30 60 26 Q30 30 22 58 Z', '#4a4552'),
-  helmetHard: P('M28 34 Q28 10 60 10 Q92 10 92 34 Z', '#ffd45c') + R(24, 30, 72, 7, 3.5, '#f2b93b') + L('M60 10 V30', '#f2b93b', 3),
-  diver: '', // handled as face accessory
+  ears: sym(catEar) + tube('M25 27 Q40 12 60 12 Q80 12 95 27', '#7b6a86', 4),
+  hood: P('M18 60 C12 20 34 7 60 7 C86 7 108 20 102 60 C100 36 84 26 60 26 C36 26 20 36 18 60 Z', BLACK),
+  helmetHard: P('M27 34 C27 14 43 8 60 8 C77 8 93 14 93 34 Z', '#fbd677') + R(21, 29, 78, 8, 4, '#eabc5b') + L('M60 9 V28', '#eabc5b', 3),
 };
+
+const LENS = '#5a4c55';
 
 // Face accessories (drawn after face, before hat)
 export const FACE: Record<string, string> = {
-  sunglasses: R(33, 44, 14, 11, 5, '#2b2630') + R(51, 44, 18, 12, 5, '#2b2630') + L('M47 48 h4 M69 48 L88 44', OUT, 2.2) + L('M54 47 l5 -1', '#ffffff', 1.8, { op: 0.8 }),
-  glasses: E(40, 49, 5.5, 7, 'none', { sw: 2 }) + C(58, 50, 7.5, 'none', { sw: 2 }) + L('M45.5 49 h5 M65.5 49 L88 45', OUT, 2),
-  mask: R(28, 40, 42, 20, 10, '#bfeaff', { fo: 0.55 }) + tube('M70 48 H96', '#4f5d75', 3) + tube('M96 52 V22', '#f7b24a', 4),
-  goggles: R(32, 42, 14, 15, 7, '#ffe066', { fo: 0.6 }) + R(50, 42, 20, 16, 8, '#ffe066', { fo: 0.6 }) + L('M46 50 h4 M70 49 L90 46', OUT, 2.4),
-  monocle: C(58, 50, 8, '#e6f6ff', { fo: 0.4, sw: 2 }) + L('M64 56 Q68 68 64 76', '#ffd45c', 1.5),
-  eyepatch: E(58, 50, 7, 6, OUT, { s: false }) + L('M30 40 L96 58', OUT, 2),
-  bandage: R(66, 24, 16, 7, 2, '#ffffff', { sw: 1.6, t: 'rotate(-20 74 28)' }),
-  cone: '', // handled as neck
-  scarf: '', // handled as neck
-  whiskers: L('M44 63 l-10 -2 M44 66 l-10 2 M76 63 l10 -2 M76 66 l10 2', OUT, 1.2),
+  sunglasses:
+    L('M80 51 L98 46 M24 52 L22 48', OUT, 2.6) + R(24, 45, 23, 16, 7.5, LENS) + R(54, 45, 26, 17, 8, LENS) + L('M47 50 Q50.5 47.5 54 50', OUT, 2.8) +
+    L('M30 50 l5 -1.5 M61 50 l6 -1.5', '#ffffff', 2.2, { op: 0.75 }),
+  glasses:
+    L('M76.5 52.5 L98 47', OUT, 2.2) + C(36, 53.5, 9.5, '#ffffff', { fo: 0.25, sw: 2.4 }) + C(66, 54, 10.8, '#ffffff', { fo: 0.25, sw: 2.4 }) + L('M45.5 52 Q50 48.5 55.2 52', OUT, 2.4),
+  mask:
+    tube('M80 52 H100', '#606b84', 4) + R(23, 39.5, 62, 22.5, 11, '#caecf1', { fo: 0.55 }) + L('M30 47 l7 -3', '#ffffff', 3, { op: 0.85 }) + tube('M102 18 V60', '#edbf78', 4.5),
+  goggles:
+    L('M79 53 L98 47', OUT, 2.6) + R(25, 45, 22.5, 18, 8.5, '#ffeaa8', { fo: 0.55 }) + R(54, 45, 25.5, 19, 9, '#ffeaa8', { fo: 0.55 }) + L('M47.5 53 H54', OUT, 2.8),
+  monocle: C(66, 54, 11, '#ffffff', { fo: 0.3, sw: 2.4 }) + L('M74 62 Q80 72 76 80', '#fbd677', 1.8),
+  eyepatch: L('M23 37 L100 63', OUT, 2.2) + P('M55 48 Q66 43 78 48 Q79 62 67 64.5 Q56 62 55 48 Z', LENS),
+  bandage: G(R(70.5, 29, 18, 9, 4.2, '#fff3e4', { sw: 2 }) + C(79.5, 33.5, 1.7, '#efb5a5', { s: false }), 'rotate(18 79.5 33.5)'),
+  whiskers: L('M33 62.5 l-6.5 -1 M33.5 66.5 l-6 1 M80 62.5 l12 -1.5 M80 67 l11 1.5', OUT, 1.4),
 };
 
 export const NECK: Record<string, string> = {
-  scarf: scarf('#ff6b6b'),
-  scarfBlue: scarf('#5b8fd6'),
-  bowtie: P('M60 82 L50 76 L50 88 Z M60 82 L70 76 L70 88 Z', '#ff5c7a', { sw: 2 }) + C(60, 82, 2.8, '#ff5c7a', { sw: 1.6 }),
-  cone: P('M22 84 Q60 66 98 84 L86 64 Q60 54 34 64 Z', '#e7f4ff', { fo: 0.85 }),
-  stethoscope: L('M48 80 Q46 98 56 102 Q60 104 64 102 Q74 98 72 80', '#5b6b7a', 2.2) + C(60, 106, 3.5, '#c9ccd6', { sw: 1.6 }),
-  medal: L('M54 80 L60 94 L66 80', '#5b8fd6', 3) + C(60, 98, 5, '#ffd45c', { sw: 1.6 }),
-  lei: [44, 50, 56, 62, 68, 74].map((x, i) => C(x, 82 + Math.sin(i / 1.6) * 3, 4, i % 2 ? '#ff8fb8' : '#ffe066', { sw: 1.4 })).join(''),
-  camera: L('M46 80 L56 96 M74 80 L64 96', OUT, 2) + R(52, 93, 16, 11, 3, '#4f5d75') + C(60, 98.5, 3.5, '#bfeaff', { sw: 1.4 }),
-  lanyard: L('M48 80 L58 100 M72 80 L62 100', '#5cc9a7', 2.5) + R(54, 98, 12, 14, 2, '#ffffff', { sw: 1.6 }) + R(57, 101, 6, 4, 1, '#ff9fb2', { s: false }),
+  scarf: scarf('#ee7773'),
+  scarfBlue: scarf('#688fc6'),
+  bowtie: P('M60 85 Q46 73 45 80 V90 Q46 97 60 85 Q74 73 75 80 V90 Q74 97 60 85 Z', '#df7c7f', { sw: 2.2 }) + R(56, 81, 8, 8, 3.5, '#ef9d9d', { sw: 1.8 }),
+  cone: P('M9 61 Q22 79 58 80 Q94 79 110 60 Q106 82 84 91 Q60 97 38 92 Q16 84 9 61 Z', '#e7f1f8', { fo: 0.92 }),
+  stethoscope: L('M47 74 C44 94 50 102 60 102 C70 102 76 94 73 74', '#5b6b7a', 2.4) + C(60, 106, 3.8, '#c9ccd6', { sw: 1.8 }),
+  medal: L('M52 78 L60 94 L68 78', '#688fc6', 3.4) + C(60, 99, 5.5, '#fbd677', { sw: 1.8 }),
+  lei: [40, 47, 54, 61, 68, 75, 81].map((x, i) => C(x, 82 + Math.sin((i / 6) * Math.PI) * 7, 4.4, i % 2 ? '#f797b6' : '#fde17f', { sw: 1.6 })).join(''),
+  camera: L('M46 78 L55 94 M74 78 L65 94', OUT, 2) + R(50, 92, 20, 13, 4, '#4f5d75') + C(60, 98.5, 4, '#bfeaff', { sw: 1.6 }),
+  lanyard: L('M48 78 L58 100 M72 78 L62 100', '#6bc5a5', 2.5) + R(54, 98, 12, 14, 2, '#ffffff', { sw: 1.8 }) + R(56.5, 101.5, 7, 4.5, 1, '#fba4b2', { s: false }),
 };
 
 export const HELMET =
-  C(60, 50, 43, '#c4ecff', { fo: 0.32, sw: 2.6 }) + L('M30 34 Q36 18 52 12', '#ffffff', 4, { op: 0.9 }) + L('M86 70 Q90 64 92 56', '#ffffff', 3, { op: 0.7 }) +
-  P('M34 78 Q60 90 86 78 L84 86 Q60 96 36 86 Z', '#e8eef3', { sw: 2.2 });
+  C(61, 46, 47, '#c7ecfd', { fo: 0.32, sw: 2.6 }) + L('M26 32 Q32 16 48 9', '#ffffff', 4, { op: 0.9 }) + L('M95 66 Q100 58 101 50', '#ffffff', 3, { op: 0.7 }) +
+  P('M32 80 Q60 94 90 80 L87 89 Q60 101 35 89 Z', '#e8eef3', { sw: 2.2 });

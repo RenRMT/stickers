@@ -1,8 +1,8 @@
-// Species, drawn in a 3/4 view facing the viewer's left.
-// Head space: the cranium is an ellipse centred (62,48) rx 34 ry 30; snouts/beaks poke out to
-// the left past it. Cranium + snout are unioned into one outlined silhouette.
+// Species, drawn in a 3/4 view facing the viewer's left. Everybody shares one round head; the
+// turn comes from the nose and mouth sitting left of centre. Species differ in ears, muzzle,
+// markings and tail. Head space: x 22..100, y 16..79, eye line at y 53.
 
-import { C, E, L, P, R, scallop, tube, OUT } from '../svg';
+import { C, E, INK, L, OUT, P, R, scallop, sym, tube } from './pen';
 
 export interface Species {
   fur: string;
@@ -12,36 +12,43 @@ export interface Species {
   feet?: string;
   /** behind the body (tails) */
   tail?: string;
-  /** behind the head (ears, wool, spikes) */
+  /** behind the head (ears, wool, spines) */
   back?: string;
-  /** extra silhouette path(s) merged with the cranium (snouts, eye bumps) */
+  /** extra silhouette path(s) merged with the head (the frog's eye bumps) */
   skull?: string[];
-  /** replaces the cranium silhouette */
-  cranium?: string;
-  /** patches on the head under the face (muzzle colour, stripes, masks) */
+  /** replaces the round head */
+  head?: keyof typeof HEADS;
+  /** patches clipped to the head, under the face (muzzle colour, stripes, masks) */
   marks?: string;
-  /** nose + mouth; omitted = default round-snout nose & mouth */
-  snout?: string;
-  /** where 'open' / 'o' mouths go */
+  /** nose, beak or trunk, drawn over the mouth */
+  nose: string;
+  /** centre of the mouth, just under the nose */
   mouthAt?: [number, number];
+  /** the nose drawing already shows a closed mouth (beaks, the frog's smile) */
+  noMouth?: boolean;
   /** eye centres: far (left) then near (right) */
   eyes?: [number, number, number, number];
-  eyeR?: number;
-  /** drawn after the face (bangs, floppy near ear, tufts) */
-  top?: string;
+  /** colour of closed and smiling eyes, for species with dark eye patches */
+  lids?: string;
+  /** blush centres: far then near */
+  blushAt?: [number, number, number, number];
   blush?: string;
-  /** robot etc: no default eyes/blush */
+  /** drawn after the face (fringes, floppy ears, tufts) */
+  top?: string;
+  /** robot: no default eyes or blush */
   noFace?: boolean;
 }
 
-/** SVG path for an ellipse, so it can join a silhouette union. */
-export const ell = (cx: number, cy: number, rx: number, ry: number) =>
-  `M${cx - rx} ${cy} A${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
+/** Head silhouettes. Each has a matching clip path in defs.ts. */
+export const HEADS = {
+  round: 'M61 16 C83 16 95 30 99 48 C103 68 86 79 61 79 C36 79 19 68 23 48 C27 30 39 16 61 16 Z',
+  wool: 'M61 24 C80 24 91 36 93 51 C95 68 81 77 61 77 C41 77 27 68 29 51 C31 36 42 24 61 24 Z',
+  robot: 'M45 18 H77 Q100 18 100 41 V56 Q100 79 77 79 H45 Q22 79 22 56 V41 Q22 18 45 18 Z',
+};
 
-export const CRANIUM = ell(62, 48, 34, 30);
-const SN_ROUND = ell(38, 60, 13, 10);
-const SN_SHORT = ell(43, 60, 10, 8);
-const SN_LONG = 'M54 50 Q36 50 20 60 Q34 71 54 70 Z';
+/** SVG path for a circle, so it can join a silhouette union. */
+const disc = (cx: number, cy: number, r: number) =>
+  `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
 
 /** One outlined silhouette from several overlapping shapes. */
 export function union(paths: string[], fill: string) {
@@ -50,215 +57,246 @@ export function union(paths: string[], fill: string) {
 
 // --- reusable features --------------------------------------------------------------
 
-const roundEars = (fur: string, inner: string, rf = 10, rn = 11.5) =>
-  C(45, 21, rf, fur) + E(45.5, 21, rf * 0.38, rf * 0.5, inner, { s: false }) +
-  C(81, 20, rn, fur) + C(81, 20, rn * 0.5, inner, { s: false });
+const roundEars = (fur: string, inner: string, rf = 11.5, rn = rf + 1) =>
+  C(35, 25, rf, fur) + C(35.5, 26, rf * 0.55, inner, { s: false }) +
+  C(87, 25, rn, fur) + C(86.5, 26, rn * 0.55, inner, { s: false });
 
-const pointEars = (fur: string, inner: string) =>
-  P('M36 36 Q33 13 40 6 Q51 12 57 24 Z', fur) + P('M41 28 Q40 16 43 12 Q49 16 52 23 Z', inner, { s: false }) +
-  P('M68 22 Q76 5 88 4 Q94 16 92 36 Z', fur) + P('M74 21 Q80 10 87 9 Q90 18 88 28 Z', inner, { s: false });
+const pointEars = (fur: string, inner: string, tips?: string) =>
+  sym(
+    P('M27 40 C25 26 26 12 31 9 C36 7 47 16 52 24 Z', fur) + P('M32 30 C30 22 31 17 33.5 16 C36 15.5 41 20 44 24 Z', inner, { s: false }) +
+      (tips ? P('M28 21 C28 14 29 10 31 9 C34 8 38 11 42 14 Q35 21 28 21 Z', tips, { sw: 2 }) : ''),
+    61,
+  );
 
-const shortNose = (c = OUT) => E(34, 58, 3, 2.3, c, { s: false });
-const shortMouth = L('M34 60.5 V62.5 M34 62.5 Q36.5 65.5 40 63', OUT, 1.7);
-const longNose = E(21.5, 59, 3.6, 3, OUT, { s: false }) + L('M24 64 Q30 67 36 65', OUT, 1.7);
+const nose = (rx = 3.8, ry = 2.8, c = INK) =>
+  E(50, 59, rx, ry, c, { s: false }) + E(49, 58.1, rx * 0.35, ry * 0.3, '#ffffff', { s: false, op: 0.75 });
+const PINK = '#ea949d';
+const pinkNose = nose(3, 2.2, PINK);
 
-const muzzle = (c: string) => E(36, 61.5, 10.5, 7.5, c, { s: false });
-const shortMuzzle = (c: string) => E(42, 61, 8, 6, c, { s: false });
-
-const STRIPE = '#7a3e1d';
-const tigerStripes = L('M62 19 v7 M55 21 l2 5 M69 21 l-2 5', STRIPE, 2.6) + L('M96 42 l-8 2 M96.5 51 l-8 0', STRIPE, 2.6);
-const catStripes = (c: string) => L('M58 20 l1 6 M64 19 v7 M70 20 l-1 6', c, 2.4) + L('M96 46 l-7 1', c, 2.4);
+const muzzle = (c: string, rx = 13, ry = 9) => E(50, 63.5, rx, ry, c, { s: false });
+const whiskers = L('M33 62.5 l-6.5 -1 M33.5 66.5 l-6 1 M80 62.5 l12 -1.5 M80 67 l11 1.5', INK, 1.4, { op: 0.45 });
+const catStripes = (c: string) => L('M61 17 V25 M53 18.5 L55 24 M69 18.5 L67 24 M100 48 L94 49 M100 55 L95 55', c, 2.8);
 
 const bearLike = (fur: string, inner: string, muz: string): Species => ({
   fur,
   back: roundEars(fur, inner),
-  skull: [SN_ROUND],
   marks: muzzle(muz),
+  nose: nose(),
   belly: muz,
 });
 
-const catLike = (fur: string, inner: string, stripes: string): Species => ({
+const catLike = (fur: string, inner: string, marks: string): Species => ({
   fur,
   back: pointEars(fur, inner),
-  skull: [SN_SHORT],
-  marks: catStripes(stripes),
-  snout: shortNose('#f08ca0') + shortMouth + L('M38 62 l-9 -2 M38 64 l-9 2', OUT, 1, { op: 0.6 }),
-  mouthAt: [37, 64],
-  eyes: [43, 48, 61, 49],
-  tail: tube('M74 120 Q100 122 96 96', fur, 7),
+  marks,
+  nose: pinkNose + whiskers,
+  tail: tube('M76 118 Q102 122 99 98 Q98 90 104 88', fur, 9),
 });
 
+// --- the hedgehog's ring of short spines ---------------------------------------------
+const SPINES =
+  'M105.8 49.5 L112 58.1 L101.6 61.8 L103.9 72.2 L92.4 72 L90.5 82.7 L79.5 78.7 L73.6 88.3 L64.7 81 L55.6 88.2 L49.9 78.5 L38.9 82.4 ' +
+  'L37.1 71.7 L25.7 71.7 L28.2 61.4 L17.8 57.5 L24.1 49 L16.2 41.7 L25.7 36.2 L21.3 26.5 L32.5 24.7 L32.3 14 L43.7 16.1 L47.6 5.8 ' +
+  'L57.8 11.5 L65.4 3 L72.8 11.6 L83 6 L86.8 16.4 L98.3 14.4 L97.9 25.1 L109 27.1 L104.5 36.7 L113.8 42.4 Z';
+
+const STRIPE = '#a25f39';
+const WOOL = '#fffaf0';
+/** Woolly fringe: outlined curls, then the same curls again to hide the lines between them. */
+const curls: Array<[number, number, number]> = [[33, 30, 9], [45, 24, 10], [60, 22, 11], [76, 24, 10], [89, 31, 9]];
+
 export const SPECIES: Record<string, Species> = {
-  bear: bearLike('#e9a55f', '#f7d2a5', '#f8e2c4'),
-  brownbear: bearLike('#b57a50', '#e4b98f', '#ecd0ae'),
-  polar: bearLike('#fbfbfb', '#dfe8f2', '#eef3f8'),
+  bear: bearLike('#dfa468', '#f6d6b0', '#fbe8cf'),
+  brownbear: bearLike('#b1805c', '#e2bb99', '#efd8bd'),
+  polar: bearLike('#fdfaf5', '#e6e3e4', '#f3efec'),
   tiger: {
-    fur: '#f59a4a',
-    back: roundEars('#f59a4a', '#fff3e3', 9.5, 10.5),
-    skull: [SN_ROUND],
-    marks: muzzle('#fff6e8') + tigerStripes,
-    tail: tube('M74 118 Q96 120 98 100', '#f59a4a', 8) + L('M90 118 l3 -6 M96 108 l-6 -1', STRIPE, 2.4),
+    fur: '#f0a35c',
+    back: roundEars('#f0a35c', '#fff1de', 11),
+    marks:
+      L('M61 17 V27 M51 18.5 L53.5 25.5 M71 18.5 L68.5 25.5 M100 47 L92 48.5 M101 55 L94 55 M22 47 L28 48.5 M21 55 L26.5 55', STRIPE, 3) +
+      muzzle('#fff6e8', 15, 10),
+    nose: nose(),
+    tail: tube('M76 118 Q102 122 100 100', '#f0a35c', 9.5) + L('M91 121 l2 -7 M103 108 l-7 -2', STRIPE, 3),
     belly: '#fff6e8',
   },
   bunny: {
-    fur: '#fff3d6',
+    fur: '#fff4de',
     back:
-      E(46, 6, 7, 21, '#fff3d6', { t: 'rotate(-14 46 6)' }) + E(46, 8, 3, 14, '#f7b6b6', { s: false, t: 'rotate(-14 46 8)' }) +
-      E(72, 4, 8.5, 23, '#fff3d6', { t: 'rotate(10 72 4)' }) + E(72, 6, 4, 16, '#f7b6b6', { s: false, t: 'rotate(10 72 6)' }),
-    skull: [SN_SHORT],
-    snout: shortNose('#f08ca0') + shortMouth,
-    mouthAt: [37, 64],
-    eyes: [43, 48, 61, 49],
+      E(44, 5, 9, 22, '#fff4de', { t: 'rotate(-12 44 5)' }) + E(44.5, 8, 4.4, 14.5, '#f7c3bf', { s: false, t: 'rotate(-12 44.5 8)' }) +
+      E(77, 4, 9.5, 23, '#fff4de', { t: 'rotate(13 77 4)' }) + E(76.5, 7, 4.8, 15.5, '#f7c3bf', { s: false, t: 'rotate(13 76.5 7)' }),
+    nose: pinkNose,
+    tail: C(82, 114, 8, '#ffffff'),
     belly: '#ffffff',
   },
-  cat: catLike('#fbf6ee', '#f7c0c0', '#d9a066'),
-  greycat: { ...catLike('#a9adb8', '#f2c3c9', '#6f7380'), marks: catStripes('#6f7380') + shortMuzzle('#eef0f4'), belly: '#eef0f4' },
-  blackcat: { ...catLike('#4a4552', '#c98aa6', '#4a4552'), marks: '', blush: '#e58aa8' },
+  cat: catLike('#fdf6ea', '#f7c3bf', P('M66 14 Q69 32 84 36 Q96 38 104 30 L100 12 Z', '#eabf90', { s: false }) + catStripes('#ddae7c')),
+  greycat: { ...catLike('#b4b4be', '#f2ccca', catStripes('#83828e') + muzzle('#f3f1ef')), belly: '#f3f1ef' },
+  blackcat: { ...catLike('#6a5f69', '#d49fae', muzzle('#7c707a')), blush: '#e99aa6' },
   sheep: {
-    fur: '#fff3e2',
-    back: scallop(66, 44, 38, 32, 13, 4, '#ffffff') + E(98, 56, 11, 5.5, '#f0d3b5', { t: 'rotate(30 98 56)' }),
-    skull: [SN_SHORT],
-    snout: shortNose() + shortMouth,
-    mouthAt: [37, 64],
-    eyes: [43, 49, 61, 50],
-    top: P('M34 34 Q32 20 44 18 Q50 8 62 12 Q74 6 82 16 Q96 20 94 34 Q86 30 80 33 Q72 26 64 31 Q56 26 48 33 Q40 30 34 34 Z', '#ffffff'),
+    fur: '#fde6cf',
+    limb: '#f3cfb1',
+    head: 'wool',
+    back:
+      E(17, 53, 11, 6, '#f3cfb1', { t: 'rotate(-24 17 53)' }) + E(105, 53, 11, 6, '#f3cfb1', { t: 'rotate(24 105 53)' }) +
+      scallop(61, 45, 39, 33, 13, 4.5, WOOL),
+    nose: pinkNose,
+    eyes: [37, 53, 66, 53],
+    blushAt: [34, 62.5, 75, 62.5],
+    top:
+      curls.map(([x, y, r]) => C(x, y, r, WOOL)).join('') + curls.map(([x, y, r]) => C(x, y - 2, r - 0.4, WOOL, { s: false })).join('') +
+      L('M43 23 q4 -4 7 0 M66 20 q4 -4 8 1', '#e6d3bd', 2),
     belly: '#ffffff',
-    limb: '#f0d3b5',
   },
   panda: {
-    fur: '#ffffff',
-    limb: '#433d42',
-    back: roundEars('#433d42', '#433d42'),
-    skull: [SN_ROUND],
-    marks: E(40, 50, 6, 8.5, '#433d42', { s: false, t: 'rotate(20 40 50)' }) + E(58, 51, 7.5, 9.5, '#433d42', { s: false, t: 'rotate(-18 58 51)' }),
-    feet: '#433d42',
+    fur: '#fffdf8',
+    limb: '#655558',
+    back: roundEars('#655558', '#7d6b6d', 12),
+    marks:
+      E(36, 53.5, 8.5, 10.5, '#655558', { s: false, t: 'rotate(24 36 53.5)' }) + E(66.5, 53.5, 9.5, 11, '#655558', { s: false, t: 'rotate(-24 66.5 53.5)' }),
+    nose: nose(),
+    lids: '#fff6ea',
+    blushAt: [28, 66, 79, 66],
+    feet: '#655558',
   },
   fox: {
-    fur: '#f0873a',
-    back: pointEars('#f0873a', '#fff1e1'),
-    skull: [SN_LONG],
-    marks: P('M21 61 Q34 70 54 70 Q64 72 74 66 Q70 78 54 78 Q34 76 21 61 Z', '#fff8ee', { s: false }) + E(78, 64, 9, 7, '#fff8ee', { s: false }),
-    snout: longNose,
-    mouthAt: [32, 66],
-    eyes: [43, 48, 61, 49],
-    tail: P('M74 120 Q108 126 104 92 Q100 82 92 90 Q96 108 74 110 Z', '#f0873a') + P('M100 86 Q104 92 102 100 Q96 96 92 90 Q96 84 100 86 Z', '#fff8ee', { sw: 2 }),
-    belly: '#fff8ee',
-    feet: '#4b3a36',
+    fur: '#ec9352',
+    back: pointEars('#ec9352', '#fff1e1', '#7a5243'),
+    marks: P('M18 55 Q31 49 41 57 Q47 62 50 57 Q53 62 60 57 Q76 48 104 55 L104 84 L18 84 Z', '#fff7ea', { s: false }),
+    nose: nose(3.6, 2.6),
+    tail:
+      P('M74 120 C92 130 112 118 110 98 C109 88 102 82 97 85 C93 88 96 96 92 102 C88 108 80 110 74 108 Z', '#ec9352') +
+      P('M110 98 C109 88 102 82 97 85 C94 87 95 92 94.5 97 Q99 94 102 99 Q106 95 110 98 Z', '#fff7ea', { sw: 2 }),
+    belly: '#fff7ea',
+    feet: '#7a5243',
   },
   penguin: {
-    fur: '#46536b',
-    marks: E(44, 53, 12, 15, '#ffffff', { s: false }) + E(62, 53, 14, 16, '#ffffff', { s: false }),
-    snout: P('M36 57 L20 61 L36 66 Z', '#f6a83f', { sw: 2 }),
-    mouthAt: [30, 64],
-    eyes: [42, 49, 60, 50],
-    belly: '#ffffff',
-    feet: '#f6a83f',
+    fur: '#66758f',
+    marks: P('M50 38 Q41 30 31 38 Q20 50 27 66 Q36 80 58 80 Q84 80 86 60 Q87 42 74 36 Q60 31 50 38 Z', '#fffaf2', { s: false }),
+    nose: P('M42 60 Q50 54 58 60 Q55 67.5 50 67.5 Q45 67.5 42 60 Z', '#ecb26b', { sw: 2.2 }),
+    noMouth: true,
+    mouthAt: [50, 68],
+    belly: '#fffaf2',
+    feet: '#ecb26b',
   },
   frog: {
-    fur: '#93d47e',
-    skull: [ell(44, 26, 11, 11), ell(70, 22, 12, 12)],
-    eyes: [44, 25, 70, 21],
-    eyeR: 4,
-    snout: L('M30 60 Q46 70 64 62', OUT, 2.2),
-    mouthAt: [44, 66],
-    belly: '#e8f6c9',
+    fur: '#a3cf8b',
+    skull: [disc(37, 25, 13), disc(81, 24, 14)],
+    eyes: [37, 26, 80, 25],
+    nose: C(47, 47, 1, '#6f9c5c', { s: false }) + C(54, 47, 1, '#6f9c5c', { s: false }) + L('M33 55 Q41 62 50 59 Q59 62 68 55', INK, 2.4),
+    noMouth: true,
+    mouthAt: [50, 60],
+    blushAt: [29, 58, 80, 58],
+    belly: '#edf5d2',
   },
   raccoon: {
-    fur: '#b3aba7',
-    back: P('M37 36 Q34 14 44 10 Q54 15 57 25 Z', '#b3aba7') + P('M68 22 Q76 6 88 6 Q94 18 92 36 Z', '#b3aba7') + P('M74 21 Q80 12 86 11 Q89 19 88 28 Z', '#5c5352', { s: false }),
-    skull: [SN_LONG],
+    fur: '#bcb0a8',
+    back: pointEars('#bcb0a8', '#f3e7dc', '#75655f'),
     marks:
-      P('M30 52 Q36 40 50 46 Q58 49 66 45 Q80 38 88 48 Q84 60 70 58 Q60 57 52 59 Q38 64 30 52 Z', '#5c5352', { s: false }) +
-      P('M21 61 Q34 70 54 70 L56 63 Q38 62 21 61 Z', '#f6f1ee', { s: false }) + L('M62 19 v6', '#5c5352', 3),
-    snout: longNose,
-    mouthAt: [32, 66],
-    eyes: [43, 50, 61, 51],
-    tail: tube('M74 120 Q100 122 98 98', '#b3aba7', 9) + L('M88 121 l2 -7 M96 112 l-7 -2', '#5c5352', 4),
-    belly: '#e8e2de',
+      P('M18 46 Q30 36 45 43 L50 50 L56 43 Q78 34 104 47 L104 62 Q84 72 66 65 Q56 62 50 58 Q44 63 36 65 Q24 68 18 62 Z', '#75655f', { s: false }) +
+      L('M18 41 Q31 33 45 40 L50 47 L56 40 Q78 30 104 43', '#e9ddd2', 5.5) + muzzle('#f8f1e9', 13.5, 10) + L('M60 18 Q56 26 51 34', '#75655f', 4),
+    nose: nose(),
+    lids: '#fff6ea',
+    blushAt: [28, 69, 78, 69],
+    tail: tube('M76 118 Q104 122 102 96', '#bcb0a8', 12) + L('M88 113 L86 125 M99.5 106 L108 111 M96 96 L108 96', '#75655f', 4.5),
+    belly: '#eee5dc',
   },
   duck: {
-    fur: '#ffe07a',
-    snout: P('M38 56 Q22 54 16 60 Q22 67 38 66 Z', '#f8a440', { sw: 2.2 }) + L('M18 61 H36', '#c97a26', 1.5),
-    mouthAt: [28, 64],
-    eyes: [43, 48, 60, 49],
-    top: P('M62 20 Q62 9 69 10 Q65 14 70 19', '#ffe07a', { sw: 2.2 }),
-    feet: '#f8a440',
+    fur: '#ffe08a',
+    nose:
+      P('M37 61 Q43 54.5 50 55.5 Q58 54.5 63 61 Q60 68.5 50 68.5 Q40 68.5 37 61 Z', '#ebab67', { sw: 2.2 }) + L('M40 62 Q50 65.5 60 62', '#c1814a', 1.8) +
+      C(47.5, 58.5, 0.8, '#c1814a', { s: false }) + C(52.5, 58.5, 0.8, '#c1814a', { s: false }),
+    noMouth: true,
+    mouthAt: [50, 69],
+    eyes: [33, 52, 69, 52.5],
+    blushAt: [28, 62, 76, 62.5],
+    tail: P('M76 122 Q92 122 96 108 Q86 106 78 110 Z', '#ffe08a'),
+    top:
+      P('M54 18 Q50 8 57 7 Q58 11 60 13 Q60 3 68 4 Q66 9 67 13 Q71 8 75 11 Q71 15 70 19 Q62 15 54 18 Z', '#ffe08a', { sw: 2.2 }) +
+      P('M55 20 Q62 16 69 20 L69 23 L55 23 Z', '#ffe08a', { s: false }),
+    feet: '#ebab67',
   },
   mouse: {
-    fur: '#cfc7cc',
-    back: C(42, 22, 13, '#cfc7cc') + E(42.5, 22, 5, 8, '#f5b5c2', { s: false }) + C(86, 22, 16, '#cfc7cc') + C(86, 22, 9.5, '#f5b5c2', { s: false }),
-    skull: ['M50 50 Q36 52 26 59 Q36 68 52 68 Z'],
-    snout: E(26.5, 58.5, 3, 2.4, '#f08ca0', { sw: 1.4 }) + L('M30 63 Q33 66 37 64', OUT, 1.7) + L('M36 61 l-10 -3 M36 63 l-10 1', OUT, 1, { op: 0.6 }),
-    mouthAt: [34, 65],
-    eyes: [43, 49, 60, 50],
-    belly: '#efeaee',
+    fur: '#cdc2c0',
+    back:
+      C(29, 24, 16, '#cdc2c0') + C(29.5, 25, 10, '#f5c2c2', { s: false }) + C(92, 23, 17.5, '#cdc2c0') + C(91.5, 24, 11, '#f5c2c2', { s: false }),
+    marks: muzzle('#ece4e0', 11, 8),
+    nose: nose(3.4, 2.6, PINK) + whiskers,
+    tail: tube('M76 120 Q96 128 102 114 Q106 104 112 110', '#f0b9b6', 3.5),
+    belly: '#ece4e0',
   },
   dog: {
-    fur: '#f6dcb0',
-    back: P('M44 22 Q32 26 29 44 Q35 48 42 36 Z', '#b9875a'),
-    skull: [SN_ROUND],
-    marks: muzzle('#fff6e6'),
-    top: P('M74 20 Q94 20 94 50 Q92 62 82 57 Q80 40 70 28 Z', '#b9875a'),
+    fur: '#f6dcb4',
+    marks: P('M54 14 Q50 44 58 60 Q74 70 86 58 L104 40 L96 14 Z', '#daad81', { s: false }) + muzzle('#fff6e6', 14, 9.5),
+    nose: nose(4.4, 3.1),
+    tail: tube('M78 116 Q92 114 94 102', '#f6dcb4', 8),
+    top:
+      P('M37 21 C25 19 14 32 14 47 C14 58 23 60 27 51 C30 42 31 32 40 25 Z', '#bc8c65') +
+      P('M83 20 C97 18 109 32 109 48 C109 60 99 62 95 52 C92 42 91 32 80 25 Z', '#bc8c65'),
     belly: '#fff6e6',
   },
   koala: {
-    fur: '#b9b8c4',
-    back: C(42, 26, 15, '#b9b8c4') + C(42, 26, 8, '#f3f0f6', { s: false }) + C(88, 26, 17, '#b9b8c4') + C(88, 26, 10, '#f3f0f6', { s: false }),
-    skull: [SN_SHORT],
-    snout: E(34, 58, 6, 8, '#4a4247', { s: false }) + L('M38 67 Q41 69 44 67', OUT, 1.7),
-    mouthAt: [41, 68],
-    eyes: [45, 49, 62, 50],
-    belly: '#f3f0f6',
+    fur: '#bdb7c0',
+    back:
+      scallop(25, 33, 13, 13, 9, 3, '#bdb7c0') + C(26, 34, 9, '#f8ebe8', { s: false }) +
+      scallop(97, 32, 14, 14, 9, 3.2, '#bdb7c0') + C(96, 33, 10, '#f8ebe8', { s: false }),
+    nose: E(50, 57.5, 5.6, 7.6, '#5f5157', { s: false }) + E(48.5, 53.5, 1.8, 1.4, '#ffffff', { s: false, op: 0.5 }),
+    mouthAt: [50, 68],
+    eyes: [35, 53, 67, 53.5],
+    belly: '#f6f0f0',
   },
   otter: {
-    fur: '#a77955',
-    back: C(47, 23, 6, '#a77955') + C(82, 22, 7, '#a77955'),
-    skull: [SN_ROUND],
-    marks: E(36, 62, 12, 8.5, '#ecd5bd', { s: false }),
-    snout: E(27, 57.5, 4.2, 3.2, OUT, { s: false }) + L('M27.5 61 V63 M27.5 63 Q30 66.5 34 63.5', OUT, 1.8) + L('M36 60 l-12 -3 M36 63 l-12 1', OUT, 1, { op: 0.6 }),
-    tail: tube('M72 122 Q98 126 100 108', '#a77955', 10),
-    belly: '#ecd5bd',
+    fur: '#ab8060',
+    back: C(29, 31, 7.5, '#ab8060') + C(29, 32, 3.5, '#d9b698', { s: false }) + C(93, 30, 8, '#ab8060') + C(93, 31, 4, '#d9b698', { s: false }),
+    marks: P('M20 62 Q33 53 50 56 Q70 52 87 62 Q86 84 58 84 Q30 84 20 62 Z', '#f0dcc4', { s: false }),
+    nose: nose(4.6, 3) + whiskers,
+    tail: tube('M74 120 Q98 126 103 108', '#ab8060', 12),
+    belly: '#f0dcc4',
   },
   hedgehog: {
-    fur: '#f2dcc0',
-    back: scallop(72, 44, 36, 34, 15, 5, '#8c6a55'),
-    skull: [SN_LONG],
-    snout: longNose,
-    mouthAt: [32, 66],
-    eyes: [44, 49, 61, 50],
-    top: P('M44 30 Q52 16 72 16 Q92 18 98 36 Q86 28 78 32 Q70 24 62 30 Q52 26 44 30 Z', '#8c6a55'),
+    fur: '#f8e4ca',
+    back: P(SPINES, '#a07c66', { sw: 3.4 }),
+    nose: nose(),
+    top:
+      P('M24 44 C23 24 40 11 61 11 C83 11 100 24 99 46 L91 37 L85 43 L78 32 L70 39 L62 28 L54 38 L46 30 L40 40 L33 34 Z', '#a07c66') +
+      L('M44 20 l-3 6 M59 16.5 l-1.5 6 M74 18.5 l2 6 M87 27 l3 5 M33 29 l-2.5 3', '#7f5f4d', 2.4) +
+      C(25, 41, 6.5, '#f8e4ca') + C(25.5, 41.5, 3, '#f3bfae', { s: false }) + C(97.5, 41, 7, '#f8e4ca') + C(97, 41.5, 3.4, '#f3bfae', { s: false }),
     belly: '#fff2e0',
   },
   pig: {
-    fur: '#ffc4cc',
-    back: P('M40 34 Q36 16 44 12 Q52 18 54 26 Z', '#ffc4cc') + P('M72 24 Q80 10 88 12 Q90 22 86 32 Z', '#ffc4cc'),
-    skull: [ell(32, 59, 7, 8.5)],
-    snout: E(31, 59, 5.2, 7, '#ff9fae', { sw: 1.6 }) + E(29.5, 56.5, 1.3, 1.8, OUT, { s: false }) + E(29.5, 61.5, 1.3, 1.8, OUT, { s: false }) + L('M38 66 Q41 68.5 45 66', OUT, 1.7),
-    mouthAt: [42, 68],
-    eyes: [44, 49, 61, 50],
-    belly: '#ffe0e5',
+    fur: '#fac9c8',
+    nose:
+      E(50, 61, 9, 6.8, '#f2a6a9', { sw: 2.2 }) + E(47, 61, 1.4, 2.2, '#a5605f', { s: false }) + E(53, 61, 1.4, 2.2, '#a5605f', { s: false }),
+    mouthAt: [50, 70],
+    eyes: [35, 52, 67, 52.5],
+    blushAt: [28, 63, 77, 63],
+    tail: L('M80 114 q9 2 9 -5 q-1 -6 -6 -3 q-4 5 5 7 q7 1 9 -5', '#f2a6a9', 3.6),
+    top: sym(P('M28 32 C23 21 25 11 31 11 C39 11 47 18 48 23 Q41 34 28 32 Z', '#f2a6a9'), 61),
+    belly: '#fde2de',
   },
   elephant: {
-    fur: '#b9c3d6',
-    back: E(36, 44, 8, 15, '#b9c3d6'),
-    skull: [ell(40, 60, 10, 9)],
-    snout: tube('M36 62 Q24 66 22 78 Q21 84 26 85', '#b9c3d6', 10) + L('M30 66 l-2 4 M26 72 l-3 2', '#97a3ba', 1.4),
-    mouthAt: [42, 70],
-    eyes: [45, 49, 61, 50],
-    top: E(86, 52, 16, 22, '#b9c3d6') + E(88, 52, 10, 15, '#f3c6d0', { s: false }),
-    belly: '#d9e0ec',
+    fur: '#b9c0d0',
+    back: sym(
+      P('M36 26 C22 16 4 28 5 48 C6 66 20 74 32 66 Z', '#b9c0d0') + P('M31 34 C21 28 11 36 12 49 C13 60 21 65 29 60 Z', '#f3cdd0', { s: false }),
+      61,
+    ),
+    // the trunk's top end is covered with fur so it grows out of the face
+    nose:
+      tube('M50 58 Q51 71 43 75 Q34 78 33 70', '#b9c0d0', 10) +
+      P('M40.5 48 H59.5 V59 Q58 61 55 60 H45 Q42 61 40.5 59 Z', '#b9c0d0', { s: false }) + L('M46.5 62 h7 M46.5 67 l6 1.5', '#98a0b4', 1.6),
+    mouthAt: [60, 69],
+    eyes: [34, 53, 67, 53],
+    belly: '#dbe0ea',
   },
   robot: {
-    fur: '#f2f5f8',
-    limb: '#c8d2db',
-    back: L('M66 20 V8', OUT, 2.5) + C(66, 7, 4.5, '#ffcf5a'),
-    cranium: 'M48 18 H74 Q96 18 96 40 V56 Q96 76 74 76 H48 Q26 76 26 56 V40 Q26 18 48 18 Z',
-    marks: R(28, 30, 50, 32, 13, '#2e3542'),
+    fur: '#f5f1ec',
+    limb: '#cfd2d4',
+    head: 'robot',
+    back:
+      L('M61 20 V6', OUT, 2.8) + C(61, 4, 5, '#fcd58b') + R(14, 42, 12, 20, 5, '#9fd3c9') + R(96, 42, 12, 20, 5, '#9fd3c9'),
+    marks: R(28, 34, 58, 36, 16, '#4c4650'),
     noFace: true,
-    snout:
-      L('M35 48 q4 -6 8 0 M54 48 q4.5 -6 9 0', '#7ff0e6', 3) + L('M45 55 q4 3.5 8 0', '#7ff0e6', 2.5) +
-      E(61, 56, 4, 2, '#ff9fc0', { s: false, op: 0.7 }),
-    top: R(91, 38, 10, 20, 4, '#8fdcd6'),
-    feet: '#9aa6b2',
+    nose:
+      L('M35 52 q4.5 -7 9 0 M60 52 q5 -7 10 0', '#a7efe2', 3.4) + L('M47.5 58 q4 4 8 0', '#a7efe2', 2.8) +
+      E(35, 60, 4, 2.2, '#f6aab4', { s: false, op: 0.7 }) + E(73, 60, 4.4, 2.4, '#f6aab4', { s: false, op: 0.7 }),
+    noMouth: true,
+    feet: '#a9adb2',
   },
 };

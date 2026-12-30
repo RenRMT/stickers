@@ -44,7 +44,8 @@ Every scene hides four easter eggs that appear when stickers are arranged a cert
 
 - `src/art/iso.ts`: isometric room geometry. It exposes floor and wall coordinate systems, `isoBox`, `sprites` and `room()`.
 - `src/art/animals/`: the chibi animal builder, drawn in a ¾ view facing left (Flip in the editor mirrors a sticker):
-  - `species.ts`: head silhouettes (cranium plus snout or beak), ears, markings and faces.
+  - `pen.ts`: the character palette and drawing helpers. Characters use a softer brown outline than the scenery.
+  - `species.ts`: head shapes, ears, markings and faces.
   - `poses.ts`: the activity rig: elbows and knees, lean, head tilt, crouch/jump/sit.
   - `held.ts`: item drawings. `items.ts` maps each item to an activity (e.g. `camera` means filming with the camera at the eye).
   - `outfits.ts`: bodies, hats, face and neck accessories.

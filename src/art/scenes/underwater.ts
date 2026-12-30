@@ -100,7 +100,7 @@ export const underwater: SceneDef = {
     char('sea-frog-diver', 'Frog diver', { sp: 'frog', body: 'wetsuit', face: 'mask', held: 'starfish' }),
     char('sea-penguin-flask', 'Penguin scientist', { sp: 'penguin', body: 'labcoat', face: 'goggles', held: 'flask' }),
     char('sea-cat-fish', 'Cat with a fish', { sp: 'cat', body: 'wetsuit', face: 'mask', held: 'fish', eyes: 'happy' }),
-    char('sea-otter-shell', 'Otter with shell', { sp: 'otter', body: ['tee', '#7fd3e6'], held: 'shell' }),
+    char('sea-otter-shell', 'Otter with shell', { sp: 'otter', body: ['tee', '#8bd1df'], held: 'shell' }),
     char('sea-bear-clip', 'Bear lab chief', { sp: 'bear', body: 'labcoat', face: 'glasses', held: 'clipboard' }),
     char('sea-raccoon-mag', 'Raccoon researcher', { sp: 'raccoon', body: 'labcoat', held: 'magnifier' }),
     char('sea-mouse-tablet', 'Mouse with tablet', { sp: 'mouse', body: 'labcoat', held: 'tablet' }),

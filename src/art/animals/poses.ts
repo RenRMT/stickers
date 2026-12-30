@@ -3,8 +3,8 @@
 // `via` bends the limb (elbow / knee).
 //
 // Rig: torso pivots on (60,118); shoulders sit at (47,86) far and (73,86) near in torso space;
-// hips at (54,112) far and (66,112) near, plus `dy`. Arms are short (~28 units), so hands
-// can't reach above the head: "overhead" items are held up at the side instead.
+// hips at (53,113) far and (67,113) near, plus `dy`. Arms are short, so paws rise to cheek
+// height at most: "overhead" items are held up at the side instead.
 
 export type Pt = [number, number];
 export interface Limb {
@@ -47,59 +47,59 @@ export const LEGS: Record<string, Legs> = {
   dance: { far: { to: [48, 135] }, near: { via: [78, 116], to: [70, 124] } },
 };
 
-const STAND_FAR: Limb = { via: [43, 98], to: [41, 108] };
-const STAND_NEAR: Limb = { via: [80, 98], to: [83, 109] };
+const STAND_FAR: Limb = { via: [37, 97], to: [35, 107] };
+const STAND_NEAR: Limb = { via: [84, 97], to: [86, 107] };
 const HOLD: [Limb, Limb] = [{ via: [44, 98], to: [48, 101] }, { via: [72, 100], to: [66, 102] }];
-const CHEER: [Limb, Limb] = [{ via: [36, 78], to: [30, 62] }, { via: [90, 78], to: [92, 60] }];
+const CHEER: [Limb, Limb] = [{ via: [26, 92], to: [16, 74] }, { via: [96, 92], to: [106, 72] }];
 
 export const POSES: Record<string, PoseDef> = {
   stand: { far: STAND_FAR, near: STAND_NEAR },
   hold: { far: HOLD[0], near: HOLD[1], farFront: true },
   walkHold: { far: HOLD[0], near: HOLD[1], farFront: true, legs: LEGS.walk, lean: -3 },
-  present: { far: { via: [40, 100], to: [37, 89] }, near: { via: [66, 100], to: [54, 92] }, farFront: true, eyes: 'happy' },
+  present: { far: { via: [36, 104], to: [39, 95] }, near: { via: [76, 106], to: [62, 97] }, farFront: true, eyes: 'happy' },
   hug: { far: { via: [42, 100], to: [48, 95] }, near: { via: [70, 100], to: [64, 96] }, farFront: true, tilt: -6, eyes: 'happy' },
-  peer: { far: { via: [34, 80], to: [34, 60] }, near: { via: [62, 86], to: [50, 64] }, farFront: true, lean: -3 },
-  sip: { far: { via: [38, 90], to: [37, 72] }, near: { via: [62, 92], to: [49, 76] }, farFront: true, tilt: -5, eyes: 'happy' },
-  eat: { far: { via: [36, 88], to: [32, 70] }, near: { via: [72, 100], to: [66, 102] }, farFront: true, eyes: 'happy' },
+  peer: { far: { via: [32, 94], to: [36, 63] }, near: { via: [72, 84], to: [62, 65] }, farFront: true, lean: -3 },
+  sip: { far: { via: [34, 98], to: [40, 81] }, near: { via: [74, 102], to: [59, 82] }, farFront: true, tilt: -5, eyes: 'happy' },
+  eat: { far: { via: [30, 92], to: [37, 74] }, near: { via: [72, 100], to: [66, 102] }, farFront: true, eyes: 'happy' },
   type: { far: { via: [42, 100], to: [46, 104] }, near: { via: [70, 104], to: [62, 106] }, farFront: true, tilt: 10 },
-  read: { far: { via: [40, 100], to: [40, 94] }, near: { via: [70, 100], to: [60, 96] }, farFront: true, tilt: 10 },
+  read: { far: { via: [40, 100], to: [40, 94] }, near: { via: [70, 102], to: [62, 97] }, farFront: true, tilt: 10 },
   write: { far: { via: [42, 100], to: [44, 98] }, near: { via: [68, 100], to: [58, 92] }, farFront: true, tilt: 10 },
-  wave: { far: STAND_FAR, near: { via: [92, 80], to: [92, 60] }, mouth: 'open' },
+  wave: { far: STAND_FAR, near: { via: [96, 92], to: [106, 74] }, mouth: 'open' },
   cheer: { far: CHEER[0], near: CHEER[1], legs: LEGS.jump, mouth: 'open', eyes: 'happy' },
   raise: { far: CHEER[0], near: CHEER[1], mouth: 'open' },
-  point: { far: { via: [36, 84], to: [24, 80] }, near: STAND_NEAR, farFront: true, lean: -4, mouth: 'open' },
-  side: { far: STAND_FAR, near: { via: [86, 96], to: [88, 100] } },
-  march: { far: { via: [42, 96], to: [38, 100] }, near: { via: [86, 94], to: [84, 96] }, farFront: true, legs: LEGS.walk, lean: -3 },
+  point: { far: { via: [34, 98], to: [17, 86] }, near: STAND_NEAR, farFront: true, lean: -4, mouth: 'open' },
+  side: { far: STAND_FAR, near: { via: [92, 98], to: [99, 97] } },
+  march: { far: { via: [38, 98], to: [35, 104] }, near: { via: [92, 98], to: [101, 92] }, farFront: true, legs: LEGS.walk, lean: -3 },
   carry: { far: { via: [42, 96], to: [38, 102] }, near: { via: [82, 104], to: [84, 113] }, farFront: true, legs: LEGS.walk, lean: -3 },
-  shoulder: { far: STAND_FAR, near: { via: [90, 90], to: [80, 80] }, legs: LEGS.walk, lean: -3 },
-  lead: { far: { via: [38, 92], to: [28, 88] }, near: { via: [82, 102], to: [84, 110] }, farFront: true, legs: LEGS.walk, lean: -5 },
-  throw: { far: { via: [38, 88], to: [30, 90] }, near: { via: [94, 78], to: [92, 60] }, farFront: true, legs: LEGS.stride, lean: 6, mouth: 'open' },
-  juggle: { far: { via: [38, 92], to: [34, 76] }, near: { via: [88, 90], to: [88, 74] }, eyes: 'happy', mouth: 'open' },
+  shoulder: { far: STAND_FAR, near: { via: [94, 98], to: [97, 86] }, legs: LEGS.walk, lean: -3 },
+  lead: { far: { via: [36, 100], to: [23, 93] }, near: { via: [82, 102], to: [84, 110] }, farFront: true, legs: LEGS.walk, lean: -5 },
+  throw: { far: { via: [36, 98], to: [26, 92] }, near: { via: [96, 92], to: [106, 72] }, farFront: true, legs: LEGS.stride, lean: 6, mouth: 'open' },
+  juggle: { far: { via: [30, 96], to: [22, 82] }, near: { via: [94, 96], to: [102, 80] }, eyes: 'happy', mouth: 'open' },
   hula: { far: CHEER[0], near: CHEER[1], legs: LEGS.dance, lean: 6, eyes: 'happy', mouth: 'open' },
-  boom: { far: STAND_FAR, near: { via: [90, 76], to: [86, 56] }, tilt: -6 },
-  sing: { far: { via: [36, 80], to: [26, 70] }, near: { via: [66, 92], to: [52, 76] }, lean: 6, tilt: -6, eyes: 'happy', mouth: 'open' },
-  strum: { far: { via: [38, 98], to: [30, 88] }, near: { via: [72, 100], to: [62, 106] }, farFront: true, lean: 4, eyes: 'happy', mouth: 'open' },
-  drum: { far: { via: [38, 90], to: [40, 72] }, near: { via: [88, 82], to: [84, 64] }, mouth: 'open' },
-  shout: { far: { via: [38, 88], to: [36, 70] }, near: { via: [62, 90], to: [48, 74] }, farFront: true, lean: 4, mouth: 'open' },
+  boom: { far: STAND_FAR, near: { via: [94, 92], to: [98, 76] }, tilt: -6 },
+  sing: { far: { via: [32, 90], to: [16, 83] }, near: { via: [80, 106], to: [64, 85] }, lean: 6, tilt: -6, eyes: 'happy', mouth: 'open' },
+  strum: { far: { via: [34, 102], to: [26, 90] }, near: { via: [72, 100], to: [62, 106] }, farFront: true, lean: 4, eyes: 'happy', mouth: 'open' },
+  drum: { far: { via: [30, 96], to: [20, 86] }, near: { via: [92, 96], to: [103, 80] }, mouth: 'open' },
+  shout: { far: { via: [32, 96], to: [36, 74] }, near: { via: [74, 100], to: [54, 80] }, farFront: true, lean: 4, mouth: 'open' },
   pour: { far: { via: [38, 98], to: [32, 96] }, near: { via: [62, 98], to: [48, 92] }, farFront: true, lean: -10, tilt: 6 },
   sweep: { far: { via: [40, 100], to: [38, 104] }, near: { via: [66, 98], to: [56, 96] }, farFront: true, lean: -8, legs: LEGS.walk },
   fish: { far: { via: [40, 100], to: [40, 96] }, near: { via: [68, 100], to: [52, 98] }, farFront: true },
-  inspect: { far: { via: [36, 86], to: [28, 72] }, near: STAND_NEAR, farFront: true, lean: -8, tilt: 6, mouth: 'o' },
-  offer: { far: { via: [38, 90], to: [28, 84] }, near: STAND_NEAR, farFront: true, lean: -6, eyes: 'happy' },
+  inspect: { far: { via: [36, 102], to: [18, 85] }, near: STAND_NEAR, farFront: true, lean: -8, tilt: 6, mouth: 'o' },
+  offer: { far: { via: [36, 98], to: [24, 91] }, near: STAND_NEAR, farFront: true, lean: -6, eyes: 'happy' },
   roll: { far: { via: [36, 102], to: [30, 104] }, near: { via: [64, 104], to: [50, 106] }, farFront: true, lean: -12, tilt: 6 },
-  lunge: { far: { via: [38, 92], to: [30, 80] }, near: { via: [86, 96], to: [88, 100] }, farFront: true, lean: -8, legs: LEGS.stride, mouth: 'open' },
-  garden: { far: { via: [34, 108], to: [30, 120] }, near: { via: [62, 116], to: [50, 124] }, farFront: true, lean: -14, tilt: 8, legs: LEGS.crouch },
+  lunge: { far: { via: [34, 100], to: [20, 90] }, near: { via: [86, 96], to: [88, 100] }, farFront: true, lean: -8, legs: LEGS.stride, mouth: 'open' },
+  garden: { far: { via: [32, 112], to: [27, 120] }, near: { via: [66, 116], to: [50, 122] }, farFront: true, lean: -14, tilt: 8, legs: LEGS.crouch },
   sit: { far: { via: [42, 106], to: [46, 110] }, near: { via: [70, 108], to: [60, 112] }, farFront: true, legs: LEGS.sit },
   roast: { far: { via: [38, 106], to: [34, 104] }, near: { via: [66, 108], to: [48, 106] }, farFront: true, legs: LEGS.sit, eyes: 'happy' },
   sleep: { far: { via: [42, 108], to: [48, 112] }, near: { via: [70, 110], to: [62, 114] }, farFront: true, legs: LEGS.sit, tilt: 14, eyes: 'closed' },
   ski: { far: { via: [40, 100], to: [38, 104] }, near: { via: [72, 104], to: [64, 108] }, farFront: true, legs: LEGS.ski, lean: -10 },
-  board: { far: { via: [34, 90], to: [22, 88] }, near: { via: [86, 90], to: [98, 84] }, legs: LEGS.board, lean: 4, mouth: 'open' },
-  dance: { far: CHEER[0], near: { via: [88, 92], to: [92, 100] }, legs: LEGS.dance, lean: 8, tilt: -8, eyes: 'happy', mouth: 'open' },
+  board: { far: { via: [32, 92], to: [18, 86] }, near: { via: [92, 94], to: [104, 86] }, legs: LEGS.board, lean: 4, mouth: 'open' },
+  dance: { far: CHEER[0], near: { via: [94, 96], to: [102, 98] }, legs: LEGS.dance, lean: 8, tilt: -8, eyes: 'happy', mouth: 'open' },
   run: { far: { via: [38, 104], to: [32, 94] }, near: { via: [86, 106], to: [92, 96] }, legs: LEGS.run, lean: -12, mouth: 'open' },
-  walk: { far: { via: [40, 98], to: [38, 104] }, near: { via: [82, 100], to: [84, 106] }, legs: LEGS.walk, lean: -3 },
-  serve: { far: STAND_FAR, near: { via: [92, 82], to: [86, 66] }, legs: LEGS.walk, lean: -2 },
-  cast: { far: { via: [38, 92], to: [32, 88] }, near: { via: [92, 80], to: [92, 60] }, farFront: true, lean: 4, mouth: 'open' },
-  protest: { far: CHEER[0], near: { via: [92, 82], to: [88, 66] }, mouth: 'open' },
+  walk: { far: { via: [38, 98], to: [32, 105] }, near: { via: [92, 98], to: [102, 97] }, legs: LEGS.walk, lean: -3 },
+  serve: { far: STAND_FAR, near: { via: [94, 98], to: [105, 84] }, legs: LEGS.walk, lean: -2 },
+  cast: { far: { via: [38, 98], to: [30, 94] }, near: { via: [96, 92], to: [106, 76] }, farFront: true, lean: 4, mouth: 'open' },
+  protest: { far: CHEER[0], near: { via: [94, 92], to: [105, 78] }, mouth: 'open' },
 };
 
 export type Pose = keyof typeof POSES;
