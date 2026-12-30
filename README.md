@@ -88,7 +88,7 @@ In the code, wishes are called easter eggs.
 - `src/art/scenery.ts`: the building kit of the scene backgrounds: walls, openings, slabs, steps, floors, trims, lights and landscape.
 - `src/art/animals/`: the chibi animal builder, drawn in a ¾ view facing left (Flip in the editor mirrors a sticker):
   - `pen.ts`: the character palette and drawing helpers. Characters use a softer brown outline than the scenery.
-  - `species.ts`: head shapes, ears, markings and faces. Twelve animals (beaver, cow, deer, giraffe, hamster, lion, monkey, owl, red panda, sloth, squirrel and turtle) aren't used by a sticker yet, so they stay out of the maker.
+  - `species.ts`: head shapes, ears, markings and faces.
   - `poses.ts`: the activity rig: elbows and knees, lean, head tilt, crouch/jump/sit.
   - `held.ts`: item drawings. `items.ts` maps each item to an activity (e.g. `camera` means filming with the camera at the eye).
   - `outfits.ts`: bodies, hats, face and neck accessories.

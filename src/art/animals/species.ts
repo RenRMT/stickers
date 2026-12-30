@@ -321,7 +321,6 @@ export const SPECIES: Record<string, Species> = {
     feet: '#a9adb2',
   },
 
-  // --- Not used by any sticker yet, so they cannot be unlocked in "My sticker" either. ---
   beaver: {
     fur: '#a27656',
     back: C(31, 28, 8.5, '#a27656') + C(31.5, 29, 4.2, '#d9b698', { s: false }) + C(91, 27, 9, '#a27656') + C(90.5, 28, 4.6, '#d9b698', { s: false }),

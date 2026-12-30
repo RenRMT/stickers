@@ -79,6 +79,7 @@ export const pirate: SceneDef = {
     char('pir-mouse-flag', 'Mouse lookout', { sp: 'mouse', body: ['stripes', '#cb5a61'], held: 'flag' }),
     char('pir-bunny-rod', 'Bunny fishing', { sp: 'bunny', body: ['stripes', '#6bc5a5'], hat: 'straw', held: 'rod' }),
     char('pir-dog-bino', 'Dog on watch', { sp: 'dog', body: ['stripes', '#5980b3'], hat: 'bandana', held: 'binoculars' }),
+    char('pir-monkey-dance', 'Dancing monkey', { sp: 'monkey', body: ['stripes', '#cb5a61'], hat: 'bandana', pose: 'dance' }),
     obj('pir-chest', 'Treasure chest', prop.treasureChest(), [-106, -122, 211, 185], 0.9),
     obj('pir-wheel', "Ship's wheel", prop.shipsWheel(), [-4, -4, 147, 147], 0.6),
     obj('pir-barrel', 'Barrel', prop.barrel(), [-42, -79, 84, 97], 0.9),

@@ -89,6 +89,7 @@ export const bakery: SceneDef = {
     char('bake-panda-pie', 'Panda with pie', { sp: 'panda', body: ['apron', '#f8a590'], held: 'pie' }),
     char('bake-duck-tray', 'Duck with cookies', { sp: 'duck', body: ['apron', '#cab4fd'], hat: 'chef', held: 'tray' }),
     char('bake-dog-donut', 'Dog eating a donut', { sp: 'dog', body: ['tee', '#86b7d7'], held: 'donut', mouth: 'open' }),
+    char('bake-hamster-candy', 'Hamster with cotton candy', { sp: 'hamster', body: ['sweater', '#9ccf8a'], held: 'cottoncandy', eyes: 'happy' }),
     obj('bake-table', 'Café table', prop.cafeTable(), [-76, -102, 159, 122], 0.9),
     obj('bake-cake', 'Party cake', prop.partyCake(), [-57, -112, 113, 131], 0.85),
     obj('bake-register', 'Cash register', prop.cashRegister(), [-58, -61, 115, 97], 0.9),

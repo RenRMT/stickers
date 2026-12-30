@@ -79,6 +79,7 @@ export const vet: SceneDef = {
     char('vet-panda-puppy', 'Panda with puppy', { sp: 'panda', body: 'labcoat', neck: 'stethoscope', held: 'puppy', eyes: 'happy' }),
     char('vet-sheep-wave', 'Sheep doctor', { sp: 'sheep', body: 'labcoat', face: 'glasses', neck: 'stethoscope', pose: 'wave' }),
     char('vet-koala-gift', 'Koala get-well gift', { sp: 'koala', body: ['sweater', '#8bd1df'], held: 'gift', mouth: 'open' }),
+    char('vet-deer-balloon', 'Deer with a bandage', { sp: 'deer', body: ['bandage', '#9ccf8a'], held: 'balloon' }),
     obj('vet-carrier', 'Pet carrier', prop.petCarrier(), [-102, -95, 203, 156], 0.9),
     obj('vet-xray', 'X-ray light box', prop.xRayLightBox(), [-84, -125, 167, 174], 0.9),
     obj('vet-bed', 'Pet bed', prop.petBed(), [-92, -61, 185, 77], 0.8),

@@ -70,6 +70,7 @@ export const concert: SceneDef = {
     char('rock-fox-bass', 'Fox bassist', { sp: 'fox', body: 'leather', hat: 'spiky', held: 'guitar' }),
     char('rock-mouse-dj', 'Mouse DJ', { sp: 'mouse', body: ['hoodie', '#848fe8'], hat: 'headphones', held: 'laptop' }),
     char('rock-duck-photo', 'Duck photographer', { sp: 'duck', body: ['tee', '#fbd677'], hat: 'cap', held: 'photo' }),
+    char('rock-lion-popcorn', 'Lion with popcorn', { sp: 'lion', body: ['tee', '#86b7d7'], held: 'popcorn', mouth: 'open' }),
     obj('rock-drums', 'Drum kit', prop.drumKit(), [-98, -163, 234, 220], 0.95),
     obj('rock-amp', 'Amplifier', prop.amplifier(), [-66, -114, 131, 155], 0.85),
     obj('rock-mic', 'Mic stand', prop.micStand(), [18, 0, 80, 182], 0.6),

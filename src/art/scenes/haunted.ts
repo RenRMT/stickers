@@ -81,6 +81,7 @@ export const haunted: SceneDef = {
     char('hh-raccoon-torch', 'Raccoon explorer', { sp: 'raccoon', body: ['hoodie', '#6bc5a5'], held: 'flashlight', mouth: 'o' }),
     char('hh-frog-potion', 'Frog with potion', { sp: 'frog', body: ['robe', '#62a550'], hat: 'witch', held: 'potion', eyes: 'happy' }),
     char('hh-sheep-candy', 'Sheep trick-or-treater', { sp: 'sheep', body: 'pumpkin', hat: 'ears', held: 'candy' }),
+    char('hh-redpanda-space', 'Red panda astronaut', { sp: 'redpanda', body: 'space', held: 'candy', eyes: 'happy' }),
     obj('hh-ghost', 'Friendly ghost', prop.friendlyGhost(), [2, 6, 116, 120], 0.6),
     obj('hh-cauldron', 'Cauldron', prop.cauldron(), [-60, -132, 120, 142], 0.6),
     obj('hh-bat', 'Bat', prop.bat(), [-2, 8, 124, 60], 0.45),
