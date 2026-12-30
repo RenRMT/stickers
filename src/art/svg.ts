@@ -20,33 +20,78 @@ export interface O {
 
 const n = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, ''));
 
-function a(fill: string, o: O = {}): string {
-  let r = `fill="${fill}"`;
-  if (o.s === false) r += ' stroke="none"';
-  else r += ` stroke="${o.s ?? OUT}" stroke-width="${o.sw ?? 2.5}" stroke-linejoin="round" stroke-linecap="round"`;
-  if (o.op != null) r += ` opacity="${o.op}"`;
-  if (o.fo != null) r += ` fill-opacity="${o.fo}"`;
-  if (o.t) r += ` transform="${o.t}"`;
-  if (o.ns) r += ' vector-effect="non-scaling-stroke"';
-  return r;
+/** Drawing helpers that outline every shape in `OUT`, unless a shape sets its own stroke. */
+export function pen(OUT: string) {
+  function a(fill: string, o: O = {}): string {
+    let r = `fill="${fill}"`;
+    if (o.s === false) r += ' stroke="none"';
+    else r += ` stroke="${o.s ?? OUT}" stroke-width="${o.sw ?? 2.5}" stroke-linejoin="round" stroke-linecap="round"`;
+    if (o.op != null) r += ` opacity="${o.op}"`;
+    if (o.fo != null) r += ` fill-opacity="${o.fo}"`;
+    if (o.t) r += ` transform="${o.t}"`;
+    if (o.ns) r += ' vector-effect="non-scaling-stroke"';
+    return r;
+  }
+
+  const C = (cx: number, cy: number, r: number, fill: string, o?: O) =>
+    `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" ${a(fill, o)}/>`;
+
+  const E = (cx: number, cy: number, rx: number, ry: number, fill: string, o?: O) =>
+    `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" ${a(fill, o)}/>`;
+
+  const R = (x: number, y: number, w: number, h: number, rx: number, fill: string, o?: O) =>
+    `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(rx)}" ${a(fill, o)}/>`;
+
+  const P = (d: string, fill: string, o?: O) => `<path d="${d}" ${a(fill, o)}/>`;
+
+  /** Unfilled stroke path. */
+  const L = (d: string, stroke: string = OUT, sw = 2.5, extra: O = {}) => P(d, 'none', { ...extra, s: stroke, sw });
+
+  const Poly = (pts: Array<[number, number]>, fill: string, o?: O) =>
+    `<polygon points="${pts.map(([x, y]) => `${n(x)},${n(y)}`).join(' ')}" ${a(fill, o)}/>`;
+
+  /** Outlined "sausage" limb or tube: an outline stroke with a coloured stroke on top. */
+  function tube(d: string, color: string, w = 9, outline = 2.5) {
+    return (
+      `<path d="${d}" fill="none" stroke="${OUT}" stroke-width="${w + outline * 2}" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
+    );
+  }
+
+  /** Scalloped (cloud / wool / ruff) outline around an ellipse. */
+  function scallop(cx: number, cy: number, rx: number, ry: number, count: number, bump: number, fill: string, o?: O) {
+    let d = '';
+    for (let i = 0; i <= count; i++) {
+      const t = (i / count) * Math.PI * 2;
+      const x = cx + Math.cos(t) * rx;
+      const y = cy + Math.sin(t) * ry;
+      if (i === 0) d += `M${n(x)} ${n(y)}`;
+      else {
+        const tm = ((i - 0.5) / count) * Math.PI * 2;
+        const qx = cx + Math.cos(tm) * (rx + bump * 2);
+        const qy = cy + Math.sin(tm) * (ry + bump * 2);
+        d += ` Q${n(qx)} ${n(qy)} ${n(x)} ${n(y)}`;
+      }
+    }
+    return P(d + 'Z', fill, o);
+  }
+
+  /** Simple 5-point star centred on (cx, cy). */
+  function star(cx: number, cy: number, r: number, fill: string, o?: O) {
+    const pts: Array<[number, number]> = [];
+    for (let i = 0; i < 10; i++) {
+      const rr = i % 2 ? r * 0.45 : r;
+      const t = -Math.PI / 2 + (i * Math.PI) / 5;
+      pts.push([cx + Math.cos(t) * rr, cy + Math.sin(t) * rr]);
+    }
+    return Poly(pts, fill, o);
+  }
+
+  return { C, E, R, P, L, Poly, tube, scallop, star };
 }
 
-export const C = (cx: number, cy: number, r: number, fill: string, o?: O) =>
-  `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" ${a(fill, o)}/>`;
-
-export const E = (cx: number, cy: number, rx: number, ry: number, fill: string, o?: O) =>
-  `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" ${a(fill, o)}/>`;
-
-export const R = (x: number, y: number, w: number, h: number, rx: number, fill: string, o?: O) =>
-  `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(rx)}" ${a(fill, o)}/>`;
-
-export const P = (d: string, fill: string, o?: O) => `<path d="${d}" ${a(fill, o)}/>`;
-
-/** Unfilled stroke path. */
-export const L = (d: string, stroke: string = OUT, sw = 2.5, extra: O = {}) => P(d, 'none', { ...extra, s: stroke, sw });
-
-export const Poly = (pts: Array<[number, number]>, fill: string, o?: O) =>
-  `<polygon points="${pts.map(([x, y]) => `${n(x)},${n(y)}`).join(' ')}" ${a(fill, o)}/>`;
+/** Helpers for scenery and objects. Characters have their own pen, see animals/pen.ts. */
+export const { C, E, R, P, L, Poly, tube, scallop, star } = pen(OUT);
 
 export const G = (inner: string, t?: string, extra = '') =>
   `<g${t ? ` transform="${t}"` : ''}${extra ? ' ' + extra : ''}>${inner}</g>`;
@@ -55,43 +100,6 @@ export const G = (inner: string, t?: string, extra = '') =>
 export const mir = (inner: string, cx = 60) => G(inner, `matrix(-1 0 0 1 ${cx * 2} 0)`);
 /** Content plus its mirror image (for symmetric ears etc). */
 export const sym = (inner: string, cx = 60) => inner + mir(inner, cx);
-
-/** Outlined "sausage" limb or tube: an outline stroke with a coloured stroke on top. */
-export function tube(d: string, color: string, w = 9, outline = 2.5) {
-  return (
-    `<path d="${d}" fill="none" stroke="${OUT}" stroke-width="${w + outline * 2}" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
-  );
-}
-
-/** Scalloped (cloud / wool / ruff) outline around an ellipse. */
-export function scallop(cx: number, cy: number, rx: number, ry: number, count: number, bump: number, fill: string, o?: O) {
-  let d = '';
-  for (let i = 0; i <= count; i++) {
-    const t = (i / count) * Math.PI * 2;
-    const x = cx + Math.cos(t) * rx;
-    const y = cy + Math.sin(t) * ry;
-    if (i === 0) d += `M${n(x)} ${n(y)}`;
-    else {
-      const tm = ((i - 0.5) / count) * Math.PI * 2;
-      const qx = cx + Math.cos(tm) * (rx + bump * 2);
-      const qy = cy + Math.sin(tm) * (ry + bump * 2);
-      d += ` Q${n(qx)} ${n(qy)} ${n(x)} ${n(y)}`;
-    }
-  }
-  return P(d + 'Z', fill, o);
-}
-
-/** Simple 5-point star centred on (cx, cy). */
-export function star(cx: number, cy: number, r: number, fill: string, o?: O) {
-  const pts: Array<[number, number]> = [];
-  for (let i = 0; i < 10; i++) {
-    const rr = i % 2 ? r * 0.45 : r;
-    const t = -Math.PI / 2 + (i * Math.PI) / 5;
-    pts.push([cx + Math.cos(t) * rr, cy + Math.sin(t) * rr]);
-  }
-  return Poly(pts, fill, o);
-}
 
 /** Little 4-point sparkle. */
 export const sparkle = (cx: number, cy: number, r: number, fill = '#fff') =>

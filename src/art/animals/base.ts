@@ -2,11 +2,11 @@
 // species + outfit + hat + activity pose + held item.
 
 import type { StickerDef } from '../types';
-import { C, E, G, L, P, R, tube, OUT, shade } from '../svg';
+import { C, E, G, INK, L, P, shade, tube } from './pen';
 import { HELD, type Part } from './items';
 import { BODIES, BODY_PATH, FACE, HATS, HELMET, NECK } from './outfits';
 import { LEGS, POSES, type Limb, type Pose, type Pt } from './poses';
-import { CRANIUM, SPECIES, union } from './species';
+import { HEADS, SPECIES, union } from './species';
 
 export interface AnimalSpec {
   sp: keyof typeof SPECIES | string;
@@ -42,50 +42,54 @@ function rot([x, y]: Pt, deg: number, [cx, cy]: Pt): Pt {
 const limbPath = (from: Pt, l: Limb) =>
   l.via ? `M${from[0].toFixed(1)} ${from[1].toFixed(1)} Q${l.via[0]} ${l.via[1]} ${l.to[0]} ${l.to[1]}` : `M${from[0].toFixed(1)} ${from[1].toFixed(1)} L${l.to[0]} ${l.to[1]}`;
 
-function eyes(kind: AnimalSpec['eyes'], pos: [number, number, number, number], r: number) {
-  const [fx, fy, nx, ny] = pos;
+/** Eyes are tall ovals with a big highlight at the upper left and a small one at the lower right. */
+function eyes(kind: AnimalSpec['eyes'], [fx, fy, nx, ny]: [number, number, number, number], lids = INK) {
   const dot = (x: number, y: number, k: number) =>
-    E(x, y, r * k, r, OUT, { s: false }) + C(x + r * 0.3 * k, y - r * 0.4, r * 0.32, '#ffffff', { s: false });
-  const arc = (x: number, y: number, up: boolean, k: number) =>
-    L(`M${x - 4 * k} ${y + (up ? 1.5 : -1)} Q${x} ${y + (up ? -4 : 3.5)} ${x + 4 * k} ${y + (up ? 1.5 : -1)}`, OUT, 2.4);
+    E(x, y, 4.14 * k, 5.26 * k, INK, { s: false }) + C(x - 1.13 * k, y - 2.16 * k, 1.69 * k, '#ffffff', { s: false }) +
+    C(x + 1.41 * k, y + 1.97 * k, 0.85 * k, '#ffffff', { s: false, op: 0.85 });
+  const arc = (x: number, y: number, up: boolean, k: number) => {
+    const [ends, bend] = up ? [y + 2, y - 5.5] : [y - 1, y + 5];
+    return L(`M${x - 5 * k} ${ends} Q${x} ${bend} ${x + 5 * k} ${ends}`, lids, 2.8);
+  };
+  // the far eye is a little smaller
   switch (kind) {
-    case 'happy': return arc(fx, fy, true, 0.75) + arc(nx, ny, true, 1);
-    case 'closed': return arc(fx, fy, false, 0.75) + arc(nx, ny, false, 1);
-    case 'wink': return dot(fx, fy, 0.75) + arc(nx, ny, true, 1);
-    case 'big': return dot(fx, fy, 0.75 * 1.35) + dot(nx, ny, 1.35);
-    default: return dot(fx, fy, 0.75) + dot(nx, ny, 1);
+    case 'happy': return arc(fx, fy, true, 0.88) + arc(nx, ny, true, 1);
+    case 'closed': return arc(fx, fy, false, 0.88) + arc(nx, ny, false, 1);
+    case 'wink': return dot(fx, fy, 0.92) + arc(nx, ny, true, 1);
+    case 'big': return dot(fx, fy, 1.12) + dot(nx, ny, 1.22);
+    default: return dot(fx, fy, 0.92) + dot(nx, ny, 1);
   }
 }
 
-function mouthShape(kind: AnimalSpec['mouth'], [mx, my]: Pt) {
+function mouthShape(kind: AnimalSpec['mouth'], [x, y]: Pt, noMouth?: boolean) {
   switch (kind) {
-    case 'open': return P(`M${mx - 5} ${my - 2} Q${mx} ${my - 0.5} ${mx + 4} ${my - 2.5} Q${mx + 3} ${my + 5} ${mx - 1} ${my + 5} Q${mx - 5} ${my + 4} ${mx - 5} ${my - 2} Z`, '#e8636f', { sw: 1.8 });
-    case 'o': return E(mx, my + 1, 2.4, 3, '#e8636f', { sw: 1.6 });
-    default: return '';
+    case 'open':
+      return P(`M${x - 5} ${y - 0.5} Q${x} ${y + 1} ${x + 5} ${y - 0.5} Q${x + 4.5} ${y + 7} ${x} ${y + 7} Q${x - 4.5} ${y + 7} ${x - 5} ${y - 0.5} Z`, '#b3595c', { s: INK, sw: 1.8 }) +
+        E(x, y + 5, 2.7, 1.5, '#f2a5a4', { s: false });
+    case 'o': return E(x, y + 2.5, 2.3, 2.8, '#b3595c', { s: INK, sw: 1.6 });
+    default: return noMouth ? '' : L(`M${x - 5} ${y} Q${x - 2.5} ${y + 3.6} ${x} ${y} Q${x + 2.5} ${y + 3.6} ${x + 5} ${y}`, INK, 1.9);
   }
 }
 
 function head(sp: (typeof SPECIES)[string], a: AnimalSpec, eyesKind: AnimalSpec['eyes'], mouth: AnimalSpec['mouth']) {
-  let out = sp.back ?? '';
-  out += union([sp.cranium ?? CRANIUM, ...(sp.skull ?? [])], sp.fur);
-  out += sp.marks ?? '';
+  const shape = sp.head ?? 'round';
+  let skin = sp.marks ?? '';
   if (!sp.noFace) {
-    const blush = sp.blush ?? '#ff9d9d';
-    out += E(68, 61, 6, 3.4, blush, { s: false, op: 0.6 });
-    out += eyes(eyesKind, sp.eyes ?? [41, 49, 58, 50], sp.eyeR ?? 3.5);
+    const [fx, fy, nx, ny] = sp.blushAt ?? [28.5, 63, 77, 63.5];
+    const blush = sp.blush ?? '#ee958e';
+    skin += E(fx, fy, 4.6, 3.4, blush, { s: false, op: 0.5 }) + E(nx, ny, 6.4, 4, blush, { s: false, op: 0.5 });
   }
-  const mAt = sp.mouthAt ?? [31, 65];
-  if (sp.snout) {
-    out += sp.snout;
-    out += mouthShape(mouth, mAt);
-  } else {
-    // default round snout: nose at the tip, little mouth beneath
-    out += E(27, 57.5, 4.2, 3.2, OUT, { s: false }) + C(26, 56.5, 1, '#ffffff', { s: false, op: 0.7 });
-    out += mouth === 'open' || mouth === 'o' ? mouthShape(mouth, mAt) : L('M27.5 61 V63 M27.5 63 Q30 66.5 34 63.5', OUT, 1.8);
-  }
+  let out = sp.back ?? '';
+  out += union([HEADS[shape], ...(sp.skull ?? [])], sp.fur);
+  out += G(skin, undefined, `clip-path="url(#head-${shape})"`);
+  // markings run up to the edge, so redraw the outline (bumps on the skull would be cut by it)
+  if (!sp.skull) out += P(HEADS[shape], 'none');
+  if (!sp.noFace) out += eyes(eyesKind, sp.eyes ?? [36, 53, 66, 53.5], sp.lids);
+  out += mouthShape(mouth, sp.mouthAt ?? [50, 63], sp.noMouth);
+  out += sp.nose;
   out += sp.top ?? '';
   if (a.face) out += FACE[a.face] ?? '';
-  if (a.hat) out += G(HATS[a.hat] ?? '', 'translate(2 0)');
+  if (a.hat) out += G(HATS[a.hat] ?? '', 'translate(1 0)');
   if (a.helmet) out += HELMET;
   return out;
 }
@@ -121,16 +125,16 @@ export function animal(a: AnimalSpec): string {
   const partsAt = (layer: 'back' | 'front') =>
     (item?.parts ?? []).filter((p) => (p.layer ?? 'front') === layer).map((p) => placePart(p, hand)).join('');
 
-  const farArm = tube(limbPath(up(SHOULDER_FAR), pose.far), shade(sleeve, -0.08), 9.5);
-  const farPaw = C(pose.far.to[0], pose.far.to[1], 5.6, shade(limb, -0.06));
-  const nearArm = tube(limbPath(up(SHOULDER_NEAR), pose.near), sleeve, 9.5);
-  const nearPaw = C(pose.near.to[0], pose.near.to[1], 5.6, limb);
+  const farArm = tube(limbPath(up(SHOULDER_FAR), pose.far), shade(sleeve, -0.08), 11.5);
+  const farPaw = C(pose.far.to[0], pose.far.to[1], 6.4, shade(limb, -0.06));
+  const nearArm = tube(limbPath(up(SHOULDER_NEAR), pose.near), sleeve, 11.5);
+  const nearPaw = C(pose.near.to[0], pose.near.to[1], 6.4, limb);
 
-  const hipFar: Pt = [54, 112 + dy], hipNear: Pt = [66, 112 + dy];
+  const hipFar: Pt = [53, 113 + dy], hipNear: Pt = [67, 113 + dy];
   const leg = (hip: Pt, l: Limb, color: string, shoe: string) => {
     const [fx, fy] = l.to;
-    const foot = legs.front ? E(fx, fy, 5.5, 7, shoe) : E(fx - 3, fy + 1.5, 8.5, 4.5, shoe);
-    return tube(limbPath(hip, l), color, 11) + foot;
+    const foot = legs.front ? E(fx, fy, 7, 8, shoe) + E(fx, fy + 1, 3, 3.4, shade(shoe, 0.35), { s: false }) : E(fx - 2, fy + 0.5, 9, 5.8, shoe);
+    return tube(limbPath(hip, l), color, 13) + foot;
   };
   const legsSvg =
     leg(hipFar, legs.far, shade(legC, -0.08), shade(feet, -0.08)) + leg(hipNear, legs.near, legC, feet);
@@ -145,14 +149,15 @@ export function animal(a: AnimalSpec): string {
 
   // torso + head move together with lean / crouch
   const torso = body.top || fur;
+  let front = !body.top && sp.belly ? E(56, 108, 14, 16, sp.belly, { s: false }) : '';
+  front += G(body.deco ?? '', DECO_T);
   let upper = P(body.shape ?? BODY_PATH, torso);
-  if (!body.shape) {
-    upper += `<g clip-path="url(#bodyclip)">${R(69, 70, 20, 64, 0, shade(torso, -0.13), { s: false })}</g>` + P(BODY_PATH, 'none');
+  if (body.shape) upper += front;
+  else {
+    // one flat shadow down the near side
+    const shadow = P('M77 70 C81 90 84 112 74 130 L94 130 L94 70 Z', shade(torso, -0.09), { s: false });
+    upper += G(shadow + front, undefined, 'clip-path="url(#bodyclip)"') + P(BODY_PATH, 'none');
   }
-  let front = '';
-  if (!body.top && sp.belly) front += E(60, 106, 12, 14, sp.belly, { s: false });
-  front += body.deco ?? '';
-  upper += G(front, DECO_T);
   upper += G((body.neck ?? '') + (a.neck ? NECK[a.neck] ?? '' : ''), DECO_T);
   upper += G(head(sp, a, a.eyes ?? pose.eyes, a.mouth ?? pose.mouth), `rotate(${tilt} ${NECK_PT[0]} ${NECK_PT[1]})`);
   out += G(upper, upperT);
