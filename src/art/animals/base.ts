@@ -183,7 +183,7 @@ function placePart(p: Part, hand: { far: Pt; near: Pt }) {
 export const CHAR_SCALE = 1.3;
 
 export function char(id: string, name: string, spec: AnimalSpec, scale = CHAR_SCALE): StickerDef {
-  return { id, name, svg: animal(spec), box: [0, -12, 120, 152], scale };
+  return { id, name, svg: animal(spec), box: [0, -12, 120, 152], scale, spec };
 }
 
 /** Standalone object sticker (furniture, vehicles, scenery). */

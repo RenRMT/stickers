@@ -3,6 +3,7 @@
 
 import type { StickerDef } from '../art/types';
 import type { SceneStore } from '../state';
+import { esc } from '../ui';
 import { TOUCH, stickerInner, type Stage } from './stage';
 
 const TAP_SLOP = 8;
@@ -28,7 +29,7 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
   if (bonus) stickers = [...stickers, bonus];
   el.innerHTML = stickers
     .map(
-      (d) => `<button class="slot${d === bonus ? ' bonus' : ''}" data-sid="${d.id}" title="${d.name}" aria-label="${d.name}">
+      (d) => `<button class="slot${d === bonus ? ' bonus' : ''}" data-sid="${d.id}" title="${esc(d.name)}" aria-label="${esc(d.name)}">
         <span class="peel"></span>${thumb(d)}</button>`,
     )
     .join('');

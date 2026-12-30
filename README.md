@@ -36,6 +36,12 @@ Add `?egg=<id>` (for example `http://localhost:5173/?egg=mallow#/s/camp`) to an 
 | Flip / layer | F, `]`, `[` or toolbar | Toolbar |
 | Undo / redo | Ctrl+Z / Ctrl+Y | Toolbar |
 
+### My sticker
+
+**My sticker** on the home page is the player's own character; there is one. Choose an animal, clothes and colour, a hat, extras, something to hold and a mood, then tap **Done** to name and save it. It appears on the sticker sheet of every scene, and changing it also changes it where it is already placed. Every part seen on a regular sticker can be used from the start. Earning a scene's bonus character unlocks its parts too.
+
+### Stickers
+
 Each sticker can be used once, like on a real sheet. Scenes autosave to `localStorage`, and **Save picture** downloads a 2000-pixel-wide PNG of the whole room.
 
 ### Hidden surprises
@@ -54,6 +60,9 @@ Every scene hides four easter eggs that appear when stickers are arranged a cert
   - `base.ts`: puts it all together (`char()`, `obj()`).
 - `src/art/objects/common.ts`: shared scenery such as palms, pines, plants, trusses, windows, tiles and planks.
 - `src/art/scenes/*.ts`: one file per scene, containing the background and its sticker sheet. They are registered in `scenes/index.ts`.
+- `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses.
+- `src/unlocks.ts`: which character parts can be used in the maker.
+- `src/avatar.ts`: the saved "My sticker".
 - `src/editor/`: stage rendering, pointer gestures, the sticker tray and PNG export.
 - `src/state.ts`: placed stickers, undo/redo and persistence.
 - `src/eggs/`: easter eggs. `engine.ts` has the rule builders (`near`, `facing`, `inside`, `group`), `fx.ts` the overlay effects (speech bubbles, hearts, sparkles...), and `scenes.ts` the eggs of every scene. `src/art/bonus.ts` holds the bonus stickers, and `src/editor/eggs.ts` evaluates the eggs, draws the effects, and tracks discoveries.
@@ -61,3 +70,13 @@ Every scene hides four easter eggs that appear when stickers are arranged a cert
 ### Adding a scene
 
 Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Build the background with `room({...})` and the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add the scene to `SCENES` in `scenes/index.ts`. To give it easter eggs, add an entry with the same key to `EGGS` in `src/eggs/scenes.ts` and a bonus sticker to `BONUS` in `src/art/bonus.ts`.
+
+### Adding an unlock
+
+Append a rule to `RULES` in `src/unlocks.ts`. `met()` can check anything, and `options` lists the parts it grants (keys of `SPECIES`, `BODIES`, `HATS`, `FACE`, `NECK` and `HELD`):
+
+```ts
+{ id: 'royal', met: () => foundEggs(someScene).size > 0, options: { sp: ['polar'], hat: ['crown'] } }
+```
+
+New artwork stays out of the maker until a regular sticker uses it or a rule grants it. Give it a readable name in `src/studio/options.ts` if its key isn't one.
