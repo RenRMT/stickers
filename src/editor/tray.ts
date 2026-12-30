@@ -1,6 +1,6 @@
-// The sticker sheet. Drag a sticker onto the stage (or tap it to drop it in view).
-// In the world each sticker can be used once; used slots show an empty "peeled" outline. In creative
-// mode (store.copies) the sheet never runs out.
+// The stickers in the drawer. Drag one onto the stage, or tap it to drop it in view. The player's own sticker has
+// a fixed place at the front. In the world each sticker can be used once, and leaves a faint shape behind. In
+// creative mode (store.copies) they are pads that never run out.
 
 import type { StickerDef } from '../art/types';
 import type { SceneStore } from '../state';
@@ -17,6 +17,8 @@ export function thumb(def: StickerDef) {
 }
 
 export interface TrayOpts {
+  /** the player's sticker */
+  me?: StickerDef;
   /** the scene's bonus sticker, shown as a mystery until unlocked */
   bonus?: StickerDef;
   /** can the bonus sticker be used yet? */
@@ -26,20 +28,23 @@ export interface TrayOpts {
 }
 
 export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneStore, stage: Stage, signal: AbortSignal, opts: TrayOpts = {}) {
-  const { bonus, unlocked = () => true, onLocked } = opts;
+  const { me, bonus, unlocked = () => true, onLocked } = opts;
   /** the bonus slot stays a mystery until unlocked, unless it is already in the scene */
   const isLocked = (sid: string) => sid === bonus?.id && !unlocked() && !store.isUsed(sid);
   let wasLocked = bonus ? isLocked(bonus.id) : false;
 
-  const slots = new Map<string, HTMLButtonElement>();
+  const slot = (d: StickerDef) => `<button type="button" class="slot${d === bonus ? ' bonus' : ''}" data-sid="${d.id}" title="${esc(d.name)}" aria-label="${esc(d.name)}">
+    ${thumb(d)}</button>`;
+  el.innerHTML = `${me ? `<div class="me">${slot(me)}</div>` : ''}<div class="tray"></div>`;
+  const tray = el.querySelector<HTMLElement>('.tray')!;
+  let slots = new Map<string, HTMLButtonElement>();
   let byId = new Map<string, StickerDef>();
 
   const refresh = () => {
-    for (const [sid, b] of slots) {
-      const used = !store.copies && store.isUsed(sid);
+    if (!store.copies) for (const [sid, b] of slots) {
+      const used = store.isUsed(sid);
       b.classList.toggle('used', used);
-      if (!store.copies) b.setAttribute('aria-pressed', String(used));
-      b.classList.toggle('selected', store.get(store.selected)?.sid === sid);
+      b.setAttribute('aria-pressed', String(used));
     }
     if (bonus) {
       const b = slots.get(bonus.id)!, locked = isLocked(bonus.id);
@@ -56,24 +61,30 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
   const off = store.onChange(refresh);
   signal.addEventListener('abort', off);
 
-  /** Fill the sheet with these stickers. `fresh` ones just arrived: scroll to them and make them wiggle. */
+  /** Fill the drawer with these stickers. `fresh` ones just arrived: scroll to them and make them wiggle. */
   const show = (list: StickerDef[], fresh: StickerDef[] = []) => {
     if (bonus) list = [...list, bonus];
-    el.innerHTML = list
-      .map(
-        (d) => `<button class="slot${d === bonus ? ' bonus' : ''}" data-sid="${d.id}" title="${esc(d.name)}" aria-label="${esc(d.name)}">
-          <span class="peel"></span>${thumb(d)}</button>`,
-      )
-      .join('');
-    slots.clear();
-    el.querySelectorAll<HTMLButtonElement>('.slot').forEach((b) => slots.set(b.dataset.sid!, b));
-    byId = new Map(list.map((d) => [d.id, d]));
-    el.scrollTo(0, 0);
+    tray.innerHTML = list.map(slot).join('');
+    slots = new Map([...el.querySelectorAll<HTMLButtonElement>('.slot')].map((b) => [b.dataset.sid!, b]));
+    byId = new Map([...(me ? [me] : []), ...list].map((d) => [d.id, d]));
+    tray.scrollTo(0, 0);
     refresh();
     for (const d of fresh) slots.get(d.id)?.classList.add('fresh');
     slots.get(fresh[0]?.id)?.scrollIntoView({ block: 'start', inline: 'start', behavior: 'smooth' });
   };
   show(stickers);
+
+  /** A tap on something that can't be placed (again). */
+  const special = (sid: string) => {
+    if (isLocked(sid)) onLocked?.();
+    else if (!store.copies && store.isUsed(sid)) store.select(store.byStickerId(sid)!.id);
+    else return false;
+    return true;
+  };
+  const drop = (def: StickerDef) => {
+    const { x, y } = stage.dropPoint();
+    store.add(def.id, x, y, def.scale);
+  };
 
   let drag: {
     sid: string; pid: number; x0: number; y0: number; ghost?: HTMLDivElement; btn: HTMLButtonElement;
@@ -87,20 +98,11 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     drag = null;
   };
 
+  const slotAt = (e: Event) => (e.target as Element).closest<HTMLButtonElement>('.slot');
   el.addEventListener('pointerdown', (e) => {
-    const btn = (e.target as Element).closest<HTMLButtonElement>('.slot');
-    if (!btn || (e.button !== 0 && e.pointerType === 'mouse')) return;
-    const sid = btn.dataset.sid!;
-    if (isLocked(sid)) {
-      onLocked?.();
-      return;
-    }
-    if (!store.copies && store.isUsed(sid)) {
-      // tapping a used sticker selects it on the stage
-      store.select(store.byStickerId(sid)!.id);
-      return;
-    }
-    drag = { sid, pid: e.pointerId, x0: e.clientX, y0: e.clientY, btn, lift: 0 };
+    const btn = slotAt(e);
+    if (!btn || drag || (e.button !== 0 && e.pointerType === 'mouse')) return;
+    drag = { sid: btn.dataset.sid!, pid: e.pointerId, x0: e.clientX, y0: e.clientY, btn, lift: 0 };
     btn.setPointerCapture(e.pointerId);
   }, { signal });
 
@@ -108,6 +110,7 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     if (!drag || e.pointerId !== drag.pid) return;
     if (!drag.ghost) {
       if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < TAP_SLOP) return;
+      if (isLocked(drag.sid) || (!store.copies && store.isUsed(drag.sid))) return removeGhost();
       const def = byId.get(drag.sid)!;
       const ppu = stage.pxPerUnit();
       const g = document.createElement('div');
@@ -128,18 +131,23 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
 
   el.addEventListener('pointerup', (e) => {
     if (!drag || e.pointerId !== drag.pid) return;
-    const def = byId.get(drag.sid)!;
-    if (!drag.ghost) {
-      const { x, y } = stage.dropPoint();
-      store.add(def.id, x, y, def.scale);
-    } else if (stage.contains(e.clientX, e.clientY - drag.lift)) {
-      const { x, y } = stage.toScene(e.clientX, e.clientY - drag.lift);
+    const { sid, ghost, lift } = drag, def = byId.get(sid)!;
+    removeGhost();
+    if (!ghost) {
+      if (!special(sid)) drop(def);
+    } else if (stage.contains(e.clientX, e.clientY - lift)) {
+      const { x, y } = stage.toScene(e.clientX, e.clientY - lift);
       store.add(def.id, x, y, def.scale);
     }
-    removeGhost();
   }, { signal });
 
-  // the browser took over (e.g. the sheet started scrolling)
+  // a click without a pointer: Enter, the space bar, or a screen reader
+  el.addEventListener('click', (e) => {
+    const btn = slotAt(e);
+    if (btn && e.detail === 0 && !special(btn.dataset.sid!)) drop(byId.get(btn.dataset.sid!)!);
+  }, { signal });
+
+  // the browser took over (e.g. the drawer started scrolling)
   el.addEventListener('pointercancel', removeGhost, { signal });
   signal.addEventListener('abort', removeGhost);
 

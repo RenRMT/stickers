@@ -24,23 +24,35 @@ type Pt = { x: number; y: number };
 type Mode =
   | { kind: 'none' }
   | { kind: 'press'; pid: number; at: Pt; type: string; id?: string }
-  | { kind: 'drag'; pid: number; dx: number; dy: number }
+  | { kind: 'drag'; pid: number; id: string; dx: number; dy: number }
   | { kind: 'handle'; pid: number; d0: number; a0: number; r0: number; s0: number }
   | { kind: 'pan'; pid: number; pt: Pt }
   | { kind: 'zoom'; a: number; b: number; d0: number; z0: number; pt: Pt };
 
-export function attachGestures(stage: Stage, signal: AbortSignal) {
+/** Dropping a sticker on the `drawer` puts it back. */
+export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortSignal) {
   const { svg, store } = stage;
   const pointers = new Map<number, Pt>();
   let mode: Mode = { kind: 'none' };
 
-  /** Finish whatever is going on; records undo if a sticker changed. */
-  const stop = () => {
-    const was = mode.kind;
-    mode = { kind: 'none' };
-    if (was === 'handle') stage.lockHandle(false);
-    if (was === 'handle' || was === 'drag') store.end();
+  const overDrawer = (c: Pt) => {
+    const r = drawer.getBoundingClientRect();
+    return c.x >= r.left && c.x <= r.right && c.y >= r.top && c.y <= r.bottom;
   };
+
+  /** Finish whatever is going on; records undo if a sticker changed. `away`: put the dragged sticker back. */
+  const stop = (away = false) => {
+    const was = mode;
+    mode = { kind: 'none' };
+    if (was.kind === 'handle') stage.lockHandle(false);
+    if (was.kind === 'drag') {
+      stage.lift(null);
+      drawer.classList.remove('catching');
+      if (away) store.remove(was.id);
+    }
+    if (was.kind === 'handle' || was.kind === 'drag') store.end();
+  };
+  signal.addEventListener('abort', () => stop());
 
   const startPan = (pid: number) => {
     const c = pointers.get(pid)!;
@@ -104,19 +116,22 @@ export function attachGestures(stage: Stage, signal: AbortSignal) {
       if (Math.hypot(c.x - mode.at.x, c.y - mode.at.y) < SLOP) return;
       const p = store.get(mode.id ?? null);
       if (!p) return startPan(e.pointerId);
-      store.select(p.id);
+      // moving a sticker doesn't bring out its tools, but a selected one stays selected
+      if (store.selected !== p.id) store.select(null);
       store.begin();
+      stage.lift(p.id);
       const pt = stage.toScene(c.x, c.y);
-      mode = { kind: 'drag', pid: e.pointerId, dx: p.x - pt.x, dy: p.y - pt.y };
+      mode = { kind: 'drag', pid: e.pointerId, id: p.id, dx: p.x - pt.x, dy: p.y - pt.y };
       return;
     }
     if (mode.kind === 'pan') return stage.zoomTo(stage.zoom, mode.pt, c.x, c.y);
 
-    const p = store.get(store.selected);
+    const p = store.get(mode.kind === 'drag' ? mode.id : store.selected);
     if (!p) return;
     if (mode.kind === 'drag') {
       const pt = stage.toScene(c.x, c.y);
       Object.assign(p, stage.clamp(pt.x + mode.dx, pt.y + mode.dy));
+      drawer.classList.toggle('catching', overDrawer(c));
     } else {
       const { d, a } = polar(c, p);
       p.s = clampS((mode.s0 * d) / mode.d0);
@@ -140,7 +155,7 @@ export function attachGestures(stage: Stage, signal: AbortSignal) {
       const { at, type, id } = mode;
       store.select(stage.pick(at.x, at.y, type)?.id ?? id ?? null);
     }
-    stop();
+    stop(e.type === 'pointerup' && overDrawer({ x: e.clientX, y: e.clientY }));
   };
   svg.addEventListener('pointerup', up, { signal });
   svg.addEventListener('pointercancel', up, { signal });

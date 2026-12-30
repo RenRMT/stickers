@@ -1,13 +1,15 @@
-// Editor page: toolbar + stage + sticker sheet for one scene, either as a place in My world
+// Editor page: one scene with a drawer full of stickers, either as a place in My world
 // (its own stickers, wishes) or in My creations (every unlocked sticker, unlimited copies).
 
 import { FLOOR_CENTER, viewOf } from '../art/iso';
+import { artUrl } from '../art/map';
+import { SCENES } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
-import { SCENES } from '../art/scenes';
 import { REVIEW, lookOf } from '../progress';
+import { object } from '../shelf';
 import { SceneStore, type Mode } from '../state';
-import { icon } from '../ui';
+import { feltButton } from '../ui';
 import { unlockedStickers } from '../unlocks';
 import { mountEggs } from './eggs';
 import { exportPng } from './export';
@@ -15,57 +17,57 @@ import { attachGestures } from './gestures';
 import { Stage, measureStickers } from './stage';
 import { buildTray } from './tray';
 
+const HEART = `<svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true"><ellipse cx="30" cy="38" rx="20" ry="5" fill="#5e4238" opacity="0.2"/>
+  <path d="M30 38C6 24 11 6 21 6c6 0 9 6 9 6s3-6 9-6c10 0 15 18-9 32Z" fill="#f4a0ae" stroke="#5e4238" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M18 14q2-3 5-3" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+
 export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, signal: AbortSignal) {
   const creative = mode === 'creative';
-  const avatar = avatarSticker() ?? (REVIEW ? sampleAvatar() : null);
-  const me = avatar ? [avatar] : [];
+  const me = avatarSticker() ?? (REVIEW ? sampleAvatar() : undefined);
   const groups = creative ? unlockedStickers() : [];
-  const bonus = creative ? undefined : scene.bonus;
   const look = lookOf(scene);
-  let sheet = [...me, ...(creative ? groups.find((g) => g.scene === scene)! : look).stickers];
-  // stickers that are already in the scene can stay, also when the sheet doesn't offer them (yet)
+  const sheet = creative ? groups.find((g) => g.scene === scene)!.stickers : look.stickers;
+  // stickers that are already in the scene can stay, also when the drawer doesn't offer them (yet)
   const every = (s: SceneDef) => [...s.stickers, ...(s.extended?.stickers ?? []), ...(s.extras ?? []), ...(s.bonus ? [s.bonus] : [])];
-  const defs = new Map([...me, ...(creative ? SCENES : [scene]).flatMap(every)].map((d) => [d.id, d]));
+  const defs = new Map([...(me ? [me] : []), ...(creative ? SCENES : [scene]).flatMap(every)].map((d) => [d.id, d]));
   const store = new SceneStore(mode, scene.id, new Set(defs.keys()), viewOf(look.picture));
   measureStickers([...new Set([
-    ...sheet, ...groups.flatMap((g) => g.stickers), ...(creative ? [] : every(scene)), ...store.placed.map((p) => defs.get(p.sid)!),
+    ...(me ? [me] : []), ...sheet, ...groups.flatMap((g) => g.stickers), ...(creative ? [] : every(scene)), ...store.placed.map((p) => defs.get(p.sid)!),
   ])]);
   const stage = new Stage(scene, store, defs, look);
+  const back = creative ? 'Back to my creations' : 'Back to my world';
 
   root.innerHTML = `
-    <div class="editor" style="--mat:${scene.mat}">
-      <header class="bar">
-        <a class="btn ghost" href="${creative ? '#/creative' : '#/world'}" aria-label="${creative ? 'My creations' : 'My world'}">${icon('back')}<span>${creative ? 'My creations' : 'My world'}</span></a>
-        <h1>${scene.name}</h1>
-        <div class="tools">
-          <button class="btn" data-act="undo" title="Undo (Ctrl+Z)">${icon('undo')}</button>
-          <button class="btn" data-act="redo" title="Redo (Ctrl+Y)">${icon('redo')}</button>
-          <span class="sep"></span>
-          <button class="btn sel" data-act="flip" title="Flip (F)">${icon('flip')}</button>
-          <button class="btn sel" data-act="front" title="Bring forward (])">${icon('front')}</button>
-          <button class="btn sel" data-act="backward" title="Send backward ([)">${icon('backward')}</button>
-          <button class="btn sel danger" data-act="delete" title="${creative ? 'Remove' : 'Put back'} (Delete)">${icon('trash')}</button>
-          <span class="sep"></span>
-          <button class="btn" data-act="reset" title="Start again">${icon('reset')}</button>
-          <button class="btn primary" data-act="export" title="Save picture">${icon('download')}<span>Save picture</span></button>
-        </div>
-      </header>
-      <main class="work">
-        <div class="stage-wrap gingham">
-          <div class="zoom">
-            <button class="btn" data-zoom="fit" title="Show whole scene (0)" aria-label="Show whole scene">${icon('fit')}</button>
-            <button class="btn" data-zoom="out" title="Zoom out (-)" aria-label="Zoom out">${icon('minus')}</button>
-            <button class="btn" data-zoom="in" title="Zoom in (+)" aria-label="Zoom in">${icon('plus')}</button>
+    <div class="editor gingham ${mode}" style="--mat:${scene.mat}">
+      <main class="stage-wrap">
+        <h1 class="sr-only">${scene.name}</h1>
+        <a class="tap back" href="${creative ? '#/creative' : '#/world'}" aria-label="${back}" title="${back}" draggable="false">${object(creative ? 'easel' : 'map', creative ? 66 : 82)}</a>
+        <button type="button" class="tap camera" data-act="export" aria-label="Save picture" title="Save picture">${object('camera', 72)}</button>
+        <div class="corner left">${feltButton('undo', 'cream', 46, 'Undo', 'data-act="undo"')}${feltButton('redo', 'cream', 46, 'Redo', 'data-act="redo"')}</div>
+        <div class="corner right">${feltButton('minus', 'cream', 46, 'Zoom out', 'data-act="out"')}${feltButton('plus', 'cream', 46, 'Zoom in', 'data-act="in"')}</div>
+      </main>
+      <aside class="drawer" aria-label="My stickers">
+        <div class="inside" id="drawer">
+          ${groups.length > 1 ? `<div class="tabs" role="tablist" aria-label="Stickers from">${groups.map((g) =>
+            `<button type="button" role="tab" data-from="${g.scene.id}" aria-label="${g.scene.name}" title="${g.scene.name}" style="--mat:${g.scene.mat}"><img src="${artUrl(`place-${g.scene.id}`)}" alt="" draggable="false"></button>`).join('')}</div>` : ''}
+          <div class="paper">
+            <div class="sheet"></div>
+            <div class="tools" role="group" aria-label="Change this sticker" hidden>
+              ${feltButton('flip', 'lilac', 84, 'Turn around', 'data-act="flip"')}
+              ${feltButton('front', 'blue', 84, 'Bring to front', 'data-act="front"')}
+              ${feltButton('behind', 'blue', 84, 'Put behind', 'data-act="behind"')}
+              ${feltButton('away', 'pink', 84, creative ? 'Take away' : 'Put back', 'data-act="away"')}
+              ${feltButton('done', 'green', 84, 'Done', 'data-act="done"')}
+            </div>
           </div>
         </div>
-        <aside class="sheet" aria-label="My stickers">
-          <div class="sheet-title">My stickers <small></small></div>
-          ${creative && groups.length > 1 ? `<div class="sheet-tabs" role="tablist" aria-label="Stickers from">
-            ${groups.map((g) => `<button role="tab" data-from="${g.scene.id}" style="--mat:${g.scene.mat}">${g.scene.name}</button>`).join('')}</div>` : ''}
-          <div class="tray"></div>
-        </aside>
-      </main>
+        <div class="front">
+          ${feltButton('restart', 'cream', 42, 'Start again', 'data-act="restart"')}
+          <button type="button" class="tap knob" data-act="drawer" aria-controls="drawer">${HEART}</button>
+        </div>
+      </aside>
     </div>`;
+  const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
 
   // ?demo fills an empty scene with every sticker (handy for reviewing artwork)
   // ?egg=<id> sets up just the stickers that trigger one easter egg (handy for reviewing effects)
@@ -88,19 +90,30 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     });
   }
 
-  root.querySelector('.stage-wrap')!.prepend(stage.svg);
+  $('.stage-wrap').prepend(stage.svg);
   stage.resize();
-  const tray = root.querySelector<HTMLElement>('.tray')!;
-  const count = root.querySelector<HTMLElement>('.sheet-title small')!;
+
+  // --- drawer ----------------------------------------------------------------
+  const drawer = $('.drawer'), knob = $('.knob'), sheetEl = $('.sheet'), tools = $('.tools');
+  const setDrawer = (open: boolean) => {
+    drawer.classList.toggle('closed', !open);
+    knob.setAttribute('aria-expanded', String(open));
+    knob.title = open ? 'Close the drawer' : 'Open the sticker drawer';
+    knob.setAttribute('aria-label', knob.title);
+  };
+  setDrawer(true);
+
   const extend = () => {
     const now = lookOf(scene);
-    sheet = [...me, ...now.stickers];
+    setDrawer(false); // more room to see what was hidden
     stage.grow(now);
-    show(sheet, scene.extended!.stickers);
+    show(now.stickers, scene.extended!.stickers);
     update();
   };
   const eggs = creative ? null : mountEggs(root, scene, store, stage, defs, signal, extend);
-  const { show } = buildTray(tray, sheet, store, stage, signal, { bonus, unlocked: eggs?.unlocked, onLocked: eggs?.open });
+  const { show } = buildTray(sheetEl, sheet, store, stage, signal, {
+    me, bonus: creative ? undefined : scene.bonus, unlocked: eggs?.unlocked, onLocked: eggs?.open,
+  });
 
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-from]')];
   const markTab = (id: string) => tabs.forEach((t) => {
@@ -110,11 +123,12 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     if (on) t.scrollIntoView({ block: 'nearest', inline: 'center' });
   });
   const openTab = (t: HTMLButtonElement) => {
+    store.select(null);
     markTab(t.dataset.from!);
-    show([...me, ...groups.find((g) => g.scene.id === t.dataset.from)!.stickers]);
+    show(groups.find((g) => g.scene.id === t.dataset.from)!.stickers);
   };
   markTab(scene.id);
-  const tabRow = root.querySelector<HTMLElement>('.sheet-tabs');
+  const tabRow = root.querySelector<HTMLElement>('.tabs');
   tabRow?.addEventListener('click', (e) => {
     const t = (e.target as Element).closest<HTMLButtonElement>('[data-from]');
     if (t) openTab(t);
@@ -128,16 +142,21 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     openTab(t);
     t.focus();
   }, { signal });
-  attachGestures(stage, signal);
+  attachGestures(stage, drawer, signal);
 
-  const btn = (act: string) => root.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)!;
+  // --- buttons ---------------------------------------------------------------
+  const btn = (act: string) => $<HTMLButtonElement>(`[data-act="${act}"]`);
+  let selected: string | null = null;
   const update = () => {
     stage.render();
     btn('undo').disabled = !store.canUndo;
     btn('redo').disabled = !store.canRedo;
-    root.querySelectorAll<HTMLButtonElement>('.btn.sel').forEach((b) => (b.disabled = !store.selected));
-    const mine = bonus && (eggs?.unlocked() || store.isUsed(bonus.id)) ? [...sheet, bonus] : sheet;
-    count.textContent = creative ? `${store.placed.length} placed` : `${mine.filter((d) => !store.isUsed(d.id)).length} of ${mine.length} left`;
+    btn('restart').disabled = !store.placed.length;
+    // the tools of the selected sticker take the place of the stickers
+    tools.hidden = !store.selected;
+    sheetEl.hidden = !!store.selected;
+    if (store.selected && store.selected !== selected) setDrawer(true);
+    selected = store.selected;
   };
   const off = store.onChange(update);
   signal.addEventListener('abort', () => off());
@@ -146,62 +165,57 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
   const ro = new ResizeObserver(() => stage.resize());
   ro.observe(stage.svg);
   signal.addEventListener('abort', () => ro.disconnect());
-
-  const zoomBtn = (k: string) => root.querySelector<HTMLButtonElement>(`[data-zoom="${k}"]`)!;
-  const zoom = (k?: string) => {
-    if (k === 'in') stage.zoomBy(1.6);
-    else if (k === 'out') stage.zoomBy(1 / 1.6);
-    else if (k === 'fit') stage.setCamera(0, 0, 1);
-  };
   stage.onCamera(() => {
-    zoomBtn('in').disabled = stage.zoom >= stage.maxZoom;
-    zoomBtn('out').disabled = stage.zoom <= 1;
-    zoomBtn('fit').hidden = stage.zoom <= 1;
+    btn('in').disabled = stage.zoom >= stage.maxZoom;
+    btn('out').disabled = stage.zoom <= 1;
   });
-  root.querySelector('.zoom')!.addEventListener('click', (e) => {
-    zoom((e.target as Element).closest<HTMLButtonElement>('[data-zoom]')?.dataset.zoom);
-  }, { signal });
 
-  const act = async (a: string) => {
-    const sel = store.selected;
-    switch (a) {
-      case 'undo': return store.undo();
-      case 'redo': return store.redo();
-      case 'flip': return sel && store.flip(sel);
-      case 'front': return sel && store.reorder(sel, 1);
-      case 'backward': return sel && store.reorder(sel, -1);
-      case 'delete': return sel && store.remove(sel);
-      case 'reset':
-        if (store.placed.length && confirm(creative ? 'Remove all stickers from this scene?' : 'Put all stickers back?')) store.clear();
-        return;
-      case 'export': {
-        store.select(null);
-        const b = btn('export');
-        b.disabled = true;
-        try {
-          await exportPng(stage.svg, stage.visible, scene.mat, `${scene.id}-stickers.png`);
-        } catch (err) {
-          alert('Sorry, the picture could not be saved.');
-          console.error(err);
-        } finally {
-          b.disabled = false;
-        }
-      }
+  const savePicture = async () => {
+    store.select(null);
+    const b = btn('export');
+    b.disabled = true;
+    try {
+      await exportPng(stage.svg, stage.visible, scene.mat, `${scene.id}-stickers.png`);
+    } catch (err) {
+      alert('Sorry, the picture could not be saved.');
+      console.error(err);
+    } finally {
+      b.disabled = false;
     }
   };
-  root.querySelector('.tools')!.addEventListener('click', (e) => {
+  const onSelected = (fn: (id: string) => void) => () => store.selected && fn(store.selected);
+  const acts: Record<string, () => unknown> = {
+    undo: () => store.undo(),
+    redo: () => store.redo(),
+    in: () => stage.zoomBy(1.6),
+    out: () => stage.zoomBy(1 / 1.6),
+    flip: onSelected((id) => store.flip(id)),
+    front: onSelected((id) => store.reorder(id, Infinity)),
+    behind: onSelected((id) => store.reorder(id, -Infinity)),
+    away: onSelected((id) => store.remove(id)),
+    done: () => store.select(null),
+    restart: () => store.clear(),
+    drawer: () => {
+      const closed = drawer.classList.contains('closed');
+      if (!closed) store.select(null);
+      setDrawer(closed);
+    },
+    export: savePicture,
+  };
+  root.querySelector('.editor')!.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-act]');
-    if (b && !b.disabled) act(b.dataset.act!);
+    if (b && !b.disabled) acts[b.dataset.act!]();
   }, { signal });
 
   window.addEventListener('keydown', (e) => {
-    if ((e.target as Element).closest('input, textarea')) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); return e.shiftKey ? store.redo() : store.undo(); }
     if (mod && k === 'y') { e.preventDefault(); return store.redo(); }
-    const z = ({ '+': 'in', '=': 'in', '-': 'out', '0': 'fit' } as Record<string, string>)[e.key];
-    if (!mod && z) return zoom(z);
+    if (mod) return;
+    if (e.key === '+' || e.key === '=') return acts.in();
+    if (e.key === '-') return acts.out();
+    if (e.key === '0') return stage.setCamera(0, 0, 1);
     const p = store.get(store.selected);
     if (!p) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return store.remove(p.id); }

@@ -16,7 +16,7 @@ export const TOUCH = 44;
 const MOUSE_TARGET = 24;
 
 /** Resize handle: radius, and distance outside the frame corner (pixels). */
-const HANDLE_R = 14, HANDLE_GAP = 8;
+const HANDLE_R = 19, HANDLE_GAP = 4;
 
 type Pt = { x: number; y: number };
 
@@ -64,8 +64,8 @@ export class Stage {
   private view: View;
   private cam: { cx: number; cy: number; zoom: number };
   private glide = 0;
-  /** stage element size in screen pixels */
-  private size = { w: 0, h: 0 };
+  /** stage element size in screen pixels, and what the controls over it keep free of the picture at the top and bottom */
+  private size = { w: 0, h: 0, top: 0, bottom: 0 };
   private frame = 0;
   private cameraListeners = new Set<() => void>();
   /** resize handle corner; kept while the handle is being dragged */
@@ -135,14 +135,25 @@ export class Stage {
 
   /** Call when the stage element changes size. */
   resize() {
-    const r = this.svg.getBoundingClientRect();
-    this.size = { w: r.width, h: r.height };
+    const r = this.svg.getBoundingClientRect(), css = getComputedStyle(this.svg);
+    const pad = (side: string) => parseFloat(css.getPropertyValue(`--pad-${side}`)) || 0;
+    this.size = { w: r.width, h: r.height, top: pad('top'), bottom: pad('bottom') };
     this.look(this.cam.cx, this.cam.cy, this.cam.zoom);
+  }
+
+  /** Height of the part of the stage that the picture fits in. */
+  private get free() {
+    return Math.max(1, this.size.h - this.size.top - this.size.bottom);
+  }
+
+  /** Middle of that part, in pixels from the top left corner of the stage. */
+  private get middle(): Pt {
+    return { x: this.size.w / 2, y: this.size.top + this.free / 2 };
   }
 
   /** Screen pixels per scene unit. */
   pxPerUnit(zoom = this.cam.zoom) {
-    return (Math.min(this.size.w / this.view.w, this.size.h / this.view.h) || 1) * zoom;
+    return (Math.min(this.size.w / this.view.w, this.free / this.view.h) || 1) * zoom;
   }
 
   /** Look at a scene point; keeps the room filling the stage. */
@@ -156,7 +167,7 @@ export class Stage {
     const k = this.pxPerUnit(zoom), v = this.view;
     const axis = (c: number, start: number, len: number, shown: number) =>
       shown >= len ? start + len / 2 : Math.max(start + shown / 2, Math.min(start + len - shown / 2, c));
-    this.cam = { cx: axis(cx, v.x, v.w, this.size.w / k), cy: axis(cy, v.y, v.h, this.size.h / k), zoom };
+    this.cam = { cx: axis(cx, v.x, v.w, this.size.w / k), cy: axis(cy, v.y, v.h, this.free / k), zoom };
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
       this.applyCamera();
@@ -165,9 +176,9 @@ export class Stage {
 
   private applyCamera() {
     const { cx, cy } = this.cam, k = this.pxPerUnit();
-    const w = this.size.w / k, h = this.size.h / k;
+    const w = this.size.w / k, h = this.size.h / k, mid = this.middle;
     if (!w || !h) return;
-    this.svg.setAttribute('viewBox', `${(cx - w / 2).toFixed(2)} ${(cy - h / 2).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+    this.svg.setAttribute('viewBox', `${(cx - mid.x / k).toFixed(2)} ${(cy - mid.y / k).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
     this.renderSelection();
     for (const fn of this.cameraListeners) fn();
   }
@@ -175,8 +186,8 @@ export class Stage {
   /** Zoom so that scene point `pt` sits under a client (screen) point. */
   zoomTo(zoom: number, pt: Pt, clientX: number, clientY: number) {
     zoom = Math.max(1, Math.min(this.maxZoom, zoom));
-    const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit(zoom);
-    this.setCamera(pt.x - (clientX - r.left - r.width / 2) / k, pt.y - (clientY - r.top - r.height / 2) / k, zoom);
+    const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit(zoom), mid = this.middle;
+    this.setCamera(pt.x - (clientX - r.left - mid.x) / k, pt.y - (clientY - r.top - mid.y) / k, zoom);
   }
 
   /** Zoom in or out around the selected sticker, or the middle of the view. */
@@ -194,8 +205,8 @@ export class Stage {
 
   /** Client (screen) coordinates -> scene coordinates. */
   toScene(clientX: number, clientY: number): Pt {
-    const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit();
-    return { x: this.cam.cx + (clientX - r.left - r.width / 2) / k, y: this.cam.cy + (clientY - r.top - r.height / 2) / k };
+    const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit(), mid = this.middle;
+    return { x: this.cam.cx + (clientX - r.left - mid.x) / k, y: this.cam.cy + (clientY - r.top - mid.y) / k };
   }
 
   /** Is the client point over the visible scene area? */
@@ -289,14 +300,22 @@ export class Stage {
   /** Prefer the bottom-right corner, unless the handle would be off screen there. */
   private placeHandle(p: Placed, hw: number, hh: number) {
     if (this.cornerLocked) return;
-    const k = this.pxPerUnit(), a = (p.r * Math.PI) / 180;
-    const cx = (p.x - this.cam.cx) * k, cy = (p.y - this.cam.cy) * k;
+    const k = this.pxPerUnit(), a = (p.r * Math.PI) / 180, mid = this.middle;
+    const cx = (p.x - this.cam.cx) * k + mid.x, cy = (p.y - this.cam.cy) * k + mid.y;
+    const within = (at: number, size: number) => at >= HANDLE_R && at <= size - HANDLE_R;
     const corners: Array<[number, number]> = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
     this.corner = corners.find(([sx, sy]) => {
       const x = sx * (hw + HANDLE_GAP), y = sy * (hh + HANDLE_GAP);
-      return Math.abs(cx + x * Math.cos(a) - y * Math.sin(a)) <= this.size.w / 2 - HANDLE_R &&
-        Math.abs(cy + x * Math.sin(a) + y * Math.cos(a)) <= this.size.h / 2 - HANDLE_R;
+      return within(cx + x * Math.cos(a) - y * Math.sin(a), this.size.w) && within(cy + x * Math.sin(a) + y * Math.cos(a), this.size.h);
     }) ?? corners[0];
+  }
+
+  /** Hold a sticker above the scene while it is dragged; null lets go. */
+  lift(id: string | null) {
+    this.nodes.get(this.store.moving ?? '')?.classList.remove('lifted');
+    this.store.moving = id;
+    this.nodes.get(id ?? '')?.classList.add('lifted');
+    this.renderSelection();
   }
 
   render() {
@@ -331,7 +350,7 @@ export class Stage {
 
   private renderSelection() {
     const p = this.store.get(this.store.selected);
-    if (!p) {
+    if (!p || p.id === this.store.moving) {
       this.ui.innerHTML = '';
       return;
     }
@@ -340,19 +359,16 @@ export class Stage {
     this.placeHandle(p, hw, hh);
     const w = hw * unit, h = hh * unit;
     const hx = this.corner[0] * (hw + HANDLE_GAP) * unit, hy = this.corner[1] * (hh + HANDLE_GAP) * unit;
-    // double arrow pointing toward and away from the sticker
-    const turn = this.corner[0] * this.corner[1] > 0 ? 45 : -45;
-    const sw = 2 * unit;
+    // the double arrow points toward and away from the sticker
+    const mirrored = this.corner[0] * this.corner[1] < 0;
     this.ui.innerHTML = `
       <g transform="translate(${p.x} ${p.y}) rotate(${p.r})">
-        <rect x="${-w}" y="${-h}" width="${w * 2}" height="${h * 2}" rx="${6 * unit}" fill="none"
-          stroke="#fff" stroke-width="${sw * 2.5}" opacity="0.9"/>
-        <rect x="${-w}" y="${-h}" width="${w * 2}" height="${h * 2}" rx="${6 * unit}" fill="none"
-          stroke="#7a5cff" stroke-width="${sw}" stroke-dasharray="${6 * unit} ${5 * unit}"/>
-        <g transform="translate(${hx} ${hy}) rotate(${turn}) scale(${unit})">
-          <circle r="${HANDLE_R}" fill="#7a5cff" stroke="#fff" stroke-width="2.5"/>
-          <path d="M-7 0 H7 M-3.5 -3.5 L-7 0 L-3.5 3.5 M3.5 -3.5 L7 0 L3.5 3.5" fill="none" stroke="#fff"
-            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="${-w}" y="${-h}" width="${w * 2}" height="${h * 2}" rx="${18 * unit}" fill="none"
+          stroke="#5e4238" stroke-width="${3 * unit}" stroke-dasharray="${9 * unit} ${6 * unit}"/>
+        <g transform="translate(${hx} ${hy}) scale(${mirrored ? -unit : unit} ${unit})">
+          <circle r="${HANDLE_R - 1.5}" fill="#f9c7a4" stroke="#5e4238" stroke-width="3"/>
+          <path transform="scale(0.5) translate(-24 -24)" d="M12 12L36 36M12 24V12H24M36 24V36H24" fill="none" stroke="#5e4238"
+            stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
       </g>`;
   }

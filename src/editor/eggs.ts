@@ -1,12 +1,15 @@
 // Easter eggs in the editor, called "wishes" in the app: evaluates the scene's eggs after every finished
-// change, draws their effects on the stage, records which ones came true, and announces what that unlocks.
+// change, draws their effects on the stage, records which ones came true, and tells the player in pictures:
+// with buttons on the ribbon at the top, on the card behind it, and in short news under it.
 
+import { artUrl } from '../art/map';
 import type { SceneDef, StickerDef } from '../art/types';
-import { World, geo, type Geo, type Kind } from '../eggs/engine';
+import { World, geo, type EggDef, type Geo, type Kind } from '../eggs/engine';
 import { WISHES_NEEDED, foundEggs, isExtended, nextScene, recordEggs, secretWish } from '../progress';
+import { object } from '../shelf';
 import type { SceneStore } from '../state';
+import { felt, icon, sewn } from '../ui';
 import { SVGNS, type Stage } from './stage';
-import { icon } from '../ui';
 import { thumb } from './tray';
 
 const KIND: Record<Kind, string> = {
@@ -16,15 +19,13 @@ const KIND: Record<Kind, string> = {
   group: 'All together',
 };
 
-/** Gift box: the toolbar, toast and card icon for wishes. Box and lid take the CSS fill. */
-export const SURPRISE_ICON =
-  '<svg class="gift" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11 H19.5 V20.5 H4.5 Z"/><path d="M3 7.5 H21 V11 H3 Z"/>' +
-  '<path style="fill:none" d="M12 7.5 V20.5 M12 7.5 C10.5 3.5 6 3.5 7 6 C7.6 7.3 10 7.5 12 7.5 C14 7.5 16.4 7.3 17 6 C18 3.5 13.5 3.5 12 7.5"/></svg>';
+const button = (on: boolean, size: number) => `<svg width="${size}" height="${size}" viewBox="-12.5 -12.5 25 25" aria-hidden="true">${sewn(on, 0, 0)}</svg>`;
+const mystery = '<span class="mystery">?</span>';
 
 export interface EggsHandle {
   /** every wish came true, so the bonus sticker is available */
   unlocked(): boolean;
-  /** show the list of wishes */
+  /** show the card with the wishes */
   open(): void;
 }
 
@@ -42,81 +43,103 @@ export function mountEggs(
   const next = nextScene(scene);
   const enough = () => found.size >= WISHES_NEEDED;
   /** the last wish stays a secret until the others came true */
-  const secret = secretWish(scene)!;
+  const isSecret = (e: EggDef) => e === secretWish(scene) && !enough() && !found.has(e.id);
   const more = scene.extended;
   let extended = isExtended(scene);
 
-  // --- header button + panel ---------------------------------------------------------
-  root.querySelector('.bar h1')!.insertAdjacentHTML('afterend', `
-    <div class="eggs">
-      <button class="btn egg-btn" aria-expanded="false" aria-haspopup="dialog" title="My wishes" aria-label="My wishes">${SURPRISE_ICON}<span class="n"></span></button>
-      <div class="egg-panel" role="dialog" aria-label="My wishes" hidden></div>
-    </div>`);
-  const wrap = root.querySelector<HTMLElement>('.eggs')!;
-  const btn = wrap.querySelector<HTMLButtonElement>('.egg-btn')!;
-  const panel = wrap.querySelector<HTMLElement>('.egg-panel')!;
+  root.querySelector('.stage-wrap')!.insertAdjacentHTML('beforeend', `
+    <button type="button" class="veil" aria-label="Close my wishes" tabindex="-1" hidden></button>
+    <button type="button" class="ribbon tap" aria-haspopup="dialog" aria-expanded="false" title="My wishes"></button>
+    <div class="news" role="status"></div>
+    <div class="wishes" role="dialog" aria-label="My wishes" tabindex="-1" hidden></div>`);
+  const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+  const ribbon = $<HTMLButtonElement>('.ribbon'), card = $('.wishes'), veil = $('.veil'), news = $('.news');
 
-  const renderButton = () => {
-    btn.querySelector('.n')!.textContent = `${found.size}/${eggs.length}`;
-    btn.classList.toggle('done', unlocked());
+  // --- ribbon ------------------------------------------------------------------------
+  const renderRibbon = () => {
+    // two buttons on each side of the gift
+    const at = eggs.map((_, i) => (i < eggs.length / 2 ? 31 + i * 30 : 165 - (eggs.length - 1 - i) * 30));
+    ribbon.setAttribute('aria-label', `My wishes: ${found.size} of ${eggs.length} came true`);
+    ribbon.innerHTML = `<svg viewBox="0 0 196 66" aria-hidden="true"><g filter="url(#stk)">
+        <path d="M5 17H191L182 33 191 49H5L14 33Z" fill="#fbe6c2" stroke="#5e4238" stroke-width="3" stroke-linejoin="round"/></g>
+        ${at.map((x, i) => sewn(i < found.size, x, 33, 9)).join('')}</svg>${object('gift', 50)}`;
   };
 
-  const renderPanel = () => {
-    const b = scene.bonus;
-    panel.innerHTML = `
-      <h2>My wishes</h2>
-      <p class="sub">${next && !enough() ? `Make any ${WISHES_NEEDED} come true to open the next place on the map.` : 'Place stickers in just the right way to make them come true.'}</p>
-      <ul>${eggs.map((e) => found.has(e.id)
-        ? `<li class="found"><span class="mark">✓</span><span><b>${e.title}</b><small>${KIND[e.kind]}</small></span></li>`
-        : e === secret && !enough()
-          ? '<li><span class="mark">?</span><span>???<small>A secret wish</small></span></li>'
-          : `<li><span class="mark">?</span><span>${e.hint}<small>${KIND[e.kind]}</small></span></li>`).join('')}
-      </ul>
-      ${more ? `<div class="more-row${extended ? ' open' : ''}">${icon(extended ? 'fit' : 'lock')}<span>${extended
-        ? `You found <b>${more.place}</b>!`
-        : 'The secret wish opens a <b>hidden part</b> of this place, with new stickers.'}</span></div>` : ''}
-      ${b ? `<div class="bonus-row${unlocked() ? ' open' : ''}">${thumb(b)}<span>${unlocked()
-        ? `<b>${b.name}</b> is waiting in <b>My stickers</b>!`
-        : `Make all ${eggs.length} wishes come true for a bonus sticker.`}</span></div>` : ''}
-      ${next && enough() ? `<a class="btn primary to-map" href="#/world">${next.name} is open! Go to the map</a>` : ''}`;
+  // --- card --------------------------------------------------------------------------
+  let chosen: EggDef | undefined;
+  const tile = (sid: string | null) => {
+    const def = sid && defs.get(sid);
+    return `<span class="tile">${def ? thumb(def) : mystery}</span>`;
+  };
+  const renderCard = () => {
+    const rows = eggs.map((e, i) => {
+      const done = found.has(e.id), secret = isSecret(e);
+      const seen = (n: 0 | 1) => (done || (!secret && e.clue === n) ? e.cast[n] : null);
+      return `<button type="button" class="wish tap" data-wish="${i}" aria-pressed="${e === chosen}" aria-label="${done ? `${e.title}, came true` : secret ? 'A secret wish' : `${KIND[e.kind]}: ${e.hint}`}">
+        ${tile(seen(0))}${secret ? '<b class="dots">…</b>' : icon(e.kind)}${tile(seen(1))}${button(done, 44)}</button>`;
+    }).join('');
+    const place = next && `<img src="${artUrl(`place-${next.id}`)}" alt="">`;
+    const count = (i: number): string => button(i < found.size, 28);
+    const last = Array.from({ length: Math.max(0, eggs.length - WISHES_NEEDED) }, (_, i) => count(WISHES_NEEDED + i)).join('');
+    const bonus = scene.bonus && (unlocked() ? thumb(scene.bonus) : mystery);
+    const told = `${next ? (enough() ? `${next.name} is open.` : 'Three wishes open the next place.') : ''} All four give a bonus sticker.`;
+    card.innerHTML = `<svg class="tip" width="40" height="22" viewBox="0 0 40 22" aria-hidden="true"><path d="M2 22 20 3 38 22" fill="#fbe6c2" stroke="#5e4238" stroke-width="3" stroke-linejoin="round"/></svg>
+      <div class="patch"><div class="scroll">${rows}
+        <p class="riddle" aria-live="polite">${!chosen ? '' : isSecret(chosen) ? 'A secret wish.' : found.has(chosen.id) ? chosen.title : chosen.hint}</p>
+        <div class="track" role="img" aria-label="${told.trim()}">${[0, 1, 2].map((i) => count(i)).join('')}${place ?? ''}${last}<span class="tile bonus">${bonus ?? ''}</span></div>
+      </div></div>`;
   };
 
   const setOpen = (open: boolean) => {
-    if (open) renderPanel();
-    panel.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
+    if (open === !card.hidden) return;
+    if (open) {
+      store.select(null);
+      chosen = eggs.find((e) => !found.has(e.id)) ?? eggs[0];
+      renderCard();
+    }
+    card.hidden = veil.hidden = !open;
+    ribbon.setAttribute('aria-expanded', String(open));
+    (open ? card : ribbon).focus({ preventScroll: true });
   };
-  btn.addEventListener('click', () => setOpen(panel.hidden !== false), { signal });
-  window.addEventListener('pointerdown', (e) => {
-    if (!panel.hidden && !wrap.contains(e.target as Node)) setOpen(false);
+  ribbon.addEventListener('click', () => setOpen(!!card.hidden), { signal });
+  veil.addEventListener('click', () => setOpen(false), { signal });
+  card.addEventListener('click', (e) => {
+    const i = (e.target as Element).closest<HTMLElement>('[data-wish]')?.dataset.wish;
+    if (!i) return;
+    chosen = eggs[+i];
+    renderCard();
+    card.querySelector<HTMLElement>(`[data-wish="${i}"]`)!.focus({ preventScroll: true });
   }, { signal });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !panel.hidden) setOpen(false);
+    if (card.hidden) return;
+    if (e.key === 'Escape') setOpen(false);
+    // the shortcuts of the editor wait until the card is closed
+    if (e.key !== 'Tab') e.stopImmediatePropagation();
   }, { signal });
 
-  // --- toasts ------------------------------------------------------------------------
-  const toasts = document.createElement('div');
-  toasts.className = 'toasts';
-  toasts.setAttribute('role', 'status');
-  root.querySelector('.stage-wrap')!.appendChild(toasts);
+  // --- news --------------------------------------------------------------------------
   const queue: Array<{ html: string; ms: number }> = [];
   let showing = false;
-  const nextToast = () => {
+  const nextNews = () => {
     const item = queue.shift();
     showing = !!item;
     if (!item || signal.aborted) return;
-    const t = document.createElement('div');
-    t.className = 'toast';
-    t.innerHTML = item.html;
-    toasts.appendChild(t);
+    news.innerHTML = item.html;
+    const el = news.firstElementChild!;
     setTimeout(() => {
-      t.classList.add('out');
-      setTimeout(() => { t.remove(); nextToast(); }, 300);
+      el.classList.add('out');
+      setTimeout(() => { el.remove(); nextNews(); }, 300);
     }, item.ms);
   };
-  const toast = (html: string, ms = 2800) => {
-    queue.push({ html, ms });
-    if (!showing) nextToast();
+  const tell = (html: string, text: string, ms = 2800) => {
+    queue.push({ html: `<div class="patch">${html}<span class="sr-only">${text}</span></div>`, ms });
+    if (!showing) nextNews();
+  };
+
+  const tellWish = (e: EggDef, hit: Geo[]) => {
+    // of a big group, show the stickers that stand for it on the card
+    const [a, b] = [...hit].sort((x, y) => +e.cast.includes(y.p.sid) - +e.cast.includes(x.p.sid));
+    tell(`<span class="tile">${thumb(a.def)}</span>${icon(e.kind)}<span class="tile">${thumb(b.def)}</span>${button(true, 48)}`, `A wish came true: ${e.title}.`);
   };
 
   // --- evaluation + effects ------------------------------------------------------------
@@ -160,37 +183,37 @@ export function mountEggs(
     const fresh = eggs.filter((e) => now.has(e.id) && !wasActive.has(e.id) && !found.has(e.id));
     wasActive = new Set(now.keys());
     if (!fresh.length) return;
-    const before = found.size, wasExtended = extended;
+    const before = found.size;
     for (const e of fresh) {
       found.add(e.id);
-      toast(`${SURPRISE_ICON}<span>A wish came true: <b>${e.title}</b> <small>${found.size} of ${eggs.length}</small></span>`);
+      tellWish(e, now.get(e.id)!);
     }
     recordEggs(scene, fresh.map((e) => e.id));
-    extended = isExtended(scene);
-    if (more && extended && !wasExtended) {
-      toast(`${icon('fit')}<span>You found <b>${more.place}</b>, and ${more.stickers.length} new stickers!</span>`, 5000);
+    renderRibbon();
+    if (more && !extended && isExtended(scene)) {
+      extended = true;
       queueMicrotask(() => !signal.aborted && onExtend()); // after the page is complete
     }
-    renderButton();
-    if (!panel.hidden) renderPanel();
-    if (next && before < WISHES_NEEDED && enough()) {
-      toast(`${SURPRISE_ICON}<span><b>${next.name}</b> is open!</span><a class="btn primary" href="#/world">Go to the map</a>`, 9000);
-    }
     if (unlocked() && scene.bonus) {
-      toast(`${thumb(scene.bonus)}<span>All wishes came true! <b>${scene.bonus.name}</b> is now in <b>My stickers</b>.</span>`);
-      queueMicrotask(() => store.emit()); // let the tray show the new sticker
+      tell(`${eggs.map(() => button(true, 38)).join('')}<span class="tile bonus">${thumb(scene.bonus)}</span>`,
+        `All wishes came true! ${more ? `You found ${more.place}, with new stickers. ` : ''}Your bonus sticker is ${scene.bonus.name}.`, 5000);
+      queueMicrotask(() => store.emit()); // let the drawer show the new sticker
+    }
+    if (next && before < WISHES_NEEDED && enough()) {
+      tell(`<img src="${artUrl(`place-${next.id}`)}" alt=""><a class="tap" href="#/world" aria-label="${next.name} is open. Go to the map" title="Go to the map">${felt('go', 'green', 78)}</a>`,
+        `${next.name} is open!`, 9000);
     }
   };
 
-  /** While a sticker is being dragged, hide the effects attached to it until it is let go. */
+  /** While a sticker is being changed, hide the effects attached to it until it is let go. */
   const hideMoving = () => {
-    const sel = store.selected;
-    for (const s of shown.values()) s.node.style.display = sel && s.ids.includes(sel) ? 'none' : '';
+    const id = store.moving ?? store.selected;
+    for (const s of shown.values()) s.node.style.display = id && s.ids.includes(id) ? 'none' : '';
   };
 
   const off = store.onChange(() => (store.busy ? hideMoving() : evaluate()));
   signal.addEventListener('abort', () => off());
-  renderButton();
+  renderRibbon();
   evaluate();
 
   return { unlocked, open: () => setOpen(true) };

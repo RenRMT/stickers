@@ -142,7 +142,7 @@ export const EGGS: Record<string, EggDef[]> = {
   museum: [
     near({
       id: 'bone', title: 'Missing piece', hint: 'The dinosaur skeleton seems to be missing a bone.',
-      a: 'mus-mouse-bone', b: 'mus-skeleton',
+      a: 'mus-mouse-bone', b: 'mus-skeleton', clue: 1,
       fx: (mouse, dino) => say(mouse, 'Found it!') + sparkles(dino),
     }),
     facing({
