@@ -116,7 +116,7 @@ Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Draw the background
 Make it like any other scene, with these differences:
 
 - Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
-- It needs no entry in `SPOTS`: all events share `EVENT_SPOT` in `src/art/map.ts`. Don't paint the building on `island.webp`; only add `place-<id>.svg`. `place-newyear.svg` is a placeholder until its own sticker is ready.
+- It needs no entry in `SPOTS`: all events share `EVENT_SPOT` in `src/art/map.ts`. Don't paint the building on `island.webp`; only add `place-<id>.svg`.
 - Leave past events in the list. Without the scene, players lose its stickers and wishes.
 
 ### Adding an unlock
