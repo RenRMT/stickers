@@ -72,7 +72,7 @@ function vetBg() {
     faceY(SD, SH0, R(1, -SHH + 3, SW0 - 2, SHH - 6, 1, '#fff3e6', { s: false }) + [-4, -28, -52].map((y) => R(0, y - 3, SW0, 3, 0, '#b5743f', { s: false })).join('') +
       goods(-7, 0) + goods(-31, 2) + goods(-55, 4));
   const front = desk + deskFront + sprites([{ x: 74, y: 12, h: 44, svg: monitor }]) + bench + shelf;
-  return room({ mat: '#8fcfc0', left: '#d9f2ea', right: '#fff3e6', floor: '#eef6f8', leftDecor: left, rightDecor: right, floorDecor: tiles('#eef6f8', '#e0eef2', 10) + R(36, 56, 48, 40, 14, '#ffe3ec', { s: false }) + R(39, 59, 42, 34, 11, 'none', { s: '#ff9fb2', sw: 1.4 }) + paw(60, 76, 5, '#ffffff') +
+  return room({ left: '#d9f2ea', right: '#fff3e6', floor: '#eef6f8', leftDecor: left, rightDecor: right, floorDecor: tiles('#eef6f8', '#e0eef2', 10) + R(36, 56, 48, 40, 14, '#ffe3ec', { s: false }) + R(39, 59, 42, 34, 11, 'none', { s: '#ff9fb2', sw: 1.4 }) + paw(60, 76, 5, '#ffffff') +
       [[52, 140], [60, 132], [56, 122], [64, 114], [58, 104]].map(([x, y]) => paw(x, y, 1.6, '#cfe6df')).join(''), front });
 }
 

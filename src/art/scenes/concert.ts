@@ -78,7 +78,7 @@ function concertBg() {
     return P(`M${lx - 6} ${ly} L${lx + 6} ${ly} L${sx + 56} ${sy} L${sx - 56} ${sy} Z`, c, { s: false, op: 0.13 });
   }).join('');
   return room({
-    mat: '#2d2a3e', left: '#3a3150', right: '#433a5c', floor: '#2b2633',
+    left: '#3a3150', right: '#433a5c', floor: '#2b2633',
     leftDecor: left, rightDecor: right,
     floorDecor: tiles('#2b2633', '#302a3a', 15) + scatter(8, 40, (r) => R(80 + r() * 66, 8 + r() * 138, 1.8, 1.2, 0.4, ['#ff6b8b', '#7ff0e6', '#ffe066', '#c9b3ff'][Math.floor(r() * 4)], { s: false })) +
       scatter(9, 30, (r) => R(8 + r() * 70, 80 + r() * 66, 1.8, 1.2, 0.4, ['#ff6b8b', '#7ff0e6', '#ffe066', '#c9b3ff'][Math.floor(r() * 4)], { s: false })),

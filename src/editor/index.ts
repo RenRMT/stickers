@@ -1,12 +1,12 @@
 // Editor page: toolbar + stage + sticker sheet for one scene.
 
-import { FLOOR_CENTER } from '../art/iso';
+import { FLOOR_CENTER, VIEW, clampToView } from '../art/iso';
 import type { SceneDef } from '../art/types';
 import { SceneStore } from '../state';
 import { mountEggs } from './eggs';
 import { exportPng } from './export';
 import { attachGestures } from './gestures';
-import { Stage, measureStickers } from './stage';
+import { MAX_ZOOM, Stage, measureStickers } from './stage';
 import { buildTray } from './tray';
 
 const ICONS: Record<string, string> = {
@@ -18,6 +18,9 @@ const ICONS: Record<string, string> = {
   backward: 'M9 5 H19 V15 H9 Z M5 9 V19 H15',
   trash: 'M5 7 H19 M10 7 V4 H14 V7 M7 7 L8 20 H16 L17 7',
   download: 'M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19',
+  plus: 'M12 5 V19 M5 12 H19',
+  minus: 'M5 12 H19',
+  fit: 'M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15',
   reset: 'M4 12 A8 8 0 1 0 7 6 M4 4 V9 H9',
 };
 const icon = (k: string) =>
@@ -49,7 +52,13 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
         </div>
       </header>
       <main class="work">
-        <div class="stage-wrap"></div>
+        <div class="stage-wrap">
+          <div class="zoom">
+            <button class="btn" data-zoom="fit" title="Show whole scene (0)" aria-label="Show whole scene">${icon('fit')}</button>
+            <button class="btn" data-zoom="out" title="Zoom out (-)" aria-label="Zoom out">${icon('minus')}</button>
+            <button class="btn" data-zoom="in" title="Zoom in (+)" aria-label="Zoom in">${icon('plus')}</button>
+          </div>
+        </div>
         <aside class="sheet" aria-label="Sticker sheet">
           <div class="sheet-title">Sticker sheet <small></small></div>
           <div class="tray"></div>
@@ -73,12 +82,13 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
   } else if (demo && !store.placed.length) {
     const cols = 6;
     scene.stickers.forEach((d, i) => {
-      const x = 170 + (i % cols) * 230, y = 260 + Math.floor(i / cols) * 300;
+      const x = VIEW.x + 110 + (i % cols) * ((VIEW.w - 220) / (cols - 1)), y = 260 + Math.floor(i / cols) * 300;
       store.placed.push({ id: 'demo' + i, sid: d.id, x, y, r: 0, s: d.scale, f: false });
     });
   }
 
-  root.querySelector('.stage-wrap')!.appendChild(stage.svg);
+  root.querySelector('.stage-wrap')!.prepend(stage.svg);
+  stage.resize();
   const tray = root.querySelector<HTMLElement>('.tray')!;
   const count = root.querySelector<HTMLElement>('.sheet-title small')!;
   const eggs = mountEggs(root, scene, store, stage, defs, signal, !demo);
@@ -98,10 +108,24 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
   signal.addEventListener('abort', () => off());
   update();
 
-  // re-render selection handles when the stage changes size
-  const ro = new ResizeObserver(() => stage.render());
+  const ro = new ResizeObserver(() => stage.resize());
   ro.observe(stage.svg);
   signal.addEventListener('abort', () => ro.disconnect());
+
+  const zoomBtn = (k: string) => root.querySelector<HTMLButtonElement>(`[data-zoom="${k}"]`)!;
+  const zoom = (k?: string) => {
+    if (k === 'in') stage.zoomBy(1.6);
+    else if (k === 'out') stage.zoomBy(1 / 1.6);
+    else if (k === 'fit') stage.setCamera(0, 0, 1);
+  };
+  stage.onCamera(() => {
+    zoomBtn('in').disabled = stage.zoom >= MAX_ZOOM;
+    zoomBtn('out').disabled = stage.zoom <= 1;
+    zoomBtn('fit').hidden = stage.zoom <= 1;
+  });
+  root.querySelector('.zoom')!.addEventListener('click', (e) => {
+    zoom((e.target as Element).closest<HTMLButtonElement>('[data-zoom]')?.dataset.zoom);
+  }, { signal });
 
   const act = async (a: string) => {
     const sel = store.selected;
@@ -141,6 +165,8 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
     const k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); return e.shiftKey ? store.redo() : store.undo(); }
     if (mod && k === 'y') { e.preventDefault(); return store.redo(); }
+    const z = ({ '+': 'in', '=': 'in', '-': 'out', '0': 'fit' } as Record<string, string>)[e.key];
+    if (!mod && z) return zoom(z);
     const p = store.get(store.selected);
     if (!p) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return store.remove(p.id); }
@@ -152,7 +178,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
     const nudge: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     if (nudge[e.key]) {
       e.preventDefault();
-      store.change(() => { p.x += nudge[e.key][0]; p.y += nudge[e.key][1]; });
+      store.change(() => Object.assign(p, clampToView(p.x + nudge[e.key][0], p.y + nudge[e.key][1])));
     }
   }, { signal });
 }

@@ -94,7 +94,7 @@ function museumBg() {
   const dig = ring[0].svg + ring[1].svg + rope(0, 1) + rope(0, 3) + digPit + ladder + ring[3].svg + ring[2].svg + rope(1, 2) + rope(3, 2) +
     onFloor(L(`M${PX} ${PY + 18} H${PX + PW} M${PX} ${PY + 36} H${PX + PW} M${PX + 15} ${PY} V${PY + PDp} M${PX + 30} ${PY} V${PY + PDp}`, '#fff8ee', 1, { op: 0.8 }));
   const front = dig + plinth(6, 22) + plinth(6, 98);
-  return room({ mat: '#c9a46a', left: '#f6ead3', right: '#e6d3b3', floor: '#efe6d8', leftDecor: left, rightDecor: right, floorDecor: floor, front });
+  return room({ left: '#f6ead3', right: '#e6d3b3', floor: '#efe6d8', leftDecor: left, rightDecor: right, floorDecor: floor, front });
 }
 
 export const museum: SceneDef = {

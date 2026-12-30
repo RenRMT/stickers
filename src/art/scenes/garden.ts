@@ -64,7 +64,7 @@ function gardenBg() {
     faceY(18, 64, R(3, -38, 26, 30, 1.5, '#5c3d2e', { sw: 1.6 }) + R(31, -38, 26, 30, 1.5, '#5c3d2e', { sw: 1.6 }) +
       R(6, -16, 7, 8, 1.5, '#e9a87a', { sw: 1.2 }) + R(14, -14, 6, 6, 1.5, '#e9a87a', { sw: 1.2 }) + R(36, -20, 14, 12, 2, '#c9a46a', { sw: 1.2 }) + L('M38 -20 l3 -5 M44 -20 l1 -6', '#5aa84a', 1.6));
   const front = bench + raisedBeds;
-  return room({ mat: '#9ccf8a', left: '#d8f3ea', right: '#d8f3ea', floor: '#e2c7a2', leftDecor: glass(1, LEFT), rightDecor: glass(2, RIGHT), floorDecor: floor, front });
+  return room({ left: '#d8f3ea', right: '#d8f3ea', floor: '#e2c7a2', leftDecor: glass(1, LEFT), rightDecor: glass(2, RIGHT), floorDecor: floor, front });
 }
 
 export const garden: SceneDef = {

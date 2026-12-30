@@ -28,13 +28,15 @@ Add `?egg=<id>` (for example `http://localhost:5173/?egg=mallow#/s/camp`) to an 
 | Action | Mouse / keyboard | Touch |
 | --- | --- | --- |
 | Add sticker | Drag from sheet, or click it | Drag up from sheet, or tap it |
-| Move | Drag | Drag |
-| Rotate + resize | Wheel = resize, Shift+wheel = rotate | Two-finger pinch/twist |
+| Move | Drag | Drag (small stickers: anywhere in the frame) |
+| Rotate + resize | Drag the round handle, or wheel = resize, Shift+wheel = rotate | Drag the round handle |
+| Zoom scene | `+`, `-`, `0`, zoom buttons, Ctrl+wheel, or wheel with nothing selected | Two-finger pinch, or zoom buttons |
+| Pan when zoomed in | Drag an empty spot | Drag an empty spot, or two fingers |
 | Put back on sheet | Trash button or Delete | Select, then trash button |
 | Flip / layer | F, `]`, `[` or toolbar | Toolbar |
 | Undo / redo | Ctrl+Z / Ctrl+Y | Toolbar |
 
-Each sticker can be used once, like on a real sheet. Scenes autosave to `localStorage`, and **Save picture** downloads a 2000×2000 PNG.
+Each sticker can be used once, like on a real sheet. Scenes autosave to `localStorage`, and **Save picture** downloads a 2000-pixel-wide PNG of the whole room.
 
 ### Hidden surprises
 

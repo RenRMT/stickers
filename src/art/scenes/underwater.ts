@@ -79,7 +79,7 @@ function waterBg() {
     faceX(90, 12, [4, 18, 32].map((u) => R(u, -40, 10, 30, 1.5, '#eef4f7', { sw: 1.4 }) + R(u + 3, -28, 4, 4, 1, '#9aa6b2', { sw: 1 })).join('')) +
     faceY(56, 66, R(3, -40, 18, 30, 1.5, '#cfdce3', { sw: 1.4 }) + R(6, -36, 12, 8, 1, '#2e3542', { sw: 1 }) + L('M8 -32 h8', '#7ff0e6', 1.4));
   return room({
-    mat: '#3a8fa0', left: '#d6e4ea', right: '#d6e4ea', floor: '#b9cdd6',
+    left: '#d6e4ea', right: '#d6e4ea', floor: '#b9cdd6',
     leftDecor: fill('#d6e4ea', LEFT) + glass + L('M-50 88 H100', '#b9cdd6', 2) +
       C(-28, 38, 13, '#9aa6b2', { sw: 2 }) + C(-28, 38, 10, '#2a6f8a', { sw: 1.4 }) + fishShape(-28, 40, '#ff8fb8', 1) + L('M-34 33 q3 -3 7 -3', '#ffffff', 2) +
       R(-42, 62, 30, 20, 3, '#eef4f7', { sw: 2 }) + [-36, -28, -20].map((x, i) => C(x, 70, 2.4, ['#ff6b6b', '#ffcf5a', '#7ff0b8'][i], { sw: 1 })).join('') + L('M-38 77 h22', '#9aa6b2', 1.5),

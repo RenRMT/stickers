@@ -39,6 +39,16 @@ export const HEX_PTS: Array<[number, number]> = [
 ].map(([x, y]) => [+x.toFixed(1), +y.toFixed(1)]) as Array<[number, number]>;
 export const HEX = HEX_PTS.map((p) => p.join(',')).join(' ');
 
+/** Visible scene area: the room's bounds plus its white frame. */
+const FRAME = 8;
+export const VIEW = { x: CX - SIDE_X - FRAME, y: TOPY - FRAME, w: 2 * (SIDE_X + FRAME), h: WALL + 2 * SIDE_Y + 2 * FRAME };
+export const VIEW_BOX = `${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`;
+/** Nearest point inside the visible scene area. */
+export const clampToView = (x: number, y: number) => ({
+  x: Math.max(VIEW.x, Math.min(VIEW.x + VIEW.w, x)),
+  y: Math.max(VIEW.y, Math.min(VIEW.y + VIEW.h, y)),
+});
+
 /** Floor coordinate plus optional height in pixels -> screen point. */
 export function fp(x: number, y: number, h = 0): [number, number] {
   return [CX + (x - y) * UX, CY + (x + y) * UY - h];
@@ -166,7 +176,6 @@ export const floorPoly = (pts: Array<[number, number]>, fill: string, sw = 2) =>
   Poly(pts.map(([x, y]) => fp(x, y)), fill, { sw, s: sw ? OUT : false });
 
 export interface RoomOpts {
-  mat: string;
   left: string;
   right: string;
   floor: string;
@@ -183,12 +192,8 @@ export interface RoomOpts {
   outdoor?: boolean;
 }
 
-/** Full scene background: mat paper, hexagon room, white die-cut frame. */
+/** Full scene background: hexagon room with a white die-cut frame. */
 export function room(o: RoomOpts) {
-  const stripes = Array.from({ length: Math.ceil(WORLD / 220) + 5 }, (_, i) => {
-    const x = -WORLD * 0.45 + i * 220;
-    return P(`M${x} 0 L${x + 110} 0 L${x + 110 + WORLD} ${WORLD} L${x + WORLD} ${WORLD}Z`, '#ffffff', { s: false, op: 0.05 });
-  }).join('');
   const [top, rTop, rBot, bot, lBot, lTop] = HEX_PTS;
   const corner: [number, number] = [CX, CY];
   const lw = Poly([lTop, top, corner, lBot], o.left, { s: false });
@@ -196,7 +201,6 @@ export function room(o: RoomOpts) {
   const fl = Poly([corner, rBot, bot, lBot], o.floor, { s: false });
   const edges = P(`${o.outdoor ? '' : `M${top.join(' ')} L${corner.join(' ')} `}M${lBot.join(' ')} L${corner.join(' ')} L${rBot.join(' ')}`, 'none', { s: shade(o.right, -0.45), sw: 3, op: 0.55 });
   return (
-    `<rect x="0" y="0" width="${WORLD}" height="${WORLD}" fill="${o.mat}"/>` + stripes +
     `<g clip-path="url(#hexclip)">` +
     lw + rw +
     (o.leftDecor ? onLeft(o.leftDecor) : '') +

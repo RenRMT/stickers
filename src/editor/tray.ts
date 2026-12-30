@@ -1,10 +1,9 @@
-// The sticker sheet. Drag a sticker onto the stage (or tap it to drop it near the middle).
+// The sticker sheet. Drag a sticker onto the stage (or tap it to drop it in view).
 // Each sticker can be used once; used slots show an empty "peeled" outline.
 
 import type { StickerDef } from '../art/types';
 import type { SceneStore } from '../state';
-import { FLOOR_CENTER } from '../art/iso';
-import { stickerInner, type Stage } from './stage';
+import { TOUCH, stickerInner, type Stage } from './stage';
 
 const TAP_SLOP = 8;
 
@@ -66,6 +65,8 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
 
   let drag: {
     sid: string; pid: number; x0: number; y0: number; ghost?: HTMLDivElement; btn: HTMLButtonElement;
+    /** small stickers float this many pixels above a finger, so they stay visible */
+    lift: number;
   } | null = null;
 
   const removeGhost = () => {
@@ -87,7 +88,7 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
       store.select(store.byStickerId(sid)!.id);
       return;
     }
-    drag = { sid, pid: e.pointerId, x0: e.clientX, y0: e.clientY, btn };
+    drag = { sid, pid: e.pointerId, x0: e.clientX, y0: e.clientY, btn, lift: 0 };
     btn.setPointerCapture(e.pointerId);
   }, { signal });
 
@@ -104,22 +105,23 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
       g.style.height = `${h + 16 * def.scale * ppu}px`;
       g.innerHTML = thumb(def);
       document.body.appendChild(g);
+      if (e.pointerType !== 'mouse' && Math.min(w, h) < TOUCH) drag.lift = h / 2 + 28;
       drag.ghost = g;
       drag.btn.classList.add('lifting');
     }
-    drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
-    drag.ghost.classList.toggle('over', stage.contains(e.clientX, e.clientY));
+    const y = e.clientY - drag.lift;
+    drag.ghost.style.transform = `translate(${e.clientX}px, ${y}px) translate(-50%, -50%)`;
+    drag.ghost.classList.toggle('over', stage.contains(e.clientX, y));
   }, { signal });
 
   el.addEventListener('pointerup', (e) => {
     if (!drag || e.pointerId !== drag.pid) return;
     const def = byId.get(drag.sid)!;
     if (!drag.ghost) {
-      // tap: drop near the middle of the floor with a little jitter
-      const j = () => (Math.random() - 0.5) * 240;
-      store.add(def.id, FLOOR_CENTER[0] + j(), FLOOR_CENTER[1] + j() * 0.6, def.scale);
-    } else if (stage.contains(e.clientX, e.clientY)) {
-      const { x, y } = stage.toScene(e.clientX, e.clientY);
+      const { x, y } = stage.dropPoint();
+      store.add(def.id, x, y, def.scale);
+    } else if (stage.contains(e.clientX, e.clientY - drag.lift)) {
+      const { x, y } = stage.toScene(e.clientX, e.clientY - drag.lift);
       store.add(def.id, x, y, def.scale);
     }
     removeGhost();

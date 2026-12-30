@@ -106,7 +106,7 @@ function bakeryBg() {
     faceY(ND, NX, nookRail(150 - NX, [[GAP0 - NX, GAP1 - NX]])) + faceX(NX, 0, nookRail(ND, []));
   const front = nook + isoBox(CX0, CY0, CW, CD, CH, '#fff3e6', '#ffb3c6', '#f09ab0') + display + endPanel;
   return room({
-    mat: '#f2b5a7', left: '#bfe8dc', right: '#ffd9d2', floor: '#fff3e6',
+    left: '#bfe8dc', right: '#ffd9d2', floor: '#fff3e6',
     leftDecor: left, rightDecor: right, floorDecor: tiles('#fff3e6', '#f7c9c0', 10), front,
   });
 }
