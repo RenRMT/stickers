@@ -68,7 +68,7 @@ export const HELD: Record<string, Item> = {
   ticket: item('offer', at('far', ART.ticket, 'rotate(-10) scale(0.9)')),
   cottoncandy: item('carry', at('near', ART.cottoncandy, 'translate(0 4)')),
   // new year
-  sparkler: item('lead', at('far', ART.sparkler, 'rotate(-14)')),
+  sparkler: item('sparkle', at('far', ART.sparkler, 'rotate(-35)')),
   toast: item('offer', at('far', ART.toast, 'translate(0 -2) rotate(-8) scale(1.1)')),
   partyhorn: item('shout', at('both', ART.partyhorn, 'translate(-6 -6) rotate(6)')),
   rocket: item('hug', at('both', ART.rocket, 'translate(-3 9) rotate(-10) scale(0.8)')),

@@ -27,6 +27,21 @@ function sky() {
   return band(0, 1320, -800, SHORE + 60, '#434c84') + layers + milky + stars;
 }
 
+/** Bank of sleepy clouds over the small picture. The extended one shows the sky behind it. */
+function cloudBank() {
+  type Puff = [x: number, y: number, r: number];
+  const both = (list: Puff[]) => [...list, ...list.map(([x, y, r]): Puff => [1320 - x, y, r])];
+  const back = both([[262, 112, 38], [352, 72, 48], [455, 34, 58], [560, 0, 68]]), front = both([[330, 40, 44], [430, -2, 56], [545, -34, 68], [660, -22, 88]]);
+  const grown = (by: number) => [...back, ...front].map(([x, y, r]) => C(x, y, r + by, '#fff0b8', { s: false })).join('');
+  /** Puffs that melt together, filled up to the top of the picture. */
+  const row = (puffs: Puff[], top: Array<[number, number]>, c: string) => puffs.map(([x, y, r]) => C(x, y, r, c, { sw: 6 })).join('') +
+    puffs.map(([x, y, r]) => C(x, y, r - 0.1, c, { s: false })).join('') + Poly([[660, -170], ...top, ...top.map(([x, y]): [number, number] => [1320 - x, y]).reverse()], c, { s: false });
+  const peeking = star(505, 86, 14, '#fff3cf', { s: '#fff3cf', sw: 4, t: 'rotate(9 505 86)' }) + star(612, 78, 17.5, '#fff3cf', { s: '#fff3cf', sw: 4, t: 'rotate(-12 612 78)' }) + star(820, 64, 14, '#fff3cf', { s: '#fff3cf', sw: 4 });
+  const face = L('M603 -1 q15 13 30 0 M687 -1 q15 13 30 0 M649 19.5 q11 9 22 0', '#7b6fa6', 6) + [590, 730].map((x) => E(x, 19, 16, 9, '#f3a5b5', { s: false, op: 0.65 })).join('');
+  return G(grown(34), undefined, 'opacity="0.2"') + G(grown(16), undefined, 'opacity="0.38"') + peeking +
+    row(back, [[330, 30], [352, 72], [455, 34], [560, 0]], '#b3a8d6') + row(front, [[330, 40], [430, -2], [545, -34], [660, -22]], '#d9d0ed') + face;
+}
+
 /** Stars joined by lines. The last points of `lines` are indexes into `at`. */
 const constellation = (at: Array<[number, number]>, lines: Array<[number, number]>) =>
   L(lines.map(([a, b]) => path([at[a], at[b]])).join(' '), '#c9c8ec', 3, { op: 0.65 }) + at.map(([x, y], i) => star(x, y, i % 3 ? 9 : 12, '#fff3cf', { s: '#fff3cf', sw: 4 })).join('');
@@ -74,7 +89,7 @@ function bay() {
     return R(x, y, w, 4.5, 2.2, ['#f7cf9e', '#e9a9b8', '#9d98d2'][Math.floor(r() * 3)], { s: false, op: 0.35 + r() * 0.4 });
   }).join('');
   const boat = (x: number, y: number) => G(P('M-34 0 H34 L24 16 H-24 Z', '#e79aa5', { sw: 2.5 }) + R(-14, -16, 28, 16, 4, CREAM, { sw: 2.5 }) + R(-8, -11, 7, 7, 2, LIT, { s: false }) + R(3, -11, 7, 7, 2, LIT, { s: false }) + L('M0 -16 V-34', INK, 3) + C(0, -36, 4.5, LIT, { sw: 2 }), `translate(${x} ${y})`);
-  return band(0, 1320, SHORE, 1240, '#6a6bab') + band(0, 1320, SHORE, SHORE + 70, '#8279b5') + band(0, 1320, SHORE, SHORE + 22, '#a98cbc') + glints + boat(250, 640) + boat(1090, 590);
+  return band(0, 1320, SHORE, 1240, '#6a6bab') + band(0, 1320, SHORE, SHORE + 70, '#8279b5') + band(0, 1320, SHORE, SHORE + 22, '#a98cbc') + glints + boat(160, 566) + boat(1090, 590);
 }
 
 /** Snowy treetops below the terrace. */
@@ -113,7 +128,7 @@ function terrace() {
 }
 
 const newyearBg = (open: boolean) => sky() + (open ? heavens() : '') + cloud(250, 210, 0.9, '#9a90c6') + cloud(1090, 120, 1.1, '#8d87c0') + cloud(720, 40, 0.7, '#8781bc') +
-  (open ? cloud(180, -90, 1.2, '#7d7eb8') + cloud(1120, -200, 1, '#7577b2') + cloud(560, -170, 0.8, '#7577b2') : '') + city() + bay() + treetops() + terrace();
+  (open ? cloud(180, -90, 1.2, '#7d7eb8') + cloud(1120, -200, 1, '#7577b2') + cloud(560, -170, 0.8, '#7577b2') : cloudBank()) + city() + bay() + treetops() + terrace();
 
 export const newyear: SceneDef = {
   id: 'newyear',

@@ -78,6 +78,8 @@ export const POSES: Record<string, PoseDef> = {
   carry: { far: { via: [34, 98], to: [32, 105] }, near: { via: [82, 104], to: [84, 113] }, legs: LEGS.walk, lean: -3 },
   shoulder: { far: STAND_FAR, near: { via: [94, 98], to: [97, 86] }, legs: LEGS.walk, lean: -3 },
   lead: { far: { via: [36, 100], to: [23, 93] }, near: { via: [82, 102], to: [84, 110] }, farFront: true, legs: LEGS.walk, lean: -5 },
+  /** arm stretched out, to keep a sparkler away from the face */
+  sparkle: { far: { via: [30, 103], to: [11, 86] }, near: { via: [82, 102], to: [84, 110] }, farFront: true, legs: LEGS.walk, lean: -5 },
   throw: { far: { via: [36, 98], to: [26, 92] }, near: { via: [96, 92], to: [106, 72] }, farFront: true, legs: LEGS.stride, lean: 6, mouth: 'open' },
   juggle: { far: { via: [30, 96], to: [22, 82] }, near: { via: [94, 96], to: [102, 80] }, eyes: 'happy', mouth: 'open' },
   hula: { far: CHEER[0], near: CHEER[1], legs: LEGS.dance, lean: 6, eyes: 'happy', mouth: 'open' },
