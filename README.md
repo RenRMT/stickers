@@ -1,6 +1,6 @@
 # My sticker world
 
-A web version of sticker activity sheets. Make your own character, explore a little town that opens up place by place, and build scenes with every sticker you unlock. Every piece of art is hand-coded SVG, so there are no image files.
+A web version of sticker activity sheets. Make your own character, explore a little town that opens up place by place, and build scenes with every sticker you unlock. The characters, props and scenes are hand-coded SVG; only the map uses image files.
 
 ## Run locally
 
@@ -29,7 +29,7 @@ For reviewing, these URL parameters open every place and save no progress (stick
 ## Three ways to play
 
 - **My sticker** (`#/my-sticker`): the player's own character.
-- **My world** (`#/world`): a town map. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
+- **My world** (`#/world`): a map of an island. Tap a place to see its wishes and go there. Closed places hide under a cloud. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
 - **My creations** (`#/creative`): any open scene, with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
 
 ## Using the editor
@@ -76,10 +76,9 @@ In the code, wishes are called easter eggs.
   - `held.ts`: item drawings. `items.ts` maps each item to an activity (e.g. `camera` means filming with the camera at the eye).
   - `outfits.ts`: bodies, hats, face and neck accessories.
   - `base.ts`: puts it all together (`char()`, `obj()`).
-- `src/art/objects/common.ts`: older shared scenery, only the trees, bushes, grass and rocks are still used, by the map.
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
 - `src/art/scenes/*.ts`: one file per scene, containing the background and its stickers, for the small and the extended version. They are registered in `scenes/index.ts`, in the order in which they open.
-- `src/art/map.ts`: the town map and its landmarks.
+- `src/art/map.ts`: where everything is on the map. The pictures are in `src/assets/map/`: the island, the clouds, and a sticker (`place-<id>.svg`) and a friend (`friend-<id>.svg`) for each place.
 - `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses.
 - `src/unlocks.ts`: which character parts and stickers can be used.
 - `src/avatar.ts`: the saved "My sticker".
@@ -93,7 +92,7 @@ Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Draw the background
 
 - `EGGS` in `src/eggs/scenes.ts`: at least three, or the next place can't open. The last one is the secret and opens the extended version, so all of them must be possible with the stickers of the small version.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
-- `SPOTS` in `src/art/map.ts`: its landmark on the map.
+- `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` and `friend-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`.
 
 ### Adding an unlock
 

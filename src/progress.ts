@@ -23,20 +23,24 @@ interface Progress {
   wishes: Record<string, string[]>;
   /** places the player has visited */
   seen: string[];
+  /** places whose cloud on the map has cleared */
+  revealed: string[];
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 
 function load(): Progress {
-  if (START_SMALL) return { wishes: {}, seen: [] };
+  if (START_SMALL) return { wishes: {}, seen: [], revealed: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return {
       wishes: Object.fromEntries(SCENES.map((s) => [s.id, strings(raw?.wishes?.[s.id])])),
       seen: strings(raw?.seen),
+      // saves from before the clouds: a place that was visited doesn't clear again
+      revealed: strings(raw?.revealed ?? raw?.seen),
     };
   } catch {
-    return { wishes: {}, seen: [] };
+    return { wishes: {}, seen: [], revealed: [] };
   }
 }
 
@@ -90,6 +94,17 @@ export function markSeen(scene: SceneDef) {
   if (isSeen(scene)) return;
   progress.seen.push(scene.id);
   save();
+}
+
+/** Open places whose cloud still has to clear on the map. Each is returned only once. The first place never had a cloud. */
+export function takeUnrevealed(): SceneDef[] {
+  if (REVIEW) return [];
+  const fresh = openScenes().slice(1).filter((s) => !progress.revealed.includes(s.id));
+  if (fresh.length) {
+    progress.revealed.push(...fresh.map((s) => s.id));
+    save();
+  }
+  return fresh;
 }
 
 /** Remove saves from before the world map. Other sites can share this storage, so only touch our own keys. */
