@@ -1,4 +1,5 @@
 import type { EggDef } from '../eggs/engine';
+import type { AnimalSpec } from './animals/base';
 
 export interface StickerDef {
   id: string;
@@ -9,6 +10,8 @@ export interface StickerDef {
   box: [number, number, number, number];
   /** default scale when placed in the scene (world units, see world.ts) */
   scale: number;
+  /** what a character is made of; its parts become options in the sticker maker */
+  spec?: AnimalSpec;
 }
 
 export interface SceneDef {

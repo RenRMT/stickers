@@ -1,53 +1,9 @@
 import { char, obj } from '../animals/base';
 import { fp, room, sprites, wr } from '../iso';
 import { FLOOR, LEFT, RIGHT, bush, fill, pine, rock, scatter, starfield, grass, type Box } from '../objects/common';
-import { C, E, G, L, P, R, rng, sparkle } from '../svg';
-import { cyl, ip, line, poly, ringX, rodX, rodY, stand } from '../objects/isoprop';
+import { C, E, G, L, P, R, rng } from '../svg';
+import * as prop from '../objects/props/camp';
 import type { SceneDef } from '../types';
-
-const tent = () => {
-  const W = 17, D = 13, H = 82;
-  return line([ip(-W, 0, H), ip(-W - 8, 0, 0)], '#5b6b7a', 2) + line([ip(W, 0, H), ip(W + 9, 0, 0)], '#5b6b7a', 2) +
-    poly([ip(-W - 1, D + 2, 0), ip(W + 2, D + 2, 0), ip(W + 2, -D - 1, 0), ip(W, -D - 1, 0)], '#8b5a3c', { sw: 1.6 }) +
-    poly([ip(-W, D, 0), ip(W, D, 0), ip(W, 0, H), ip(-W, 0, H)], '#ffb347') + line([ip(-W * 0.3, D * 0.98, 2), ip(-W * 0.3, 0.3, H - 2)], '#f0a03c', 1.6) +
-    poly([ip(W, -D, 0), ip(W, D, 0), ip(W, 0, H)], '#f08a3c') +
-    poly([ip(W, -5, 0), ip(W, 5, 0), ip(W, 0, 50)], '#7a4c30') + poly([ip(W, 0, 50), ip(W, 5, 0), ip(W, 9, 0)], '#ffd28a', { sw: 1.8 }) +
-    line([ip(W, 0, H), ip(W, 0, H + 12)], '#5b6b7a', 2.4) + line([ip(-W, 0, H), ip(-W, 0, H + 10)], '#5b6b7a', 2.4);
-};
-
-const campfire = () => {
-  const stones = Array.from({ length: 10 }, (_, i) => (i / 10) * Math.PI * 2).map((t) => ({ t, k: Math.cos(t) + Math.sin(t) }));
-  const stone = (t: number) => { const [a, b] = ip(9 * Math.cos(t), 9 * Math.sin(t)); return E(a, b - 3, 9, 6, '#a8a2b0'); };
-  const flame = P('M-20 0 Q-36 -32 -16 -58 Q-14 -40 -4 -44 Q-10 -68 4 -84 Q6 -58 20 -52 Q32 -38 20 0 Z', '#ff9f43') +
-    P('M-10 0 Q-18 -22 -6 -36 Q-4 -22 4 -26 Q2 -44 12 -52 Q20 -28 14 0 Z', '#ffd45c', { sw: 2 });
-  return stones.filter((s) => s.k < 0).map((s) => stone(s.t)).join('') +
-    rodY(-8, 8, 0, 9, 1.9, '#a5713f', '#e9c28f') + rodX(-8, 8, 0, 9, 1.9, '#8b5a3c', '#e9c28f') +
-    stand(0, 0, 8, flame) + stones.filter((s) => s.k >= 0).map((s) => stone(s.t)).join('') +
-    sparkle(30, -86, 5, '#ffd45c') + sparkle(-30, -70, 4, '#ffd45c');
-};
-
-const logSeat = () => {
-  const r = 5.5, z = r * 4.6;
-  return rodX(-20, 20, 0, z, r, '#a5713f', '#e9c28f') + poly(ringX(20, 0, z, 3.6), 'none', { s: '#c98f55', sw: 1.6 }) + poly(ringX(20, 0, z, 1.4), '#c98f55', { s: false }) +
-    line([ip(-14, 3.2, z + 18), ip(-2, 3.2, z + 18)], '#8b5a3c', 1.8) + line([ip(2, 4.4, z + 10), ip(14, 4.4, z + 10)], '#8b5a3c', 1.8) +
-    stand(-6, 0, z * 2 - 2, P('M0 0 Q2 -12 10 -10 Q6 -4 8 0', '#7cc96a', { sw: 1.6 }));
-};
-
-const canoe = () => {
-  const xs = Array.from({ length: 25 }, (_, i) => -30 + i * 2.5);
-  const w = (x: number) => 8.5 * Math.pow(Math.max(0, 1 - (x / 30) ** 2), 0.6);
-  const near = xs.map((x) => ip(x, w(x), 28)), far = xs.map((x) => ip(x, -w(x), 28));
-  const keel = xs.map((x) => ip(x, w(x) * 0.7, 0));
-  return poly([...far, ...[...near].reverse()], '#a83f3f') +
-    [-10, 10].map((x) => line([ip(x, -w(x), 27), ip(x, w(x), 27)], '#c98f55', 4)).join('') +
-    line([ip(-6, -9, 26), ip(9, 8, 22)], '#c98f55', 3.4) + E(...ip(11, 10.5, 22), 9, 5, '#c98f55') +
-    poly([...near, ...[...keel].reverse()], '#ff6b6b') + line(xs.slice(3, -3).map((x) => ip(x, w(x) * 0.86, 18)), '#ffffff', 3);
-};
-
-const mushroom = () =>
-  R(36, 50, 28, 40, 10, '#fff3e2') + P('M6 56 Q6 10 50 10 Q94 10 94 56 Q50 64 6 56 Z', '#ff6b6b') +
-  C(30, 32, 6, '#ffffff', { s: false }) + C(56, 22, 7, '#ffffff', { s: false }) + C(74, 40, 5, '#ffffff', { s: false }) +
-  C(44, 70, 2.6, '#3b2f2f', { s: false }) + C(56, 70, 2.6, '#3b2f2f', { s: false }) + L('M47 76 Q50 79 53 76', '#3b2f2f', 1.6);
 
 function campBg() {
   const r = rng(41);
@@ -153,11 +109,11 @@ export const camp: SceneDef = {
     char('camp-dog-cocoa', 'Dog with cocoa', { sp: 'dog', body: ['hoodie', '#f9b886'], held: 'cocoa', pose: 'sit', eyes: 'happy' }),
     char('camp-mouse-torch', 'Mouse with flashlight', { sp: 'mouse', body: ['flannel', '#84c670'], hat: 'beanieRed', held: 'flashlight' }),
     char('camp-hedgehog-book', 'Hedgehog storyteller', { sp: 'hedgehog', body: ['sweater', '#86b7d7'], held: 'book', mouth: 'open' }),
-    obj('camp-tent', 'Tent', tent(), [-120, -200, 240, 240], 1.0),
-    obj('camp-fire', 'Campfire', campfire(), [-120, -200, 240, 240], 0.8),
-    obj('camp-log', 'Log seat', logSeat(), [-120, -200, 240, 240], 0.9),
-    obj('camp-canoe', 'Canoe', canoe(), [-120, -200, 240, 240], 0.9),
-    obj('camp-pine', 'Pine tree', `<g transform="translate(60 180)">${pine(170, '#4f9a74')}</g>`, [0, 0, 120, 184], 0.8),
-    obj('camp-mushroom', 'Mushroom friend', mushroom(), [2, 6, 96, 88], 0.4),
+    obj('camp-tent', 'Tent', prop.tent(), [-135, -137, 270, 220], 1.0),
+    obj('camp-fire', 'Campfire', prop.campfire(), [-64, -96, 129, 133], 0.8),
+    obj('camp-log', 'Log seat', prop.logSeat(), [-108, -106, 215, 161], 0.9),
+    obj('camp-canoe', 'Canoe', prop.canoe(), [-127, -104, 253, 179], 0.9),
+    obj('camp-pine', 'Pine tree', prop.pineTree(), [-9, 4, 138, 182], 0.8),
+    obj('camp-mushroom', 'Mushroom friend', prop.mushroomFriend(), [-1, 2, 102, 96], 0.4),
   ],
 };

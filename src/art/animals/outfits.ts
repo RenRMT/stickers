@@ -101,8 +101,8 @@ export const BODIES: Record<string, (c?: string) => Body> = {
   }),
   labcoat: () => ({
     top: '#ffffff', legs: DENIM,
-    shape: 'M46 74 C38 90 34 106 34 121 Q35 131.5 45 131.5 L77 131.5 Q87 131.5 88 121 C88 106 82 90 74 74 Z',
-    deco: L('M52 76 L60 97 L68 76 M60 97 V129', '#c9ccd6', 2.2) + R(65.5, 107, 9.5, 9, 2.5, '#eef1f6', { sw: 1.7 }) + L('M69 106 v-6', '#6ba8d5', 2.2),
+    shape: 'M46 74 C38 90 34 106 34 121 Q35 131.5 45 131.5 L75.5 131.5 Q85.5 131.5 86.5 121 C86.5 106 82 90 74 74 Z',
+    deco: L('M52 76 L60 97 L68 76 M60 97 V129', '#d8cfc8', 2.2) + R(65.5, 107, 9.5, 9, 2.5, '#eef1f6', { sw: 1.7 }) + L('M69 106 v-6', '#6ba8d5', 2.2),
   }),
   scrubs: (c = '#6bc5b2') => ({
     top: c, legs: c, shoes: '#ffffff',
@@ -158,7 +158,7 @@ export const BODIES: Record<string, (c?: string) => Body> = {
   }),
   uniform: (c = '#435b91') => ({
     top: c, legs: shade(c, -0.25), shoes: '#2b2630',
-    deco: buttons('#fbd677', [92, 102]) + L('M28 112 H94', BLACK, 4.5) + R(55, 108.5, 10, 7, 1.5, '#fbd677', { sw: 1.6 }),
+    deco: L('M43 86.5 L48.5 88.5', '#fbd677', 2.2) + buttons('#fbd677', [92, 102]) + L('M28 112 H94', BLACK, 4.5) + R(55, 108.5, 10, 7, 1.5, '#fbd677', { sw: 1.6 }),
   }),
   hoodie: (c = '#f9b886') => ({
     top: c, legs: DENIM, shoes: '#ffffff',
@@ -174,7 +174,7 @@ export const BODIES: Record<string, (c?: string) => Body> = {
     top: '#f1ead9', legs: '#f1ead9',
     deco: L('M28 87 L94 81 M28 98 L94 104 M28 114 L94 107 M28 121 L94 127', '#c9bea4', 2.2),
   }),
-  bandage: (c = '#ffffff') => ({ top: c, legs: DENIM, deco: R(47.5, 97, 10, 11, 2, '#ffffff', { sw: 1.8 }) + L('M52.5 99.5 v6 M49.5 102.5 h6', '#ee7773', 1.8) }),
+  bandage: (c = '#ffffff') => ({ top: c, legs: DENIM, deco: hem(c) + R(53.5, 104, 13, 12, 3.5, '#fffaf4', { sw: 1.8 }) + L('M60 107 v6 M57 110 h6', '#e78b84', 2.4) }),
   none: () => ({ top: '' }),
 };
 
@@ -197,7 +197,7 @@ export const HATS: Record<string, string> = {
   safari: E(60, 33, 41, 7.5, '#d9c28e') + P('M31 33 Q30 15 60 13 Q90 15 89 33 Z', '#ebd9ad') + L('M33 27 Q60 22 87 27', '#a48354', 4),
   cap: P('M33 32 C35 18 46 13 61 13 C78 13 90 18 92.5 32 Z', '#ee7773') + P('M65 30 Q42 26 21.5 33 Q42 38 65 36 Z', '#d0585a') + C(62, 13.5, 3, '#d0585a', { sw: 1.8 }),
   beret: P('M30 31 C34 18 44 13 60 13 C76 13 84 19 87 29 Q58 23 30 31 Z', '#cb5d56') + L('M60 13 l2 -6', OUT, 2.5),
-  headset: tube('M40 26 Q60 6 90 40', '#5b6b7a', 4) + R(84, 36, 13, 21, 6, '#5b6b7a') + L('M88 57 Q76 72 46 69', OUT, 2.2) + C(44.5, 69, 3, '#5b6b7a', { sw: 1.8 }),
+  headset: tube('M40 26 Q60 6 90 40', '#85808a', 4) + R(84, 36, 13, 21, 6, '#85808a') + L('M88 57 Q76 72 46 69', OUT, 2.2) + C(44.5, 69, 3, '#85808a', { sw: 1.8 }),
   headphones: tube('M38 26 Q60 4 92 38', '#f489b2', 5) + R(84, 34, 15, 23, 7, '#f489b2'),
   beanie: beanie('#6bc5a5', '#86d4b9'),
   beanieRed: beanie('#df857d', '#ec9c96'),
@@ -238,7 +238,7 @@ export const FACE: Record<string, string> = {
   glasses:
     L('M76.5 52.5 L98 47', OUT, 2.2) + C(36, 53.5, 9.5, '#ffffff', { fo: 0.25, sw: 2.4 }) + C(66, 54, 10.8, '#ffffff', { fo: 0.25, sw: 2.4 }) + L('M45.5 52 Q50 48.5 55.2 52', OUT, 2.4),
   mask:
-    tube('M80 52 H100', '#606b84', 4) + R(23, 39.5, 62, 22.5, 11, '#caecf1', { fo: 0.55 }) + L('M30 47 l7 -3', '#ffffff', 3, { op: 0.85 }) + tube('M102 18 V60', '#edbf78', 4.5),
+    tube('M80 52 H100', '#606b84', 4) + R(20, 39.5, 63.7, 22.5, 11, '#caecf1', { fo: 0.55 }) + L('M28 47 l7 -3', '#ffffff', 3, { op: 0.85 }) + tube('M102 18 V60', '#edbf78', 4.5),
   goggles:
     L('M79 53 L98 47', OUT, 2.6) + R(25, 45, 22.5, 18, 8.5, '#ffeaa8', { fo: 0.55 }) + R(54, 45, 25.5, 19, 9, '#ffeaa8', { fo: 0.55 }) + L('M47.5 53 H54', OUT, 2.8),
   monocle: C(66, 54, 11, '#ffffff', { fo: 0.3, sw: 2.4 }) + L('M74 62 Q80 72 76 80', '#fbd677', 1.8),
@@ -251,8 +251,13 @@ export const NECK: Record<string, string> = {
   scarf: scarf('#ee7773'),
   scarfBlue: scarf('#688fc6'),
   bowtie: P('M60 85 Q46 73 45 80 V90 Q46 97 60 85 Q74 73 75 80 V90 Q74 97 60 85 Z', '#df7c7f', { sw: 2.2 }) + R(56, 81, 8, 8, 3.5, '#ef9d9d', { sw: 1.8 }),
-  cone: P('M9 61 Q22 79 58 80 Q94 79 110 60 Q106 82 84 91 Q60 97 38 92 Q16 84 9 61 Z', '#e7f1f8', { fo: 0.92 }),
-  stethoscope: L('M47 74 C44 94 50 102 60 102 C70 102 76 94 73 74', '#5b6b7a', 2.4) + C(60, 106, 3.8, '#c9ccd6', { sw: 1.8 }),
+  // stands around the head, see `cone` in base.ts
+  cone:
+    P('M10 56 L39.7 91 Q61.5 101 83.8 91 L113.4 56 Z', '#a9d0de') + L('M22 71.5 L42 91 M101.5 71.5 L82 91 M61.5 84 V95', '#86b9c9', 2) +
+    E(61.7, 40, 54.2, 43, '#f2ca83') + E(61.7, 40, 48, 36.8, '#e6f1f4', { sw: 2 }) +
+    L('M45 5.5 L48.4 13.2 M78.2 5.5 L74.7 13.2 M26 14.5 L33.4 21.2 M97.6 14.5 L90.5 20.7 M15.6 32 L19 33.5 M108 32 L104.5 33.5', '#a5cfdc', 2.2) +
+    P('M40.4 91.3 Q61.5 99.7 83.6 91.3 L81 99.7 Q61.5 108 42.5 99.7 Z', '#e88a83', { sw: 2.2 }) + C(61.5, 100, 3.3, '#fddb8b', { sw: 1.8 }),
+  stethoscope: L('M47 74 C44 94 50 102 60 102 C70 102 76 94 73 74', '#85808a', 2.4) + C(60, 106, 3.8, '#c9ccd6', { sw: 1.8 }),
   medal: L('M52 78 L60 94 L68 78', '#688fc6', 3.4) + C(60, 99, 5.5, '#fbd677', { sw: 1.8 }),
   lei: [40, 47, 54, 61, 68, 75, 81].map((x, i) => C(x, 82 + Math.sin((i / 6) * Math.PI) * 7, 4.4, i % 2 ? '#f797b6' : '#fde17f', { sw: 1.6 })).join(''),
   camera: L('M46 78 L55 94 M74 78 L65 94', OUT, 2) + R(50, 92, 20, 13, 4, '#4f5d75') + C(60, 98.5, 4, '#bfeaff', { sw: 1.6 }),

@@ -2,32 +2,19 @@
 
 import { FLOOR_CENTER, VIEW, clampToView } from '../art/iso';
 import type { SceneDef } from '../art/types';
+import { avatarSticker } from '../avatar';
 import { SceneStore } from '../state';
+import { icon } from '../ui';
 import { mountEggs } from './eggs';
 import { exportPng } from './export';
 import { attachGestures } from './gestures';
 import { MAX_ZOOM, Stage, measureStickers } from './stage';
 import { buildTray } from './tray';
 
-const ICONS: Record<string, string> = {
-  back: 'M15 5 L8 12 L15 19',
-  undo: 'M9 5 L4 10 L9 15 M4 10 H14 A5 5 0 0 1 14 20 H10',
-  redo: 'M15 5 L20 10 L15 15 M20 10 H10 A5 5 0 0 0 10 20 H14',
-  flip: 'M12 3 V21 M9 7 L3 17 H9 Z M15 7 L21 17 H15 Z',
-  front: 'M5 9 H15 V19 H5 Z M9 5 H19 V15',
-  backward: 'M9 5 H19 V15 H9 Z M5 9 V19 H15',
-  trash: 'M5 7 H19 M10 7 V4 H14 V7 M7 7 L8 20 H16 L17 7',
-  download: 'M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19',
-  plus: 'M12 5 V19 M5 12 H19',
-  minus: 'M5 12 H19',
-  fit: 'M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15',
-  reset: 'M4 12 A8 8 0 1 0 7 6 M4 4 V9 H9',
-};
-const icon = (k: string) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
-
 export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSignal) {
-  const all = scene.bonus ? [...scene.stickers, scene.bonus] : scene.stickers;
+  const avatar = avatarSticker();
+  const sheet = avatar ? [avatar, ...scene.stickers] : scene.stickers;
+  const all = scene.bonus ? [...sheet, scene.bonus] : sheet;
   measureStickers(all);
   const defs = new Map(all.map((d) => [d.id, d]));
   const store = new SceneStore(scene.id, new Set(defs.keys()));
@@ -92,7 +79,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
   const tray = root.querySelector<HTMLElement>('.tray')!;
   const count = root.querySelector<HTMLElement>('.sheet-title small')!;
   const eggs = mountEggs(root, scene, store, stage, defs, signal, !demo);
-  buildTray(tray, scene.stickers, store, stage, signal, { bonus: scene.bonus, unlocked: eggs.unlocked, onLocked: eggs.open });
+  buildTray(tray, sheet, store, stage, signal, { bonus: scene.bonus, unlocked: eggs.unlocked, onLocked: eggs.open });
   attachGestures(stage, signal);
 
   const btn = (act: string) => root.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)!;
@@ -101,7 +88,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, signal: AbortSig
     btn('undo').disabled = !store.canUndo;
     btn('redo').disabled = !store.canRedo;
     root.querySelectorAll<HTMLButtonElement>('.btn.sel').forEach((b) => (b.disabled = !store.selected));
-    const total = scene.stickers.length + (scene.bonus && (eggs.unlocked() || store.isUsed(scene.bonus.id)) ? 1 : 0);
+    const total = sheet.length + (scene.bonus && (eggs.unlocked() || store.isUsed(scene.bonus.id)) ? 1 : 0);
     count.textContent = `${total - store.placed.length} of ${total} left`;
   };
   const off = store.onChange(update);

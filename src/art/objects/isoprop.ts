@@ -36,12 +36,6 @@ export const blkC = (cx: number, cy: number, w: number, d: number, h: number, to
 /** Rectangle on a left-facing plane y = Y, spanning x0..x1 and heights z0..z1. */
 export const onL = (Y: number, x0: number, x1: number, z0: number, z1: number, fill: string, o?: O) =>
   poly([ip(x0, Y, z0), ip(x1, Y, z0), ip(x1, Y, z1), ip(x0, Y, z1)], fill, o);
-/** Rectangle on a right-facing plane x = X, spanning y0..y1 and heights z0..z1. */
-export const onR = (X: number, y0: number, y1: number, z0: number, z1: number, fill: string, o?: O) =>
-  poly([ip(X, y0, z0), ip(X, y1, z0), ip(X, y1, z1), ip(X, y0, z1)], fill, o);
-/** Rectangle on a horizontal plane at height z. */
-export const onT = (z: number, x0: number, y0: number, x1: number, y1: number, fill: string, o?: O) =>
-  poly([ip(x0, y0, z), ip(x1, y0, z), ip(x1, y1, z), ip(x0, y1, z)], fill, o);
 
 /** Floor-plane circle of radius r (floor units) at height z: an ellipse on screen. */
 export const disc = (x: number, y: number, z: number, r: number, fill: string, o?: O) => {
@@ -88,12 +82,6 @@ export const rodX = (x0: number, x1: number, y: number, z: number, r: number, si
   return poly(hull([...ringX(x0, y, z, r, 0, a1), ...end1]), side, o) + poly(end1, cap ?? shade(side, 0.15), o);
 };
 /** Round rod lying along y; the y1 end cap is visible. */
-export const rodY = (y0: number, y1: number, x: number, z: number, r: number, side: string, cap?: string, o: O = {}) =>
-  poly(hull([...ringY(y0, x, z, r), ...ringY(y1, x, z, r)]), side, o) + poly(ringY(y1, x, z, r), cap ?? shade(side, 0.15), o);
-
-/** Wheel standing on the left-facing side (plane y = Y), touching the floor. */
-export const wheelY = (Y: number, x: number, r: number, tyre: string, hub = '#c9ccd6', z = 0) =>
-  poly(ringY(Y, x, z + r * UH, r), tyre) + poly(ringY(Y, x, z + r * UH, r * 0.38), hub, { sw: 1.6 });
 /** Wheel standing on the right-facing side (plane x = X), touching the floor. */
 export const wheelX = (X: number, y: number, r: number, tyre: string, hub = '#c9ccd6', z = 0) =>
   poly(ringX(X, y, z + r * UH, r), tyre) + poly(ringX(X, y, z + r * UH, r * 0.38), hub, { sw: 1.6 });

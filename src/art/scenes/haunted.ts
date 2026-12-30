@@ -2,34 +2,8 @@ import { char, obj } from '../animals/base';
 import { CX, TOPY, faceX, isoBox, onFloorAt, room, sprites, stairs } from '../iso';
 import { LEFT, RIGHT, fill, picture, planks, windowFrame, type Box } from '../objects/common';
 import { C, E, L, P, R, sparkle, star } from '../svg';
+import * as prop from '../objects/props/haunted';
 import type { SceneDef } from '../types';
-
-const jackOLantern = (glow = true) =>
-  E(60, 66, 48, 38, '#f79a3e') + P('M36 34 Q28 66 36 100 M60 28 V104 M84 34 Q92 66 84 100', 'none', { s: '#c8661c', sw: 2 }) + E(60, 66, 48, 38, 'none') +
-  R(54, 18, 12, 14, 3, '#5aa84a') + P('M66 24 Q80 14 86 22', 'none', { s: '#5aa84a', sw: 3 }) +
-  P('M36 56 L46 44 L56 56 Z M64 56 L74 44 L84 56 Z', glow ? '#ffe066' : '#3b2f2f', { sw: 2 }) +
-  P('M34 74 Q60 96 86 74 L80 80 L74 76 L68 84 L60 78 L52 84 L46 76 L40 80 Z', glow ? '#ffe066' : '#3b2f2f', { sw: 2 });
-
-const ghost = () =>
-  P('M20 120 L20 60 Q20 14 60 14 Q100 14 100 60 L100 120 Q90 108 80 120 Q70 108 60 120 Q50 108 40 120 Q30 108 20 120 Z', '#ffffff') +
-  P('M20 80 Q4 76 8 62 Q16 66 22 66 M100 80 Q116 76 112 62 Q104 66 98 66', '#ffffff') +
-  C(46, 56, 5, '#3b2f2f', { s: false }) + C(74, 56, 5, '#3b2f2f', { s: false }) + C(47.6, 54, 1.6, '#fff', { s: false }) + C(75.6, 54, 1.6, '#fff', { s: false }) +
-  E(60, 72, 5, 6, '#3b2f2f', { s: false }) + E(38, 66, 6, 3.5, '#ff9fc0', { s: false, op: 0.7 }) + E(82, 66, 6, 3.5, '#ff9fc0', { s: false, op: 0.7 });
-
-const cauldron = () =>
-  L('M-36 -6 L-30 -30 M36 -6 L30 -30 M0 4 L0 -20', '#3a3540', 5) +
-  E(0, -46, 50, 40, '#3a3540') + E(0, -62, 52, 28, '#4a4552') + E(0, -62, 44, 22, '#7ff0b8', { sw: 2 }) +
-  C(-14, -66, 7, '#7ff0b8') + C(6, -72, 9, '#7ff0b8') + C(20, -62, 5, '#7ff0b8') + C(-4, -96, 4, '#c9b3ff', { sw: 1.6 }) + C(12, -110, 3, '#c9b3ff', { sw: 1.6 }) +
-  L('M-34 -36 Q0 -20 34 -36', '#4a4552', 2) + sparkle(40, -100, 6, '#ffe066');
-
-const candelabra = () =>
-  E(60, 148, 26, 14, '#ffd45c') + R(55, 70, 10, 80, 3, '#ffd45c') + P('M20 70 Q20 96 60 96 Q100 96 100 70', 'none', { sw: 8 }) + P('M20 70 Q20 96 60 96 Q100 96 100 70', 'none', { s: '#ffd45c', sw: 4.5 }) +
-  [20, 60, 100].map((x) => R(x - 6, 36, 12, 34, 3, '#fff8ee') + P(`M${x} 18 Q${x + 7} 28 ${x} 34 Q${x - 7} 28 ${x} 18 Z`, '#ffb347', { sw: 1.6 }) + E(x, 70, 10, 3, '#ffd45c')).join('');
-
-const bat = () =>
-  P('M50 40 Q30 18 4 24 Q14 30 12 40 Q22 36 28 46 Q36 40 50 50 Z M70 40 Q90 18 116 24 Q106 30 108 40 Q98 36 92 46 Q84 40 70 50 Z', '#4a4552') +
-  C(60, 44, 16, '#4a4552') + P('M48 32 L50 20 L56 30 Z M72 32 L70 20 L64 30 Z', '#4a4552') +
-  C(54, 42, 2.8, '#ffffff', { s: false }) + C(66, 42, 2.8, '#ffffff', { s: false }) + P('M56 50 l2 4 l2 -4 Z M60 50 l2 4 l2 -4 Z', '#ffffff', { s: false }) + E(50, 48, 3, 2, '#ff9fc0', { s: false, op: 0.8 }) + E(70, 48, 3, 2, '#ff9fc0', { s: false, op: 0.8 });
 
 const spiderWeb = () =>
   [0, 22.5, 45, 67.5, 90].map((a) => L(`M0 0 L${Math.cos((a * Math.PI) / 180) * 100} ${Math.sin((a * Math.PI) / 180) * 100}`, '#ffffff', 1.4)).join('') +
@@ -104,11 +78,11 @@ export const haunted: SceneDef = {
     char('hh-frog-potion', 'Frog with potion', { sp: 'frog', body: ['robe', '#62a550'], hat: 'witch', held: 'potion', eyes: 'happy' }),
     char('hh-dog-skull', 'Skeleton costume dog', { sp: 'dog', body: 'mummy', held: 'skull', mouth: 'open' }),
     char('hh-sheep-candy', 'Sheep trick-or-treater', { sp: 'sheep', body: 'pumpkin', hat: 'ears', held: 'candy' }),
-    obj('hh-ghost', 'Friendly ghost', ghost(), [2, 10, 116, 114], 0.6),
-    obj('hh-pumpkin', "Jack-o'-lantern", jackOLantern(), [8, 12, 104, 96], 0.45),
-    obj('hh-cauldron', 'Cauldron', cauldron(), [-120, -200, 240, 240], 0.6),
-    obj('hh-candles', 'Candelabra', candelabra(), [10, 14, 100, 146], 0.5),
-    obj('hh-bat', 'Bat', bat(), [0, 14, 120, 46], 0.45),
-    obj('hh-web', 'Spider web', spiderWeb(), [-4, -4, 108, 108], 0.6),
+    obj('hh-ghost', 'Friendly ghost', prop.friendlyGhost(), [2, 6, 116, 120], 0.6),
+    obj('hh-pumpkin', "Jack-o'-lantern", prop.jackOLantern(), [1, 10, 118, 101], 0.45),
+    obj('hh-cauldron', 'Cauldron', prop.cauldron(), [-60, -132, 120, 142], 0.6),
+    obj('hh-candles', 'Candelabra', prop.candelabra(), [2, 4, 116, 161], 0.5),
+    obj('hh-bat', 'Bat', prop.bat(), [-2, 8, 124, 60], 0.45),
+    obj('hh-web', 'Spider web', prop.spiderWeb(), [-6, -6, 108, 119], 0.6),
   ],
 };

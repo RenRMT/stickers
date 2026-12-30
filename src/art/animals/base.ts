@@ -5,7 +5,7 @@ import type { StickerDef } from '../types';
 import { C, E, G, INK, L, P, shade, tube } from './pen';
 import { HELD, type Part } from './items';
 import { BODIES, BODY_PATH, FACE, HATS, HELMET, NECK } from './outfits';
-import { LEGS, POSES, type Limb, type Pose, type Pt } from './poses';
+import { LEGS, POSES, type Legs, type Limb, type Pose, type Pt } from './poses';
 import { HEADS, SPECIES, union } from './species';
 
 export interface AnimalSpec {
@@ -39,14 +39,17 @@ function rot([x, y]: Pt, deg: number, [cx, cy]: Pt): Pt {
   return [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
 }
 
+const pt = ([x, y]: Pt) => `${+x.toFixed(1)} ${+y.toFixed(1)}`;
 const limbPath = (from: Pt, l: Limb) =>
-  l.via ? `M${from[0].toFixed(1)} ${from[1].toFixed(1)} Q${l.via[0]} ${l.via[1]} ${l.to[0]} ${l.to[1]}` : `M${from[0].toFixed(1)} ${from[1].toFixed(1)} L${l.to[0]} ${l.to[1]}`;
+  l.elbow ? `M${pt(from)} L${pt(l.elbow)} L${pt(l.to)}` : l.via ? `M${from[0].toFixed(1)} ${from[1].toFixed(1)} Q${l.via[0]} ${l.via[1]} ${l.to[0]} ${l.to[1]}` : `M${from[0].toFixed(1)} ${from[1].toFixed(1)} L${l.to[0]} ${l.to[1]}`;
 
 /** Eyes are tall ovals with a big highlight at the upper left and a small one at the lower right. */
-function eyes(kind: AnimalSpec['eyes'], [fx, fy, nx, ny]: [number, number, number, number], lids = INK) {
-  const dot = (x: number, y: number, k: number) =>
-    E(x, y, 4.14 * k, 5.26 * k, INK, { s: false }) + C(x - 1.13 * k, y - 2.16 * k, 1.69 * k, '#ffffff', { s: false }) +
-    C(x + 1.41 * k, y + 1.97 * k, 0.85 * k, '#ffffff', { s: false, op: 0.85 });
+function eyes(kind: AnimalSpec['eyes'], [fx, fy, nx, ny]: [number, number, number, number], lids = INK, size = 1) {
+  const dot = (x: number, y: number, k0: number) => {
+    const k = k0 * size;
+    return E(x, y, 4.14 * k, 5.26 * k, INK, { s: false }) + C(x - 1.13 * k, y - 2.16 * k, 1.69 * k, '#ffffff', { s: false }) +
+      C(x + 1.41 * k, y + 1.97 * k, 0.85 * k, '#ffffff', { s: false, op: 0.85 });
+  };
   const arc = (x: number, y: number, up: boolean, k: number) => {
     const [ends, bend] = up ? [y + 2, y - 5.5] : [y - 1, y + 5];
     return L(`M${x - 5 * k} ${ends} Q${x} ${bend} ${x + 5 * k} ${ends}`, lids, 2.8);
@@ -84,9 +87,9 @@ function head(sp: (typeof SPECIES)[string], a: AnimalSpec, eyesKind: AnimalSpec[
   out += G(skin, undefined, `clip-path="url(#head-${shape})"`);
   // markings run up to the edge, so redraw the outline (bumps on the skull would be cut by it)
   if (!sp.skull) out += P(HEADS[shape], 'none');
-  if (!sp.noFace) out += eyes(eyesKind, sp.eyes ?? [36, 53, 66, 53.5], sp.lids);
-  out += mouthShape(mouth, sp.mouthAt ?? [50, 63], sp.noMouth);
-  out += sp.nose;
+  if (!sp.noFace) out += eyes(eyesKind, sp.eyes ?? [36, 53, 66, 53.5], sp.lids, sp.eyeSize);
+  const mouthSvg = mouthShape(mouth, sp.mouthAt ?? [50, 63], sp.noMouth);
+  out += (sp.teeth ?? '') + (sp.mouthOver ? sp.nose + mouthSvg : mouthSvg + sp.nose);
   out += sp.top ?? '';
   if (a.face) out += FACE[a.face] ?? '';
   if (a.hat) out += G(HATS[a.hat] ?? '', 'translate(1 0)');
@@ -99,7 +102,8 @@ export function animal(a: AnimalSpec): string {
   if (!sp) throw new Error(`unknown species ${a.sp}`);
   const item = a.held ? HELD[a.held] : undefined;
   if (a.held && !item) throw new Error(`unknown held item ${a.held}`);
-  const pose = POSES[a.pose ?? item?.pose ?? 'stand'];
+  const poseKey = a.pose ?? item?.pose ?? 'stand';
+  const pose = POSES[poseKey === 'sit' && !item ? 'rest' : poseKey];
   if (!pose) throw new Error(`unknown pose ${a.pose}`);
   const legs = a.legs ? LEGS[a.legs] : pose.legs ?? LEGS.stand;
   const dy = pose.dy ?? legs.dy ?? 0;
@@ -125,32 +129,34 @@ export function animal(a: AnimalSpec): string {
   const partsAt = (layer: 'back' | 'front') =>
     (item?.parts ?? []).filter((p) => (p.layer ?? 'front') === layer).map((p) => placePart(p, hand)).join('');
 
-  const farArm = tube(limbPath(up(SHOULDER_FAR), pose.far), shade(sleeve, -0.08), 11.5);
+  const farSleeve = shade(sleeve, -0.08);
+  const farArm = tube(limbPath(up(SHOULDER_FAR), pose.far), farSleeve, 11.5);
   const farPaw = C(pose.far.to[0], pose.far.to[1], 6.4, shade(limb, -0.06));
   const nearArm = tube(limbPath(up(SHOULDER_NEAR), pose.near), sleeve, 11.5);
   const nearPaw = C(pose.near.to[0], pose.near.to[1], 6.4, limb);
 
   const hipFar: Pt = [53, 113 + dy], hipNear: Pt = [67, 113 + dy];
-  const leg = (hip: Pt, l: Limb, color: string, shoe: string) => {
-    const [fx, fy] = l.to;
-    const foot = legs.front ? E(fx, fy, 7, 8, shoe) + E(fx, fy + 1, 3, 3.4, shade(shoe, 0.35), { s: false }) : E(fx - 2, fy + 0.5, 9, 5.8, shoe);
-    return tube(limbPath(hip, l), color, 13) + foot;
-  };
-  const legsSvg =
-    leg(hipFar, legs.far, shade(legC, -0.08), shade(feet, -0.08)) + leg(hipNear, legs.near, legC, feet);
+  const leg = (hip: Pt, l: Limb, color: string, shoe: string) =>
+    tube(limbPath(hip, l), color, 13) + E(l.to[0] - 2, l.to[1] + 0.5, 9, 5.8, shoe);
+  const legsSvg = legs.front
+    ? sitting(legs, legC, feet, !!body.shape)
+    : leg(hipFar, legs.far, shade(legC, -0.08), shade(feet, -0.08)) + leg(hipNear, legs.near, legC, feet);
 
   let out = partsAt('back');
   // tail and far arm sit behind everything else
   let upperBack = sp.tail ?? '';
   if (body.back) upperBack += G(body.back, 'translate(5 0)');
   out += G(upperBack, upperT);
-  if (!pose.farFront) out += farArm + farPaw;
+  out += farArm;
+  if (!pose.farFront) out += farPaw;
   if (!legs.front) out += legsSvg;
 
   // torso + head move together with lean / crouch
   const torso = body.top || fur;
   let front = !body.top && sp.belly ? E(56, 108, 14, 16, sp.belly, { s: false }) : '';
   front += G(body.deco ?? '', DECO_T);
+  // sitting: the trousers' seat covers the bottom of the shirt
+  if (legs.front && body.top) front += P('M26 113 Q56 119 96 113 V136 H26 Z', legC);
   let upper = P(body.shape ?? BODY_PATH, torso);
   if (body.shape) upper += front;
   else {
@@ -158,18 +164,43 @@ export function animal(a: AnimalSpec): string {
     const shadow = P('M77 70 C81 90 84 112 74 130 L94 130 L94 70 Z', shade(torso, -0.09), { s: false });
     upper += G(shadow + front, undefined, 'clip-path="url(#bodyclip)"') + P(BODY_PATH, 'none');
   }
-  upper += G((body.neck ?? '') + (a.neck ? NECK[a.neck] ?? '' : ''), DECO_T);
-  upper += G(head(sp, a, a.eyes ?? pose.eyes, a.mouth ?? pose.mouth), `rotate(${tilt} ${NECK_PT[0]} ${NECK_PT[1]})`);
-  out += G(upper, upperT);
+  // a vet cone goes over the shoulders but behind the head
+  const cone = a.neck === 'cone';
+  upper += G((body.neck ?? '') + (a.neck && !cone ? NECK[a.neck] ?? '' : ''), DECO_T);
+  const headSvg = G(head(sp, a, a.eyes ?? pose.eyes, a.mouth ?? pose.mouth), `rotate(${tilt} ${NECK_PT[0]} ${NECK_PT[1]})`);
+  out += G(cone ? upper : upper + headSvg, upperT);
 
   if (legs.front) out += legsSvg;
-  if (pose.farFront) out += farArm;
+  if (pose.far.elbow) out += forearm(up(SHOULDER_FAR), pose.far.elbow, pose.far.to, farSleeve);
   out += nearArm;
+  if (cone) out += G(NECK.cone + headSvg, upperT);
   out += partsAt('front');
   if (pose.farFront) out += farPaw;
   out += nearPaw;
   out += a.extra ?? '';
   return out;
+}
+
+/**
+ * The part of the far arm in front of the body. Its colour starts a little before the elbow, so it
+ * joins the upper arm without a line between them.
+ */
+function forearm(shoulder: Pt, elbow: Pt, to: Pt, color: string) {
+  const [dx, dy] = [shoulder[0] - elbow[0], shoulder[1] - elbow[1]], k = 3.5 / Math.hypot(dx, dy);
+  const start: Pt = [elbow[0] + dx * k, elbow[1] + dy * k];
+  return L(`M${pt(elbow)} L${pt(to)}`, undefined, 16.5) + L(`M${pt(start)} L${pt(elbow)} L${pt(to)}`, color, 11.5);
+}
+
+/** Legs stretched toward the viewer, soles up. The near leg grows out of the trousers' seat. */
+function sitting({ far, near }: Legs, color: string, shoe: string, skirt: boolean) {
+  const [fx, fy] = far.to, [x, y] = near.to;
+  const sole = (cx: number, cy: number, c: string) => E(cx, cy, 7, 8, c) + E(cx, cy + 1, 3, 3.4, shade(c, c === '#ffffff' ? -0.15 : 0.35), { s: false });
+  const top = `M${x} ${y - 7.4} C${x + 7} ${y - 10} ${x + 15} ${y - 9.6} ${x + 25} ${y - 8.9}`;
+  const bottom = `${x + 25} ${y + 3.5} C${x + 17} ${y + 3.7} ${x + 8} ${y + 6.6} ${x} ${y + 7.4}`;
+  const thigh = skirt
+    ? tube(`M${x + 14} ${y - 3} L${x} ${y}`, color, 13)
+    : P(`${top} L${bottom} Z`, color, { s: false }) + L(top) + L(`M${bottom}`);
+  return tube(`M47 ${fy} L${fx} ${fy}`, shade(color, -0.08), 13) + sole(fx, fy, shade(shoe, -0.08)) + thigh + sole(x, y, shoe);
 }
 
 function placePart(p: Part, hand: { far: Pt; near: Pt }) {
@@ -183,7 +214,7 @@ function placePart(p: Part, hand: { far: Pt; near: Pt }) {
 export const CHAR_SCALE = 1.3;
 
 export function char(id: string, name: string, spec: AnimalSpec, scale = CHAR_SCALE): StickerDef {
-  return { id, name, svg: animal(spec), box: [0, -12, 120, 152], scale };
+  return { id, name, svg: animal(spec), box: [0, -12, 120, 152], scale, spec };
 }
 
 /** Standalone object sticker (furniture, vehicles, scenery). */

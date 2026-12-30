@@ -20,12 +20,15 @@ export interface O {
 
 const n = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, ''));
 
-/** Drawing helpers that outline every shape in `OUT`, unless a shape sets its own stroke. */
-export function pen(OUT: string) {
+/**
+ * Drawing helpers that outline every shape in `OUT`, unless a shape sets its own stroke.
+ * `tint` adjusts every colour before it is drawn.
+ */
+export function pen(OUT: string, tint: (color: string) => string = (c) => c) {
   function a(fill: string, o: O = {}): string {
-    let r = `fill="${fill}"`;
+    let r = `fill="${tint(fill)}"`;
     if (o.s === false) r += ' stroke="none"';
-    else r += ` stroke="${o.s ?? OUT}" stroke-width="${o.sw ?? 2.5}" stroke-linejoin="round" stroke-linecap="round"`;
+    else r += ` stroke="${tint(o.s ?? OUT)}" stroke-width="${o.sw ?? 2.5}" stroke-linejoin="round" stroke-linecap="round"`;
     if (o.op != null) r += ` opacity="${o.op}"`;
     if (o.fo != null) r += ` fill-opacity="${o.fo}"`;
     if (o.t) r += ` transform="${o.t}"`;
@@ -54,7 +57,7 @@ export function pen(OUT: string) {
   function tube(d: string, color: string, w = 9, outline = 2.5) {
     return (
       `<path d="${d}" fill="none" stroke="${OUT}" stroke-width="${w + outline * 2}" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
+      `<path d="${d}" fill="none" stroke="${tint(color)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
     );
   }
 

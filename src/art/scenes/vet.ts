@@ -2,42 +2,13 @@ import { char, obj } from '../animals/base';
 import { faceX, faceY, isoBox, onFloorAt, room, sprites } from '../iso';
 import { LEFT, RIGHT, fill, picture, tiles, windowFrame } from '../objects/common';
 import { C, E, G, L, P, R } from '../svg';
-import { blkC, disc, ip, line, onL, onR, onT } from '../objects/isoprop';
+import * as prop from '../objects/props/vet';
 import type { SceneDef } from '../types';
 
 const paw = (x: number, y: number, s: number, c: string) =>
   E(x, y + s * 0.5, s * 0.9, s * 0.7, c, { s: false }) + [-1, -0.35, 0.35, 1].map((k, i) => C(x + k * s * 0.9, y - s * (i === 0 || i === 3 ? 0.3 : 0.75), s * 0.33, c, { s: false })).join('');
 const heart = (x: number, y: number, s: number, c: string) =>
   P(`M${x} ${y + s} Q${x - s * 1.4} ${y} ${x - s} ${y - s * 0.6} Q${x - s * 0.5} ${y - s * 1.2} ${x} ${y - s * 0.4} Q${x + s * 0.5} ${y - s * 1.2} ${x + s} ${y - s * 0.6} Q${x + s * 1.4} ${y} ${x} ${y + s} Z`, c, { s: false });
-
-const examTable = () =>
-  blkC(0, 0, 26, 16, 5, '#9aa6b2') + blkC(0, 0, 7, 6, 44, '#c9ccd6', undefined, undefined, 5) +
-  blkC(0, 0, 46, 20, 8, '#ffffff', '#e6f2ee', '#cfe6df', 49) + onT(57, -20, -8, 20, 8, '#7fd3e6', { sw: 1.6 }) +
-  C(...ip(10, 2, 57), 4, '#ffffff', { s: false, op: 0.7 });
-
-const scale = () =>
-  blkC(0, 0, 26, 20, 7, '#c9ccd6') + onT(7, -11, -8, 11, 8, '#9aa6b2', { sw: 1.4 }) +
-  blkC(0, -8, 4, 3, 50, '#9aa6b2', undefined, undefined, 7) + blkC(0, -8, 14, 5, 18, '#ffffff', undefined, undefined, 57) +
-  onL(-5.5, -5, 5, 61, 71, '#7ff0b8', { sw: 1.4 });
-
-const carrier = () =>
-  blkC(0, 0, 30, 18, 34, '#ff8fb8', '#ff7aa8', '#e8609a') + onR(15, -7, 7, 4, 28, '#3a3540', { sw: 2 }) +
-  C(...ip(15, -2, 18), 2.6, '#ffe066', { s: false }) + C(...ip(15, 2, 18), 2.6, '#ffe066', { s: false }) +
-  [-4.5, -1.5, 1.5, 4.5].map((y) => line([ip(15, y, 4), ip(15, y, 28)], '#ffffff', 1.8)).join('') +
-  [-10, -6, -2].map((x) => onL(9, x, x + 2, 12, 26, '#e8609a', { s: false })).join('') +
-  line([ip(-6, 0, 34), ip(-6, 0, 46), ip(6, 0, 46), ip(6, 0, 34)], '#5cc9a7', 4);
-
-const lightbox = () =>
-  line([ip(-12, 0, 34), ip(-14, -5, 0)], '#9aa6b2', 3) + line([ip(-12, 0, 34), ip(-14, 5, 0)], '#9aa6b2', 3) +
-  line([ip(12, 0, 34), ip(14, -5, 0)], '#9aa6b2', 3) + line([ip(12, 0, 34), ip(14, 5, 0)], '#9aa6b2', 3) +
-  blkC(0, 0, 34, 5, 40, '#ffffff', '#f2f5f8', '#dfe6ec', 34) + onL(2.5, -15, 15, 38, 70, '#bfe6ff', { sw: 1.6 }) +
-  line([ip(-11, 2.5, 56), ip(10, 2.5, 52)], '#ffffff', 4) + [-6, -2, 2, 6].map((x) => line([ip(x, 2.5, 62), ip(x - 0.5, 2.5, 46)], '#ffffff', 2.4)).join('') +
-  C(...ip(12, 2.5, 55), 5, '#ffffff', { s: false });
-
-const fishbowl = () =>
-  E(60, 108, 36, 13, '#c98f55') + C(60, 66, 40, '#bfeaff', { fo: 0.6 }) + P('M24 72 Q60 64 96 72 Q92 100 60 106 Q28 100 24 72 Z', '#7fd3e6', { s: false, op: 0.6 }) +
-  P('M44 80 Q54 70 64 78 L72 72 L72 88 L64 82 Q54 90 44 80 Z', '#ffb347', { sw: 2 }) + C(50, 79, 1.6, '#3b2f2f', { s: false }) +
-  C(60, 66, 40, 'none') + E(60, 28, 24, 9, '#e6f6ff') + L('M34 52 Q38 40 50 36', '#ffffff', 3);
 
 function vetBg() {
   const left = fill('#d9f2ea', LEFT) + R(-50, 78, 150, 22, 0, '#bfe8dc', { s: false }) + L('M-50 78 H100', '#8fcfc0', 2) +
@@ -85,18 +56,18 @@ export const vet: SceneDef = {
     char('vet-bear-doc', 'Bear doctor', { sp: 'bear', body: 'labcoat', hat: 'mirror', neck: 'stethoscope', held: 'kitten' }),
     char('vet-bunny-nurse', 'Bunny nurse', { sp: 'bunny', body: 'scrubs', hat: 'nurse', held: 'medkit' }),
     char('vet-cat-patient', 'Cat with a bump', { sp: 'cat', body: ['tee', '#fbd677'], face: 'bandage', pose: 'sit', eyes: 'closed' }),
-    char('vet-dog-cone', 'Dog with a cone', { sp: 'dog', body: ['bandage', '#86b7d7'], neck: 'cone', pose: 'walk', mouth: 'o' }),
+    char('vet-dog-cone', 'Dog with a cone', { sp: 'dog', body: ['bandage', '#86b7d7'], neck: 'cone', eyes: 'big', mouth: 'o' }),
     char('vet-raccoon-clip', 'Raccoon vet nurse', { sp: 'raccoon', body: ['scrubs', '#848fe8'], held: 'clipboard' }),
     char('vet-panda-puppy', 'Panda with puppy', { sp: 'panda', body: 'labcoat', neck: 'stethoscope', held: 'puppy', eyes: 'happy' }),
     char('vet-sheep-wave', 'Sheep doctor', { sp: 'sheep', body: 'labcoat', face: 'glasses', neck: 'stethoscope', pose: 'wave' }),
     char('vet-pig-bottle', 'Pig with medicine', { sp: 'pig', body: ['bandage', '#fba4b2'], held: 'bottle' }),
     char('vet-mouse-scrubs', 'Mouse helper', { sp: 'mouse', body: ['scrubs', '#fba4b2'], hat: 'nurse', held: 'bone' }),
     char('vet-koala-gift', 'Koala get-well gift', { sp: 'koala', body: ['sweater', '#8bd1df'], held: 'gift', mouth: 'open' }),
-    obj('vet-table', 'Exam table', examTable(), [-120, -200, 240, 240], 0.9),
-    obj('vet-scale', 'Pet scale', scale(), [-120, -200, 240, 240], 0.9),
-    obj('vet-carrier', 'Pet carrier', carrier(), [-120, -200, 240, 240], 0.9),
-    obj('vet-xray', 'X-ray light box', lightbox(), [-120, -200, 240, 240], 0.9),
-    obj('vet-bed', 'Pet bed', G(E(0, -8, 48, 20, '#ff9fb2') + E(0, -11, 34, 12, '#ffe3ec', { sw: 2 }) + paw(0, -12, 3, '#ff9fb2'), 'scale(1.8)'), [-90, -54, 180, 60], 0.8),
-    obj('vet-fishbowl', 'Fish bowl', fishbowl(), [16, 20, 88, 98], 0.5),
+    obj('vet-table', 'Exam table', prop.examTable(), [-137, -139, 275, 193], 0.9),
+    obj('vet-scale', 'Pet scale', prop.petScale(), [-98, -121, 195, 180], 0.9),
+    obj('vet-carrier', 'Pet carrier', prop.petCarrier(), [-102, -95, 203, 156], 0.9),
+    obj('vet-xray', 'X-ray light box', prop.xRayLightBox(), [-84, -125, 167, 174], 0.9),
+    obj('vet-bed', 'Pet bed', prop.petBed(), [-92, -61, 185, 77], 0.8),
+    obj('vet-fishbowl', 'Fish bowl', prop.fishBowl(), [14, 18, 92, 106], 0.5),
   ],
 };
