@@ -11,6 +11,10 @@ export const SVGNS = 'http://www.w3.org/2000/svg';
 const MAX_ZOOM = 4;
 /** A scene that becomes bigger is first shown as it was, then the view moves out (milliseconds). */
 const GLIDE_WAIT = 900, GLIDE = 1800;
+/** Moving a selected sticker out from behind the drawer (milliseconds). */
+const PEEK = 250;
+/** A tapped sticker lands at least this far above the drawer, in screen pixels. */
+const DROP_GAP = 40;
 /** Smallest comfortable touch target, in screen pixels. */
 export const TOUCH = 44;
 const MOUSE_TARGET = 24;
@@ -66,6 +70,9 @@ export class Stage {
   private glide = 0;
   /** stage element size in screen pixels, and what the controls over it keep free of the picture at the top and bottom */
   private size = { w: 0, h: 0, top: 0, bottom: 0 };
+  /** how much of the bottom of the stage the drawer covers now, and while it is open (pixels) */
+  private covered = 0;
+  private reserved = 0;
   private frame = 0;
   private cameraListeners = new Set<() => void>();
   /** resize handle corner; kept while the handle is being dragged */
@@ -105,14 +112,19 @@ export class Stage {
     const { cx, cy } = this.cam, px = this.pxPerUnit();
     this.svg.querySelector('#bg')!.innerHTML = look.background;
     this.view = viewOf(look.picture);
-    const from = { cx, cy, zoom: px / this.pxPerUnit(1) };
-    this.setCamera(from.cx, from.cy, from.zoom);
-    const to = { cx: this.view.x + this.view.w / 2, cy: this.view.y + this.view.h / 2 };
+    this.setCamera(cx, cy, px / this.pxPerUnit(1));
+    this.glideTo(this.view.x + this.view.w / 2, this.view.y + this.view.h / 2, 1, GLIDE, GLIDE_WAIT);
+  }
+
+  /** Move the camera smoothly, after `wait` milliseconds. */
+  private glideTo(cx: number, cy: number, zoom: number, duration: number, wait = 0) {
+    cancelAnimationFrame(this.glide);
+    const from = { ...this.cam };
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const start = performance.now() + (still ? 0 : GLIDE_WAIT);
+    const start = performance.now() + (still ? 0 : wait);
     const step = (now: number) => {
-      const t = still ? 1 : Math.max(0, Math.min(1, (now - start) / GLIDE)), k = t * t * (3 - 2 * t);
-      this.look(from.cx + (to.cx - from.cx) * k, from.cy + (to.cy - from.cy) * k, from.zoom ** (1 - k));
+      const t = still ? 1 : Math.max(0, Math.min(1, (now - start) / duration)), k = t * t * (3 - 2 * t);
+      this.look(from.cx + (cx - from.cx) * k, from.cy + (cy - from.cy) * k, from.zoom * (zoom / from.zoom) ** k);
       this.glide = t < 1 ? requestAnimationFrame(step) : 0;
     };
     this.glide = requestAnimationFrame(step);
@@ -141,6 +153,26 @@ export class Stage {
     this.look(this.cam.cx, this.cam.cy, this.cam.zoom);
   }
 
+  /**
+   * The drawer lies over the bottom of the stage: `now` pixels of it, and `open` pixels while it is open. The picture
+   * makes room for the open drawer as far as it can without shrinking, so it stays put when the drawer moves.
+   */
+  cover(now: number, open: number) {
+    this.covered = now;
+    this.reserved = open;
+    this.resize();
+  }
+
+  /** Move the selected sticker out from behind the drawer. */
+  showSelected() {
+    const p = this.store.get(this.store.selected);
+    if (!p || !this.covered) return;
+    const k = this.pxPerUnit(), a = (p.r * Math.PI) / 180, [hw, hh] = this.frameHalf(p);
+    const y = (p.y - this.cam.cy) * k + this.middle.y, half = Math.abs(hw * Math.sin(a)) + Math.abs(hh * Math.cos(a));
+    const hidden = Math.min(y + half - (this.size.h - this.covered), y - half - this.size.top);
+    if (hidden > 0) this.glideTo(this.cam.cx, this.cam.cy + hidden / k, this.cam.zoom, PEEK);
+  }
+
   /** Height of the part of the stage that the picture fits in. */
   private get free() {
     return Math.max(1, this.size.h - this.size.top - this.size.bottom);
@@ -167,7 +199,12 @@ export class Stage {
     const k = this.pxPerUnit(zoom), v = this.view;
     const axis = (c: number, start: number, len: number, shown: number) =>
       shown >= len ? start + len / 2 : Math.max(start + shown / 2, Math.min(start + len - shown / 2, c));
-    this.cam = { cx: axis(cx, v.x, v.w, this.size.w / k), cy: axis(cy, v.y, v.h, this.free / k), zoom };
+    // zoomed out, the picture moves up to make room for the drawer; dragging it up shows what is still covered
+    const shown = this.free / k, half = Math.min(shown, v.h) / 2, spare = Math.max(0, shown - v.h) / 2;
+    const under = (px: number) => Math.max(0, px - this.size.bottom) / k;
+    const top = v.y + half + Math.min(spare, under(this.reserved) / 2);
+    const bottom = Math.max(top, v.y + v.h - half + Math.max(0, under(this.covered) - spare));
+    this.cam = { cx: axis(cx, v.x, v.w, this.size.w / k), cy: Math.max(top, Math.min(bottom, cy)), zoom };
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
       this.applyCamera();
@@ -198,9 +235,12 @@ export class Stage {
 
   /** Where a tapped sticker lands: the middle of the floor, or of the view when zoomed in. */
   dropPoint(): Pt {
-    const [x, y] = this.cam.zoom > 1 ? [this.cam.cx, this.cam.cy] : FLOOR_CENTER;
+    const up = Math.max(0, this.covered - this.size.bottom) / 2 / this.pxPerUnit();
+    const [x, y] = this.cam.zoom > 1 ? [this.cam.cx, this.cam.cy - up] : FLOOR_CENTER;
     const j = () => ((Math.random() - 0.5) * 240) / this.cam.zoom;
-    return this.clamp(x + j(), y + j() * 0.6);
+    // in a tall scene the floor itself may be behind the drawer
+    const lowest = this.cam.cy + (this.size.h - this.covered - DROP_GAP - this.middle.y) / this.pxPerUnit();
+    return this.clamp(x + j(), Math.min(y + j() * 0.6, lowest));
   }
 
   /** Client (screen) coordinates -> scene coordinates. */
@@ -213,7 +253,7 @@ export class Stage {
   contains(clientX: number, clientY: number) {
     const { x, y } = this.toScene(clientX, clientY), v = this.view;
     const r = this.svg.getBoundingClientRect();
-    const inside = clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+    const inside = clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom - this.covered;
     return inside && x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h;
   }
 
@@ -306,7 +346,7 @@ export class Stage {
     const corners: Array<[number, number]> = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
     this.corner = corners.find(([sx, sy]) => {
       const x = sx * (hw + HANDLE_GAP), y = sy * (hh + HANDLE_GAP);
-      return within(cx + x * Math.cos(a) - y * Math.sin(a), this.size.w) && within(cy + x * Math.sin(a) + y * Math.cos(a), this.size.h);
+      return within(cx + x * Math.cos(a) - y * Math.sin(a), this.size.w) && within(cy + x * Math.sin(a) + y * Math.cos(a), this.size.h - this.covered);
     }) ?? corners[0];
   }
 

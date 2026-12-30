@@ -222,4 +222,10 @@ export function obj(id: string, name: string, svg: string, box: [number, number,
   return { id, name, svg, box, scale };
 }
 
+/** Objects that are somebody rather than something. */
+const CREATURES = new Set(['bake-bonus-ginger', 'camp-bonus-owl', 'gar-bee', 'gar-bonus-butterfly', 'hh-bat', 'hh-ghost', 'hh-bonus-ghostcat',
+  'mus-bonus-dino', 'pir-parrot', 'sea-jelly', 'sea-octopus', 'sea-bonus-turtle']);
+/** Does the sticker belong with the characters in the drawer, or with the things? */
+export const isCharacter = (d: StickerDef) => !!d.spec || CREATURES.has(d.id);
+
 export { shade };

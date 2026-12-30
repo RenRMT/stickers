@@ -15,7 +15,7 @@ import { mountEggs } from './eggs';
 import { exportPng } from './export';
 import { attachGestures } from './gestures';
 import { Stage, measureStickers } from './stage';
-import { buildTray } from './tray';
+import { buildTray, type Kind } from './tray';
 
 const HEART = `<svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true"><ellipse cx="30" cy="38" rx="20" ry="5" fill="#5e4238" opacity="0.2"/>
   <path d="M30 38C6 24 11 6 21 6c6 0 9 6 9 6s3-6 9-6c10 0 15 18-9 32Z" fill="#f4a0ae" stroke="#5e4238" stroke-width="3.4" stroke-linejoin="round"/>
@@ -64,6 +64,10 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
         <div class="front">
           ${feltButton('restart', 'cream', 42, 'Start again', 'data-act="restart"')}
           <button type="button" class="tap knob" data-act="drawer" aria-controls="drawer">${HEART}</button>
+          <div class="kinds" role="group" aria-label="Kind of stickers">
+            ${feltButton('paw', 'cream', 42, 'Characters', 'data-act="characters"')}
+            ${feltButton('chair', 'cream', 42, 'Things', 'data-act="things"')}
+          </div>
         </div>
       </aside>
       <dialog class="ask patch" aria-labelledby="ask-title">
@@ -98,15 +102,24 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
   }
 
   $('.stage-wrap').prepend(stage.svg);
-  stage.resize();
 
   // --- drawer ----------------------------------------------------------------
   const drawer = $('.drawer'), knob = $('.knob'), sheetEl = $('.sheet'), tools = $('.tools');
+  /** at the bottom, the drawer lies over the scene */
+  let reserved = 0;
+  const measure = () => {
+    const s = stage.svg.getBoundingClientRect(), d = drawer.getBoundingClientRect();
+    const beside = d.left >= s.right - 1, covered = beside ? 0 : Math.max(0, s.bottom - d.top);
+    if (beside || !drawer.classList.contains('closed')) reserved = covered;
+    $('.stage-wrap').style.setProperty('--cover', `${covered}px`);
+    stage.cover(covered, reserved);
+  };
   const setDrawer = (open: boolean) => {
     drawer.classList.toggle('closed', !open);
     knob.setAttribute('aria-expanded', String(open));
     knob.title = open ? 'Close the drawer' : 'Open the sticker drawer';
     knob.setAttribute('aria-label', knob.title);
+    measure();
   };
   setDrawer(true);
 
@@ -118,8 +131,9 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     update();
   };
   const eggs = creative ? null : mountEggs(root, scene, store, stage, defs, signal, extend);
-  const { show, reveal } = buildTray(sheetEl, sheet, store, stage, signal, {
+  const { show, reveal, setKind } = buildTray(sheetEl, sheet, store, stage, signal, {
     me, bonus: creative ? undefined : scene.bonus, unlocked: eggs?.unlocked, onLocked: eggs?.open,
+    onKind: (kind) => (['characters', 'things'] as Kind[]).forEach((k) => $(`[data-act="${k}"]`).setAttribute('aria-pressed', String(k === kind))),
   });
 
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-from]')];
@@ -162,7 +176,10 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     // the tools of the selected sticker take the place of the stickers
     tools.hidden = !store.selected;
     sheetEl.hidden = !!store.selected;
-    if (store.selected && store.selected !== selected) setDrawer(true);
+    if (store.selected && store.selected !== selected) {
+      setDrawer(true);
+      stage.showSelected();
+    }
     selected = store.selected;
     reveal();
   };
@@ -170,8 +187,9 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
   signal.addEventListener('abort', () => off());
   update();
 
-  const ro = new ResizeObserver(() => stage.resize());
+  const ro = new ResizeObserver(measure);
   ro.observe(stage.svg);
+  ro.observe(drawer);
   signal.addEventListener('abort', () => ro.disconnect());
   stage.onCamera(() => {
     btn('in').disabled = stage.zoom >= stage.maxZoom;
@@ -197,6 +215,10 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
   }, { signal });
 
   const onSelected = (fn: (id: string) => void) => () => store.selected && fn(store.selected);
+  const pickKind = (kind: Kind) => {
+    store.select(null); // back from the tools to the stickers
+    setKind(kind);
+  };
   const acts: Record<string, () => unknown> = {
     undo: () => store.undo(),
     redo: () => store.redo(),
@@ -219,6 +241,8 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
       setDrawer(closed);
       reveal();
     },
+    characters: () => pickKind('characters'),
+    things: () => pickKind('things'),
     export: savePicture,
   };
   root.querySelector('.editor')!.addEventListener('click', (e) => {
