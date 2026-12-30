@@ -87,7 +87,7 @@ function trainBg() {
   const edge = faceY(PD, 0, R(0, -PH, 150, PH, 0, '#b9bec6', { s: false }) + R(0, -PH, 150, 6, 0, '#e4e7ee', { s: false }) + L(`M0 ${-PH + 6} H150`, '#9aa1aa', 1.2) +
     Array.from({ length: 10 }, (_, i) => L(`M${i * 15 + 7} ${-PH + 7} V0`, '#a3a9b2', 1.1)).join(''));
   const front = isoBox(0, 0, 150, PD, PH, '#cfd3d8', '#b9bec6', '#a3a9b2') + onFloorAt(PH, top) + edge;
-  return room({ mat: '#e0a24a', left: '#f3e3c3', right: '#d6e6f2', floor: '#cfd3d8', leftDecor: left + tunnel, rightDecor: right, floorDecor: floor, front });
+  return room({ left: '#f3e3c3', right: '#d6e6f2', floor: '#cfd3d8', leftDecor: left + tunnel, rightDecor: right, floorDecor: floor, front });
 }
 
 export const train: SceneDef = {

@@ -14,9 +14,9 @@ export interface StickerDef {
 export interface SceneDef {
   id: string;
   name: string;
-  /** colour of the paper mat around the hexagon */
+  /** theme colour for the page background and sheet title */
   mat: string;
-  /** full background SVG markup (1000x1000) */
+  /** full background SVG markup in world units */
   background: () => string;
   stickers: StickerDef[];
   /** hidden surprises, see eggs/engine.ts */

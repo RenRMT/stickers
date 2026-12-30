@@ -1,10 +1,25 @@
-// Renders a scene background plus placed stickers into one SVG, and draws the selection frame.
+// Renders a scene background plus placed stickers into one SVG, draws the selection frame, and
+// owns the camera (zoom + pan) and hit testing.
 
+import { FLOOR_CENTER, VIEW, VIEW_BOX, clampToView } from '../art/iso';
 import type { SceneDef, StickerDef } from '../art/types';
 import type { Placed, SceneStore } from '../state';
-import { WORLD } from '../world';
 
 export const SVGNS = 'http://www.w3.org/2000/svg';
+
+export const MAX_ZOOM = 4;
+/** Smallest comfortable touch target, in screen pixels. */
+export const TOUCH = 44;
+const MOUSE_TARGET = 24;
+/** Default scales were drawn for a smaller view of the room; this keeps their size on screen. */
+const FIT_SCALE = 0.88;
+/** Stickers are never reduced below this size (world units) by FIT_SCALE. */
+const SMALL = 110;
+
+/** Resize handle: radius, and distance outside the frame corner (pixels). */
+const HANDLE_R = 14, HANDLE_GAP = 8;
+
+type Pt = { x: number; y: number };
 
 export function stickerTransform(p: Placed) {
   return `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(1)}) scale(${(p.f ? -p.s : p.s).toFixed(3)} ${p.s.toFixed(3)})`;
@@ -18,7 +33,7 @@ export function stickerInner(def: StickerDef) {
 
 /**
  * Tighten each sticker's box to its real artwork bounds (props can poke outside the
- * nominal canvas). Runs once per sticker; results are cached on the def.
+ * nominal canvas) and adjust its default scale. Runs once per sticker; results are cached on the def.
  */
 const measured = new WeakSet<StickerDef>();
 export function measureStickers(defs: StickerDef[]) {
@@ -35,6 +50,8 @@ export function measureStickers(defs: StickerDef[]) {
       const pad = 3; // outline stroke
       d.box = [b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2];
     }
+    const size = Math.max(d.box[2], d.box[3]);
+    d.scale = Math.min(d.scale, Math.max(d.scale * FIT_SCALE, SMALL / size));
     measured.add(d);
   });
   svg.remove();
@@ -45,6 +62,14 @@ export class Stage {
   private layer: SVGGElement;
   private ui: SVGGElement;
   private nodes = new Map<string, SVGGElement>();
+  private cam = { cx: VIEW.x + VIEW.w / 2, cy: VIEW.y + VIEW.h / 2, zoom: 1 };
+  /** stage element size in screen pixels */
+  private size = { w: 0, h: 0 };
+  private frame = 0;
+  private cameraListeners = new Set<() => void>();
+  /** resize handle corner; kept while the handle is being dragged */
+  private corner: [number, number] = [1, 1];
+  private cornerLocked = false;
 
   constructor(
     readonly scene: SceneDef,
@@ -52,27 +77,84 @@ export class Stage {
     readonly defs: Map<string, StickerDef>,
   ) {
     this.svg = document.createElementNS(SVGNS, 'svg');
-    this.svg.setAttribute('viewBox', `0 0 ${WORLD} ${WORLD}`);
+    this.svg.setAttribute('viewBox', VIEW_BOX);
     this.svg.setAttribute('class', 'stage-svg');
     this.svg.setAttribute('role', 'img');
     this.svg.setAttribute('aria-label', `${scene.name} scene`);
-    this.svg.innerHTML = `<g id="bg">${scene.background()}</g><g id="stickers"></g><g id="fx"></g><g id="ui"></g>`;
+    this.svg.innerHTML = `<g id="bg">${scene.background()}</g><g id="stickers"></g><g id="fx"></g><g id="ui" pointer-events="none"></g>`;
     this.layer = this.svg.querySelector('#stickers')!;
     this.ui = this.svg.querySelector('#ui')!;
   }
 
-  /** Screen pixels per scene unit (scene is WORLD units across, letterboxed). */
-  pxPerUnit() {
+  // --- camera ----------------------------------------------------------------
+
+  /** 1 = the whole room is visible */
+  get zoom() {
+    return this.cam.zoom;
+  }
+
+  onCamera(fn: () => void) {
+    this.cameraListeners.add(fn);
+  }
+
+  /** Call when the stage element changes size. */
+  resize() {
     const r = this.svg.getBoundingClientRect();
-    return Math.min(r.width, r.height) / WORLD || 1;
+    this.size = { w: r.width, h: r.height };
+    this.setCamera(this.cam.cx, this.cam.cy, this.cam.zoom);
+  }
+
+  /** Screen pixels per scene unit. */
+  pxPerUnit(zoom = this.cam.zoom) {
+    return (Math.min(this.size.w / VIEW.w, this.size.h / VIEW.h) || 1) * zoom;
+  }
+
+  /** Look at a scene point; keeps the room filling the stage. */
+  setCamera(cx: number, cy: number, zoom: number) {
+    zoom = Math.max(1, Math.min(MAX_ZOOM, zoom));
+    const k = this.pxPerUnit(zoom);
+    const axis = (c: number, start: number, len: number, shown: number) =>
+      shown >= len ? start + len / 2 : Math.max(start + shown / 2, Math.min(start + len - shown / 2, c));
+    this.cam = { cx: axis(cx, VIEW.x, VIEW.w, this.size.w / k), cy: axis(cy, VIEW.y, VIEW.h, this.size.h / k), zoom };
+    this.frame ||= requestAnimationFrame(() => {
+      this.frame = 0;
+      this.applyCamera();
+    });
+  }
+
+  private applyCamera() {
+    const { cx, cy } = this.cam, k = this.pxPerUnit();
+    const w = this.size.w / k, h = this.size.h / k;
+    if (!w || !h) return;
+    this.svg.setAttribute('viewBox', `${(cx - w / 2).toFixed(2)} ${(cy - h / 2).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+    this.renderSelection();
+    for (const fn of this.cameraListeners) fn();
+  }
+
+  /** Zoom so that scene point `pt` sits under a client (screen) point. */
+  zoomTo(zoom: number, pt: Pt, clientX: number, clientY: number) {
+    zoom = Math.max(1, Math.min(MAX_ZOOM, zoom));
+    const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit(zoom);
+    this.setCamera(pt.x - (clientX - r.left - r.width / 2) / k, pt.y - (clientY - r.top - r.height / 2) / k, zoom);
+  }
+
+  /** Zoom in or out around the selected sticker, or the middle of the view. */
+  zoomBy(factor: number) {
+    const c = (factor > 1 && this.store.get(this.store.selected)) || { x: this.cam.cx, y: this.cam.cy };
+    this.setCamera(c.x, c.y, this.cam.zoom * factor);
+  }
+
+  /** Where a tapped sticker lands: the middle of the floor, or of the view when zoomed in. */
+  dropPoint(): Pt {
+    const [x, y] = this.cam.zoom > 1 ? [this.cam.cx, this.cam.cy] : FLOOR_CENTER;
+    const j = () => ((Math.random() - 0.5) * 240) / this.cam.zoom;
+    return clampToView(x + j(), y + j() * 0.6);
   }
 
   /** Client (screen) coordinates -> scene coordinates. */
-  toScene(clientX: number, clientY: number) {
-    const m = this.svg.getScreenCTM();
-    if (!m) return { x: 0, y: 0 };
-    const pt = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
-    return { x: pt.x, y: pt.y };
+  toScene(clientX: number, clientY: number): Pt {
+    const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit();
+    return { x: this.cam.cx + (clientX - r.left - r.width / 2) / k, y: this.cam.cy + (clientY - r.top - r.height / 2) / k };
   }
 
   /** Is the client point over the visible scene area? */
@@ -80,7 +162,100 @@ export class Stage {
     const { x, y } = this.toScene(clientX, clientY);
     const r = this.svg.getBoundingClientRect();
     const inside = clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
-    return inside && x >= 0 && x <= WORLD && y >= 0 && y <= WORLD;
+    return inside && x >= VIEW.x && x <= VIEW.x + VIEW.w && y >= VIEW.y && y <= VIEW.y + VIEW.h;
+  }
+
+  // --- hit testing -------------------------------------------------------------
+
+  /** Sticker size on screen, in pixels. */
+  private pxSize(p: Placed): [number, number] {
+    const [, , w, h] = this.defs.get(p.sid)!.box, k = p.s * this.pxPerUnit();
+    return [w * k, h * k];
+  }
+
+  private area(p: Placed) {
+    const [w, h] = this.pxSize(p);
+    return w * h;
+  }
+
+  /** Offset of a client point from the sticker's centre, in pixels along the sticker's own axes. */
+  private local(p: Placed, clientX: number, clientY: number): Pt {
+    const { x, y } = this.toScene(clientX, clientY), k = this.pxPerUnit(), a = (-p.r * Math.PI) / 180;
+    const dx = (x - p.x) * k, dy = (y - p.y) * k;
+    return { x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a) };
+  }
+
+  /** The sticker whose artwork is exactly under the pointer. */
+  private direct(clientX: number, clientY: number) {
+    const el = document.elementFromPoint(clientX, clientY)?.closest<SVGGElement>('.placed');
+    return this.store.get(el?.dataset.id ?? null);
+  }
+
+  /**
+   * The sticker meant by a tap. Small stickers get an enlarged target. Where that target covers
+   * another sticker, only a much smaller one lying on top may claim the tap.
+   */
+  pick(clientX: number, clientY: number, pointerType: string): Placed | undefined {
+    const placed = this.store.placed;
+    const hit = this.direct(clientX, clientY);
+    let min = pointerType === 'mouse' ? MOUSE_TARGET : TOUCH;
+    // leave part of the sticker underneath within reach
+    if (hit) min = Math.min(min, Math.min(...this.pxSize(hit)) * 0.7);
+    let best = hit, bestD = Infinity;
+    for (let i = hit ? placed.indexOf(hit) + 1 : 0; i < placed.length; i++) {
+      const p = placed[i];
+      if (hit && this.area(p) > this.area(hit) / 2) continue;
+      const [w, h] = this.pxSize(p), d = this.local(p, clientX, clientY);
+      if (Math.abs(d.x) > Math.max(w, min) / 2 || Math.abs(d.y) > Math.max(h, min) / 2) continue;
+      const dist = Math.hypot(d.x, d.y);
+      if (dist < bestD) { bestD = dist; best = p; }
+    }
+    return best;
+  }
+
+  /** The sticker a drag from this point moves: usually pick(), but a selected sticker can be held anywhere in its frame. */
+  grab(clientX: number, clientY: number, pointerType: string): Placed | undefined {
+    const other = this.pick(clientX, clientY, pointerType);
+    const sel = this.store.get(this.store.selected);
+    if (!sel || other === sel) return other;
+    const [hw, hh] = this.frameHalf(sel), d = this.local(sel, clientX, clientY);
+    if (Math.abs(d.x) > hw || Math.abs(d.y) > hh) return other;
+    const covers = other && other === this.direct(clientX, clientY) && this.area(sel) > this.area(other) / 2;
+    return covers ? other : sel;
+  }
+
+  /** Half size of the selection frame, in pixels. */
+  private frameHalf(p: Placed): [number, number] {
+    const [w, h] = this.pxSize(p);
+    return [Math.max(w / 2 + 8, TOUCH / 2), Math.max(h / 2 + 8, TOUCH / 2)];
+  }
+
+  /** Is the point on the selected sticker's resize handle? */
+  onHandle(clientX: number, clientY: number, pointerType: string) {
+    const p = this.store.get(this.store.selected);
+    if (!p) return false;
+    const [hw, hh] = this.frameHalf(p), d = this.local(p, clientX, clientY);
+    const x = this.corner[0] * (hw + HANDLE_GAP), y = this.corner[1] * (hh + HANDLE_GAP);
+    return Math.hypot(d.x - x, d.y - y) <= (pointerType === 'mouse' ? HANDLE_R + 3 : TOUCH / 2);
+  }
+
+  /** Keep the handle on its corner while it is being dragged. */
+  lockHandle(locked: boolean) {
+    this.cornerLocked = locked;
+    this.renderSelection();
+  }
+
+  /** Prefer the bottom-right corner, unless the handle would be off screen there. */
+  private placeHandle(p: Placed, hw: number, hh: number) {
+    if (this.cornerLocked) return;
+    const k = this.pxPerUnit(), a = (p.r * Math.PI) / 180;
+    const cx = (p.x - this.cam.cx) * k, cy = (p.y - this.cam.cy) * k;
+    const corners: Array<[number, number]> = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+    this.corner = corners.find(([sx, sy]) => {
+      const x = sx * (hw + HANDLE_GAP), y = sy * (hh + HANDLE_GAP);
+      return Math.abs(cx + x * Math.cos(a) - y * Math.sin(a)) <= this.size.w / 2 - HANDLE_R &&
+        Math.abs(cy + x * Math.sin(a) + y * Math.cos(a)) <= this.size.h / 2 - HANDLE_R;
+    }) ?? corners[0];
   }
 
   render() {
@@ -119,11 +294,13 @@ export class Stage {
       this.ui.innerHTML = '';
       return;
     }
-    const def = this.defs.get(p.sid)!;
     const unit = 1 / this.pxPerUnit();
-    const pad = 8 * unit;
-    const w = (def.box[2] * p.s) / 2 + pad;
-    const h = (def.box[3] * p.s) / 2 + pad;
+    const [hw, hh] = this.frameHalf(p);
+    this.placeHandle(p, hw, hh);
+    const w = hw * unit, h = hh * unit;
+    const hx = this.corner[0] * (hw + HANDLE_GAP) * unit, hy = this.corner[1] * (hh + HANDLE_GAP) * unit;
+    // double arrow pointing toward and away from the sticker
+    const turn = this.corner[0] * this.corner[1] > 0 ? 45 : -45;
     const sw = 2 * unit;
     this.ui.innerHTML = `
       <g transform="translate(${p.x} ${p.y}) rotate(${p.r})">
@@ -131,6 +308,11 @@ export class Stage {
           stroke="#fff" stroke-width="${sw * 2.5}" opacity="0.9"/>
         <rect x="${-w}" y="${-h}" width="${w * 2}" height="${h * 2}" rx="${6 * unit}" fill="none"
           stroke="#7a5cff" stroke-width="${sw}" stroke-dasharray="${6 * unit} ${5 * unit}"/>
+        <g transform="translate(${hx} ${hy}) rotate(${turn}) scale(${unit})">
+          <circle r="${HANDLE_R}" fill="#7a5cff" stroke="#fff" stroke-width="2.5"/>
+          <path d="M-7 0 H7 M-3.5 -3.5 L-7 0 L-3.5 3.5 M3.5 -3.5 L7 0 L3.5 3.5" fill="none" stroke="#fff"
+            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
       </g>`;
   }
 }

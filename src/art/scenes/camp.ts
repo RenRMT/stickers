@@ -134,7 +134,7 @@ function campBg() {
     { x: 136, y: 8, svg: pine(150, '#3f8a64') },
     { ...top(94, 12), svg: rock(30, '#b9b3c0') },
   ]);
-  return room({ outdoor: true, mat: '#5f8f5a', left: '#3e4a7a', right: '#3e4a7a', floor: '#8cc56f', leftDecor: left, rightDecor: right, back: moon, floorDecor: floor, front });
+  return room({ outdoor: true, left: '#3e4a7a', right: '#3e4a7a', floor: '#8cc56f', leftDecor: left, rightDecor: right, back: moon, floorDecor: floor, front });
 }
 
 export const camp: SceneDef = {

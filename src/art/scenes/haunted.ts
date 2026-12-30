@@ -80,7 +80,7 @@ function hauntedBg() {
     { x: 92, y: 5, svg: clock },
   ]);
   return room({
-    mat: '#5b3f7a', left: '#4a3566', right: '#3e2c52', floor: '#6b4f45',
+    left: '#4a3566', right: '#3e2c52', floor: '#6b4f45',
     leftDecor: left, rightDecor: right,
     floorDecor: planks('#6b4f45', 8, 'y', 13) + E(66, 66, 26, 22, '#7a3e5c', { s: false }) + E(66, 66, 22, 18, 'none', { s: '#ffd45c', sw: 1.5 }),
     back: `<g transform="translate(${CX} ${TOPY}) scale(0.8)">${spiderWeb()}</g>`,

@@ -1,4 +1,4 @@
-import { CX, CY } from './art/iso';
+import { CX, CY, clampToView } from './art/iso';
 
 // Per-scene editor state: placed stickers (array order = z order), selection, undo/redo,
 // and localStorage persistence.
@@ -62,6 +62,8 @@ export class SceneStore {
           }
           const seen = new Set<string>();
           this.placed = data.placed.filter((p) => validIds.has(p.sid) && !seen.has(p.sid) && seen.add(p.sid));
+          // the scene used to have a wider margin around the room
+          for (const p of this.placed) Object.assign(p, clampToView(p.x, p.y));
         }
       }
     } catch {
@@ -119,7 +121,7 @@ export class SceneStore {
     this.end();
   }
 
-  /** A multi-step change (drag, pinch, wheel) is in progress. */
+  /** A multi-step change (drag, resize, wheel) is in progress. */
   get busy() {
     return this.pending != null;
   }

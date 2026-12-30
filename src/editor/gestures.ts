@@ -1,115 +1,163 @@
-// Pointer handling on the stage: tap-select, drag, two-finger pinch/rotate,
-// mouse-wheel scale/rotate. Works the same for mouse, pen and touch via Pointer Events.
+// Pointer handling on the stage. One finger: tap to select, drag to move, drag the handle to
+// resize + rotate, drag empty space to pan. Two fingers: zoom + pan the scene. Mouse wheel: resize
+// or rotate the selected sticker, else zoom. Mouse, pen and touch all go through Pointer Events.
 
-import { WORLD } from '../world';
+import { clampToView } from '../art/iso';
 import type { Stage } from './stage';
 
 const MIN_S = 0.2, MAX_S = 3.5;
 const clampS = (s: number) => Math.max(MIN_S, Math.min(MAX_S, s));
 const deg = (rad: number) => (rad * 180) / Math.PI;
+/** Movement (px) before a press becomes a drag. */
+const SLOP = 6;
+/** The handle snaps to upright within this many degrees. */
+const SNAP = 5;
+
+/** Rotation in -180..180, snapped to upright. */
+function snap(r: number) {
+  r = ((((r + 180) % 360) + 360) % 360) - 180;
+  return Math.abs(r) < SNAP ? 0 : r;
+}
 
 type Pt = { x: number; y: number };
 
+/** Pointer positions are kept in client pixels, because the camera can move under them. */
 type Mode =
   | { kind: 'none' }
+  | { kind: 'press'; pid: number; at: Pt; type: string; id?: string }
   | { kind: 'drag'; pid: number; dx: number; dy: number }
-  | { kind: 'pinch'; a: number; b: number; v0: Pt; m0: Pt; x0: number; y0: number; r0: number; s0: number };
+  | { kind: 'handle'; pid: number; d0: number; a0: number; r0: number; s0: number }
+  | { kind: 'pan'; pid: number; pt: Pt }
+  | { kind: 'zoom'; a: number; b: number; d0: number; z0: number; pt: Pt };
 
 export function attachGestures(stage: Stage, signal: AbortSignal) {
   const { svg, store } = stage;
   const pointers = new Map<number, Pt>();
   let mode: Mode = { kind: 'none' };
 
-  const startDrag = (pid: number) => {
-    const p = store.get(store.selected);
-    const pt = pointers.get(pid);
-    if (!p || !pt) return (mode = { kind: 'none' });
-    mode = { kind: 'drag', pid, dx: p.x - pt.x, dy: p.y - pt.y };
+  /** Finish whatever is going on; records undo if a sticker changed. */
+  const stop = () => {
+    const was = mode.kind;
+    mode = { kind: 'none' };
+    if (was === 'handle') stage.lockHandle(false);
+    if (was === 'handle' || was === 'drag') store.end();
   };
 
-  const startPinch = () => {
-    const p = store.get(store.selected);
-    const ids = [...pointers.keys()];
-    if (!p || ids.length < 2) return;
-    const A = pointers.get(ids[0])!, B = pointers.get(ids[1])!;
+  const startPan = (pid: number) => {
+    const c = pointers.get(pid)!;
+    mode = { kind: 'pan', pid, pt: stage.toScene(c.x, c.y) };
+  };
+
+  const startZoom = () => {
+    const [a, b] = [...pointers.keys()];
+    const A = pointers.get(a)!, B = pointers.get(b)!;
     mode = {
-      kind: 'pinch', a: ids[0], b: ids[1],
-      v0: { x: B.x - A.x, y: B.y - A.y }, m0: { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 },
-      x0: p.x, y0: p.y, r0: p.r, s0: p.s,
+      kind: 'zoom', a, b, d0: Math.max(1, Math.hypot(B.x - A.x, B.y - A.y)), z0: stage.zoom,
+      pt: stage.toScene((A.x + B.x) / 2, (A.y + B.y) / 2),
     };
+  };
+
+  /** Pointer distance and angle seen from the selected sticker's centre. */
+  const polar = (c: Pt, p: Pt) => {
+    const pt = stage.toScene(c.x, c.y);
+    return { d: Math.max(1, Math.hypot(pt.x - p.x, pt.y - p.y)), a: deg(Math.atan2(pt.y - p.y, pt.x - p.x)) };
   };
 
   svg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const pt = stage.toScene(e.clientX, e.clientY);
-    pointers.set(e.pointerId, pt);
+    const at = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, at);
     svg.setPointerCapture(e.pointerId);
     e.preventDefault();
 
-    if (pointers.size === 2 && store.selected) {
-      startPinch();
+    if (pointers.size === 2) {
+      stop();
+      startZoom();
       return;
     }
-    if (pointers.size > 1) return;
+    if (pointers.size > 2) return;
 
-    const target = e.target as Element;
-    const node = target.closest<SVGGElement>('.placed');
-    if (node?.dataset.id) {
-      store.select(node.dataset.id);
+    const sel = store.get(store.selected);
+    if (sel && stage.onHandle(at.x, at.y, e.pointerType)) {
+      const { d, a } = polar(at, sel);
       store.begin();
-      startDrag(e.pointerId);
+      stage.lockHandle(true);
+      mode = { kind: 'handle', pid: e.pointerId, d0: d, a0: a, r0: sel.r, s0: sel.s };
       return;
     }
-    store.select(null);
-    mode = { kind: 'none' };
+    mode = { kind: 'press', pid: e.pointerId, at, type: e.pointerType, id: stage.grab(at.x, at.y, e.pointerType)?.id };
   }, { signal });
 
   svg.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
-    const pt = stage.toScene(e.clientX, e.clientY);
-    pointers.set(e.pointerId, pt);
+    const c = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, c);
+
+    if (mode.kind === 'zoom') {
+      const A = pointers.get(mode.a)!, B = pointers.get(mode.b)!;
+      const zoom = (mode.z0 * Math.hypot(B.x - A.x, B.y - A.y)) / mode.d0;
+      stage.zoomTo(zoom, mode.pt, (A.x + B.x) / 2, (A.y + B.y) / 2);
+      return;
+    }
+    if (mode.kind === 'none' || e.pointerId !== mode.pid) return;
+
+    if (mode.kind === 'press') {
+      if (Math.hypot(c.x - mode.at.x, c.y - mode.at.y) < SLOP) return;
+      const p = store.get(mode.id ?? null);
+      if (!p) return startPan(e.pointerId);
+      store.select(p.id);
+      store.begin();
+      const pt = stage.toScene(c.x, c.y);
+      mode = { kind: 'drag', pid: e.pointerId, dx: p.x - pt.x, dy: p.y - pt.y };
+      return;
+    }
+    if (mode.kind === 'pan') return stage.zoomTo(stage.zoom, mode.pt, c.x, c.y);
+
     const p = store.get(store.selected);
     if (!p) return;
-
-    if (mode.kind === 'drag' && e.pointerId === mode.pid) {
-      p.x = Math.max(0, Math.min(WORLD, pt.x + mode.dx));
-      p.y = Math.max(0, Math.min(WORLD, pt.y + mode.dy));
-    } else if (mode.kind === 'pinch') {
-      const A = pointers.get(mode.a), B = pointers.get(mode.b);
-      if (!A || !B) return;
-      const v = { x: B.x - A.x, y: B.y - A.y };
-      const m = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
-      p.s = clampS((mode.s0 * Math.hypot(v.x, v.y)) / Math.max(1, Math.hypot(mode.v0.x, mode.v0.y)));
-      p.r = mode.r0 + deg(Math.atan2(v.y, v.x) - Math.atan2(mode.v0.y, mode.v0.x));
-      p.x = mode.x0 + (m.x - mode.m0.x);
-      p.y = mode.y0 + (m.y - mode.m0.y);
-    } else return;
+    if (mode.kind === 'drag') {
+      const pt = stage.toScene(c.x, c.y);
+      Object.assign(p, clampToView(pt.x + mode.dx, pt.y + mode.dy));
+    } else {
+      const { d, a } = polar(c, p);
+      p.s = clampS((mode.s0 * d) / mode.d0);
+      p.r = snap(mode.r0 + a - mode.a0);
+    }
     store.emit();
   }, { signal });
 
   const up = (e: PointerEvent) => {
     if (!pointers.delete(e.pointerId)) return;
-    if (mode.kind === 'pinch' && pointers.size === 1) {
-      // continue as a one-finger drag with the remaining finger
-      startDrag([...pointers.keys()][0]);
+    if (mode.kind === 'zoom') {
+      if (e.pointerId !== mode.a && e.pointerId !== mode.b) return;
+      // carry on with the fingers that are left
+      if (pointers.size > 1) startZoom();
+      else startPan([...pointers.keys()][0]);
       return;
     }
-    if (pointers.size === 0) {
-      mode = { kind: 'none' };
-      store.end();
+    if (mode.kind === 'none' || e.pointerId !== mode.pid) return;
+    if (mode.kind === 'press' && e.type === 'pointerup') {
+      // a tap selects what is under the finger, even inside the selected sticker's frame
+      const { at, type, id } = mode;
+      store.select(stage.pick(at.x, at.y, type)?.id ?? id ?? null);
     }
+    stop();
   };
   svg.addEventListener('pointerup', up, { signal });
   svg.addEventListener('pointercancel', up, { signal });
 
-  // Desktop: wheel scales the selected sticker, shift+wheel rotates it.
   let wheelTimer = 0;
   svg.addEventListener('wheel', (e) => {
-    const p = store.get(store.selected);
-    if (!p) return;
     e.preventDefault();
+    const p = store.get(store.selected);
+    if (e.ctrlKey || !p) { // ctrlKey: trackpad pinch
+      const dy = Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : 1)));
+      const k = e.ctrlKey ? Math.max(-0.2, Math.min(0.2, dy * 0.01)) : dy * 0.002;
+      stage.zoomTo(stage.zoom * Math.exp(-k), stage.toScene(e.clientX, e.clientY), e.clientX, e.clientY);
+      return;
+    }
     store.begin();
-    if (e.shiftKey) p.r += e.deltaY > 0 ? 5 : -5;
+    if (e.shiftKey) p.r += (e.deltaY || e.deltaX) > 0 ? 5 : -5;
     else p.s = clampS(p.s * (e.deltaY > 0 ? 0.94 : 1.06));
     store.emit();
     clearTimeout(wheelTimer);
