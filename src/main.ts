@@ -1,47 +1,56 @@
 import './styles.css';
 import { DEFS } from './art/defs';
-import { SCENES } from './art/scenes';
+import { ALL_SCENES } from './art/scenes';
 import { avatarSticker } from './avatar';
 import { mountEditor } from './editor';
+import { currentEvent } from './events';
 import { mountCreative } from './pages/creative';
-import { mountHome } from './pages/home';
 import { mountMap } from './pages/map';
-import { REVIEW, dropOldSaves, isOpen, markSeen } from './progress';
+import { REVIEW, dropOldSaves, isOpen, isUnlocked, markSeen } from './progress';
 import { mountMaker } from './studio';
 
 dropOldSaves();
 document.getElementById('global-defs')!.innerHTML = DEFS;
 const app = document.getElementById('app')!;
 let ctrl: AbortController | null = null;
+/** the event on the map that is on screen */
+let event = currentEvent();
 
 function route() {
   ctrl?.abort();
   ctrl = new AbortController();
   const { signal } = ctrl;
-  const title = (s?: string) => (document.title = s ? `${s} · My sticker world` : 'My sticker world');
+  const title = (s: string) => (document.title = `${s} · My sticker world`);
   const [, page, id] = location.hash.split('/');
   window.scrollTo(0, 0);
 
+  // a scene of a past event can still be decorated in My creations
+  const scene = ALL_SCENES.find((s) => s.id === id && (page === 'creative' ? isUnlocked(s) : isOpen(s)));
+
   if (page === 'my-sticker') {
     title('My sticker');
-    return mountMaker(app, signal, id === 'world' ? '#/world' : '#/');
+    return mountMaker(app, signal, scene ? `#/world/${scene.id}` : '#/world');
   }
-  if (page === 'world' || page === 'creative') {
+  if (scene && (page === 'world' || page === 'creative')) {
     // the player is the main character of the world
-    if (page === 'world' && !avatarSticker() && !REVIEW) return location.replace('#/my-sticker/world');
-    const scene = SCENES.find((s) => s.id === id);
-    if (scene && isOpen(scene)) {
-      title(scene.name);
-      if (page === 'world') markSeen(scene);
-      return mountEditor(app, scene, page, signal);
-    }
-    if (id) return location.replace(`#/${page}`);
-    title(page === 'world' ? 'My world' : 'My creations');
-    return page === 'world' ? mountMap(app, signal) : mountCreative(app);
+    if (page === 'world' && !avatarSticker() && !REVIEW) return location.replace(`#/my-sticker/${scene.id}`);
+    title(scene.name);
+    if (page === 'world') markSeen(scene);
+    return mountEditor(app, scene, page, signal);
   }
-  title();
-  mountHome(app);
+  if (id) return location.replace(`#/${page}`);
+  if (page === 'creative') {
+    title('My creations');
+    return mountCreative(app, signal);
+  }
+  title('My world');
+  event = currentEvent();
+  mountMap(app, signal);
 }
 
 window.addEventListener('hashchange', route);
+// an event may have started or ended while the map was in the background
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && app.querySelector('.world') && currentEvent() !== event) route();
+});
 route();

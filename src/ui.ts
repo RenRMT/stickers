@@ -1,30 +1,72 @@
-// Small HTML helpers shared by the pages.
+// Small HTML helpers shared by the pages: the icons and the round felt buttons.
 
-const ICONS: Record<string, string> = {
-  back: 'M15 5 L8 12 L15 19',
-  undo: 'M9 5 L4 10 L9 15 M4 10 H14 A5 5 0 0 1 14 20 H10',
-  redo: 'M15 5 L20 10 L15 15 M20 10 H10 A5 5 0 0 0 10 20 H14',
-  flip: 'M12 3 V21 M9 7 L3 17 H9 Z M15 7 L21 17 H15 Z',
-  front: 'M5 9 H15 V19 H5 Z M9 5 H19 V15',
-  backward: 'M9 5 H19 V15 H9 Z M5 9 V19 H15',
-  trash: 'M5 7 H19 M10 7 V4 H14 V7 M7 7 L8 20 H16 L17 7',
-  download: 'M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19',
-  plus: 'M12 5 V19 M5 12 H19',
-  minus: 'M5 12 H19',
-  fit: 'M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15',
-  dice: 'M5 5 H19 V19 H5 Z M9 9 V9.01 M15 9 V9.01 M12 12 V12.01 M9 15 V15.01 M15 15 V15.01',
-  paw: 'M12 12 C8 12 6 15 6 17.5 C6 20 9 20 12 20 C15 20 18 20 18 17.5 C18 15 16 12 12 12 Z M6 8 V10 M10 4.5 V7 M14 4.5 V7 M18 8 V10',
-  shirt: 'M8 4 L3 8 L5.5 11 L7 10 V20 H17 V10 L18.5 11 L21 8 L16 4 C15 6.5 9 6.5 8 4 Z',
-  hat: 'M3 18 H21 M6 18 V7 C6 5 18 5 18 7 V18 M6 14 H18',
-  glasses: 'M3 13 A3.5 3.5 0 1 0 10 13 A3.5 3.5 0 1 0 3 13 M14 13 A3.5 3.5 0 1 0 21 13 A3.5 3.5 0 1 0 14 13 M10 12 C11 11 13 11 14 12',
-  balloon: 'M12 3 C8 3 6 6 6 9 C6 12.5 9 15.5 12 15.5 C15 15.5 18 12.5 18 9 C18 6 16 3 12 3 Z M12 15.5 V21',
-  smile: 'M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M9 10 V10.01 M15 10 V10.01 M8 14 C10 17 14 17 16 14',
-  none: 'M4 12 A8 8 0 1 0 20 12 A8 8 0 1 0 4 12 M6.5 6.5 L17.5 17.5',
-  lock: 'M8 11 V8 A4 4 0 0 1 16 8 V11 M6 11 H18 V20 H6 Z M12 15 V16',
-  reset: 'M4 12 A8 8 0 1 0 7 6 M4 4 V9 H9',
+const INK = '#5e4238';
+const ROUND = `stroke="${INK}" stroke-linejoin="round" stroke-linecap="round"`;
+const shape = (d: string, fill: string) => `<path d="${d}" fill="${fill}" ${ROUND} stroke-width="3.4"/>`;
+const line = (d: string, w = 5) => `<path d="${d}" fill="none" ${ROUND} stroke-width="${w}"/>`;
+const box = (x: number, size: number, fill: string) => `<rect x="${x}" y="${x}" width="${size}" height="${size}" rx="8" fill="${fill}" ${ROUND} stroke-width="3.4"/>`;
+const oval = (cx: number, cy: number, rx: number, ry: number, fill: string) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${ROUND} stroke-width="3.4"/>`;
+const pip = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="3.4" fill="${INK}"/>`;
+
+/** Drawn in a 48 x 48 box. */
+const ICONS = {
+  // felt buttons
+  flip: shape('M20 10v28L5 33Z', '#fff8ec') + shape('M28 10v28l15-5Z', '#ffe39a') + line('M24 4v5M24 15v5M24 28v5M24 39v5', 3.4),
+  front: box(17, 26, '#fff8ec') + box(5, 25, '#ffe39a'),
+  behind: box(5, 25, '#ffe39a') + box(17, 26, '#fff8ec'),
+  away: shape('M6 27v9q0 6 6 6h24q6 0 6-6v-9', '#fff8ec') + line('M24 5v22M15 19l9 9 9-9', 4.6),
+  done: line('M9 26l10 10L39 13', 6.5),
+  undo: line('M12 18H29a10.5 10.5 0 0 1 0 21H19') + line('M20 8 10 18l10 10'),
+  redo: `<g transform="matrix(-1 0 0 1 48 0)">${line('M12 18H29a10.5 10.5 0 0 1 0 21H19') + line('M20 8 10 18l10 10')}</g>`,
+  plus: line('M24 9v30M9 24h30', 6),
+  minus: line('M9 24h30', 6),
+  restart: line('M37 16A16 16 0 1 0 40 26') + line('M39 7v11H28'),
+  dice: `<rect x="7" y="7" width="34" height="34" rx="9" fill="#fffaf0" ${ROUND} stroke-width="3.4"/>` + pip(16, 16) + pip(32, 16) + pip(24, 24) + pip(16, 32) + pip(32, 32),
+  go: shape('M16 9.5Q16 6 19 7.8L38 21Q41 24 38 27L19 40.2Q16 42 16 38.5Z', '#fffaf0'),
+  // kinds of wishes
+  near: shape('M24 41C1 27 7 8 17 8c5 0 7 6 7 6s2-6 7-6c10 0 16 19-7 33Z', '#f08e9b'),
+  facing: shape('M4 24Q24 4 44 24 24 44 4 24Z', '#fffdf7') + oval(24, 24, 8.5, 8.5, '#8bb9d8') + `<circle cx="24" cy="24" r="3" fill="${INK}"/>`,
+  inside: shape('M6 28v8q0 6 6 6h24q6 0 6-6v-8', '#ffe39a') + line('M24 5v24M15 21l9 9 9-9', 4.6),
+  group: oval(24, 12, 8, 8, '#f7b9c4') + oval(12, 32, 8, 8, '#a9cbe8') + oval(36, 32, 8, 8, '#a5d692'),
+  // drawer tabs of the sticker maker
+  paw: oval(24, 32, 12, 9.5, '#f4a0ae') + oval(9, 22, 4.5, 5.5, '#f4a0ae') + oval(19, 12, 4.5, 6, '#f4a0ae') + oval(30, 12, 4.5, 6, '#f4a0ae') + oval(40, 22, 4.5, 5.5, '#f4a0ae'),
+  shirt: shape('M17 7Q24 14 31 7L44 15 39 25 34 22V42H14V22L9 25 4 15Z', '#86b5d9'),
+  hat: shape('M12 34 14 15Q24 6 34 15L36 34Z', '#ddbd8b') + '<path d="M13 28h22" stroke="#d9687c" stroke-width="6"/>' + shape('M3 34Q24 44 45 34 24 28 3 34Z', '#ddbd8b'),
+  glasses: oval(13, 25, 9, 9, '#dff0f3') + oval(35, 25, 9, 9, '#dff0f3') + line('M22 23q2-2 4 0', 3.4),
+  balloon: line('M24 33q-3 6 1 12', 3.4) + shape('M24 4C35 4 39 12 37 20 35 28 28 33 24 33S13 28 11 20C9 12 13 4 24 4Z', '#ee7d8c'),
+  smile: oval(24, 24, 18, 18, '#ffd97a') + line('M14 21q3-4 6 0M28 21q3-4 6 0M15 29q9 9 18 0', 3.4),
+  // other
+  none: '<circle cx="24" cy="24" r="16" fill="none" stroke="#a5816b" stroke-width="4.5"/><path d="M13 13l22 22" stroke="#a5816b" stroke-width="4.5"/>',
+  star: shape('M24 5.5Q25.6 5.5 26.4 7.2L30.6 16.2 40.4 17.5Q43.6 18 41.3 20.4L34.2 27.3 36 37.1Q36.4 40.2 33.6 38.8L24 33.8 14.4 38.8Q11.6 40.2 12 37.1L13.8 27.3 6.7 20.4Q4.4 18 7.6 17.5L17.4 16.2 21.6 7.2Q22.4 5.5 24 5.5Z', '#ffe39a'),
 };
-export const icon = (k: string) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+export type Icon = keyof typeof ICONS;
+export const icon = (k: Icon) => `<svg class="icon" viewBox="0 0 48 48" aria-hidden="true">${ICONS[k]}</svg>`;
+
+/** What a colour means: go or done, size or surprise, turn, order, put back, quiet helpers. */
+type Felt = 'green' | 'peach' | 'lilac' | 'blue' | 'pink' | 'cream';
+/** The face of a round felt button. Put it in a button or link with the class `tap`. */
+export const felt = (k: Icon, colour: Felt, size: number) => `<span class="felt ${colour}" style="--s:${size}px">${icon(k)}</span>`;
+export const feltButton = (k: Icon, colour: Felt, size: number, label: string, attrs = '') =>
+  `<button type="button" class="tap" aria-label="${label}" title="${label}" ${attrs}>${felt(k, colour, size)}</button>`;
+
+/** A sewn-on button for a wish that came true, or the hole that waits for it. Drawn around (x, y). */
+export const sewn = (on: boolean, x: number, y: number, r = 10) => (on
+  ? `<circle cx="${x}" cy="${y}" r="${r}" fill="#f08e9b" stroke="${INK}" stroke-width="${r * 0.42}"/>` +
+    [-1, 1].map((s) => `<circle cx="${x + s * r * 0.28}" cy="${y}" r="${r * 0.17}" fill="${INK}"/>`).join('')
+  : `<circle cx="${x}" cy="${y}" r="${r * 0.92}" fill="#fffaf0" stroke="#a5816b" stroke-width="${r * 0.34}" stroke-dasharray="${r * 0.5} ${r * 0.42}"/>`);
+
+/** A tap that was handled on pointerup can change what is under the finger. Keep its click from landing there. */
+export function swallowClick() {
+  const done = new AbortController(), { signal } = done;
+  window.addEventListener('click', (e) => {
+    if (e.detail === 0) return; // from the keyboard
+    e.preventDefault();
+    e.stopPropagation();
+    done.abort();
+  }, { capture: true, signal });
+  window.addEventListener('pointerdown', () => done.abort(), { capture: true, signal });
+  setTimeout(() => done.abort(), 500);
+}
 
 /** Escape text typed by the user before it goes into markup. */
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

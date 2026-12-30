@@ -8,6 +8,7 @@ import { butterfly } from './objects/props/garden';
 import { ghostCat } from './objects/props/haunted';
 import { babyDino } from './objects/props/museum';
 import { moonLight } from './objects/props/myroom';
+import { wishingStar } from './objects/props/newyear';
 import { seaTurtle } from './objects/props/underwater';
 
 /** Gold star with rounded points. */
@@ -34,4 +35,5 @@ export const BONUS = {
   concert: char('rock-bonus-legend', 'Rock legend elephant', { sp: 'elephant', body: 'leather', face: 'sunglasses', held: 'guitar', mouth: 'open', extra: shine }),
   garden: obj('gar-bonus-butterfly', 'Butterfly', butterfly(), [-1, -8, 122, 143], 0.45),
   haunted: obj('hh-bonus-ghostcat', 'Ghost cat', ghostCat(), [1, 2, 121, 124], 0.6),
+  newyear: obj('ny-bonus-star', 'Wishing star', wishingStar(), [-58, -56, 170, 118], 0.75),
 };

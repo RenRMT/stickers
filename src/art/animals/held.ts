@@ -3,6 +3,9 @@
 
 import { C, CREAM, E, G, INK, L, OUT, P, R, tube, dots, eye, ovals } from '../objects/props/parts';
 
+/** The sparkler's star: long and short points by turns. */
+const SPARKS = 'M0 -55 L3 -41.2 L11 -45 L7.2 -37 L21 -34 L7.2 -31 L11 -23 L3 -26.8 L0 -13 L-3 -26.8 L-11 -23 L-7.2 -31 L-21 -34 L-7.2 -37 L-11 -45 L-3 -41.2 Z';
+
 export const ART: Record<string, string> = {
   // --- film / media
   camera:
@@ -53,6 +56,18 @@ export const ART: Record<string, string> = {
     R(-7, -14, 7, 6.5, 2.4, CREAM, { sw: 1.8 }) + R(1, -13.5, 6.5, 6, 2.4, CREAM, { sw: 1.8 }) +
     P('M0 6.6 C-6.8 2.4 -3.4 -2.4 0 1.4 C3.4 -2.4 6.8 2.4 0 6.6 Z', '#fff3dc', { s: false }),
   skis: R(-4, -54, 8, 82, 4, '#e78b84', { t: 'rotate(4)' }) + R(6, -54, 8, 82, 4, '#e78b84', { t: 'rotate(4)' }) + L('M-2 -40 l4 0.3 M8 -40 l4 0.3', CREAM, 2.4),
+  // --- new year
+  sparkler:
+    L('M0 4 L0 -20', OUT, 3.4) + P(SPARKS, OUT, { sw: 7.4 }) + P(SPARKS, '#fddb8b', { s: '#fddb8b', sw: 2.6 }) + C(0, -34, 5.6, '#fffdf2', { s: false }),
+  toast:
+    P('M-7.5 -26 H7.5 L6 -6 Q0 0 -6 -6 Z', '#eef7f8') + P('M-6.6 -18 H6.6 L5.4 -7 Q0 -2.4 -5.4 -7 Z', '#fbd08a', { s: false }) + L('M0 -2 V8', OUT, 2.8) + E(0, 9, 6.5, 2.4, '#eef7f8', { sw: 2 }) +
+    dots([[-2, -11, 1.2], [2.4, -14, 1.2], [0, -22, 1.4]], '#fffdf2', { s: false }),
+  partyhorn:
+    L('M-4 0 H-31', OUT, 13.3) + C(-31, 7.5, 14.4, OUT, { s: false }) + L('M-4 0 H-31', '#a9dcc6', 8.5) + C(-31, 7.5, 12, '#a9dcc6', { s: false }) + L('M-13 -3.4 V3.4 M-22 -3.4 V3.4', '#ee7f8e', 4) +
+    L('M-31 -0.5 C-41 -0.5 -41 14.5 -31 14.5 C-24 14.5 -24 4.5 -30.5 4.8 C-35 5.2 -34 10 -30.8 9.4', '#4f9c80', 2.3) + P('M6 -3 L-6 -5.4 V5.4 L6 3 Z', '#fddb8b', { sw: 2.4 }),
+  rocket:
+    L('M0 14 V32', '#a47652', 3.6) + P('M-7 10 L-14 19 L-6 17 Z M7 10 L14 19 L6 17 Z', '#ee7f8e', { sw: 2 }) + R(-8.5, -18, 17, 36, 3.5, '#8f9be0') + P('M-8.5 -5 L8.5 -12 V-4 L-8.5 3 Z M-8.5 10 L8.5 3 V11 L-8.5 17 Z', CREAM, { s: false }) +
+    R(-8.5, -18, 17, 36, 3.5, 'none') + P('M-12.5 -17 Q-3 -27 0 -38 Q3 -27 12.5 -17 Q0 -12 -12.5 -17 Z', '#ee7f8e'),
   // --- circus
   balloon:
     L('M0 0 Q26 -30 20 -68', OUT, 1.8) + P('M16 -65 L24 -65 L20 -71 Z', '#e88693', { sw: 1.8 }) + E(20, -87, 15, 18, '#e88693') +

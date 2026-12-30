@@ -1,6 +1,6 @@
 # My sticker world
 
-A web version of sticker activity sheets. Make your own character, explore a little town that opens up place by place, and build scenes with every sticker you unlock. Every piece of art is hand-coded SVG, so there are no image files.
+A web version of sticker activity sheets. Make your own character, explore a little island that opens up place by place, and build scenes with every sticker you unlock. The characters, props and scenes are hand-coded SVG; only the map and a few objects of the interface use image files.
 
 ## Run locally
 
@@ -18,6 +18,10 @@ For reviewing, these URL parameters open every place and save no progress (stick
 - `?all` only opens everything, extended versions included.
 - `?small` opens every place in its small version, without any wishes. `?demo&small` fills the small version.
 
+A place without a spot on the map only shows up with these parameters.
+
+`?date=2026-12-31` pretends it is that day, to see an [event](#adding-an-event-scene). It opens nothing else, and progress is saved as usual.
+
 ## Deploy to GitHub Pages
 
 1. Push this folder to a GitHub repository on the `main` branch.
@@ -28,34 +32,45 @@ For reviewing, these URL parameters open every place and save no progress (stick
 
 ## Three ways to play
 
-- **My sticker** (`#/my-sticker`): the player's own character.
-- **My world** (`#/world`): a town map. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
-- **My creations** (`#/creative`): any open scene, with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
+The game opens on the map. The shelf at the bottom leads to all three: the mirror, the map and the easel.
+
+- **My sticker** (`#/my-sticker`): the player's own character. Whoever goes to a place without one makes it first.
+- **My world** (`#/world`): a map of an island. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
+  A small second island has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
+- **My creations** (`#/creative`): photos of the unlocked scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
+
+## The interface
+
+Real objects take you somewhere, felt buttons change a sticker, and pictures do the explaining, so children who can't read yet can play. Every button still has a name for screen readers and as a tooltip. The font is Nunito (`src/assets/fonts/`, with its license).
 
 ## Using the editor
 
+The stickers are in a drawer: at the bottom, or on the right of a wide screen. The heart opens and closes it. While a sticker is selected, the drawer shows the buttons to change it.
+
 | Action | Mouse / keyboard | Touch |
 | --- | --- | --- |
-| Add sticker | Drag from sheet, or click it | Drag up from sheet, or tap it |
+| Add sticker | Drag it from the drawer, or click it | Drag it out of the drawer, or tap it |
 | Move | Drag | Drag (small stickers: anywhere in the frame) |
 | Rotate + resize | Drag the round handle, or wheel = resize, Shift+wheel = rotate | Drag the round handle |
 | Zoom scene | `+`, `-`, `0`, zoom buttons, Ctrl+wheel, or wheel with nothing selected | Two-finger pinch, or zoom buttons |
 | Pan when zoomed in | Drag an empty spot | Drag an empty spot, or two fingers |
-| Put back on sheet | Trash button or Delete | Select, then trash button |
-| Flip / layer | F, `]`, `[` or toolbar | Toolbar |
-| Undo / redo | Ctrl+Z / Ctrl+Y | Toolbar |
+| Put back | Drag it to the drawer, pink button, or Delete | Drag it to the drawer, or pink button |
+| Turn around | F or purple button | Purple button |
+| Bring to front / put behind | Blue buttons; `]` and `[` move one step | Blue buttons |
+| Undo / redo | Ctrl+Z / Ctrl+Y, or arrow buttons | Arrow buttons |
+| Start again (asks first; undo brings everything back) | Round arrow next to the heart | Round arrow next to the heart |
 
 ### My sticker
 
-There is one. Choose an animal, clothes and colour, a hat, extras, something to hold and a mood, then tap **Done** to name and save it. It is on the sticker sheet of every scene, and changing it also changes it where it is already placed. There are two of everything to begin with. Each place that opens adds the parts of its stickers, and so does each bonus sticker.
+There is one. Choose an animal, clothes and colour, a hat, extras, something to hold and a mood, then tap the green check mark to name and save it. After that, leaving the page also saves changes. Without a name yet, the look is kept for the next visit. It has a fixed place in the drawer of every scene, and changing it also changes it where it is already placed. There are two of everything to begin with. Each place that opens adds the parts of its stickers, and so does each bonus sticker.
 
 ### Stickers
 
-In the world each sticker can be used once, like on a real sheet. In My creations the sheet never runs out. Scenes autosave to `localStorage`, and **Save picture** downloads a 2000-pixel-wide PNG of the whole scene.
+In the world each sticker can be used once, like on a real sheet. In My creations the sheet never runs out. Scenes autosave to `localStorage`, and the camera downloads a 2000-pixel-wide PNG of the whole scene.
 
 ### My wishes
 
-Every place has four wishes that come true when stickers are arranged a certain way: two stickers close together, a character looking at something (use Flip to turn them), a sticker in or on another one, and a group standing together. The gift button in the toolbar shows them. Three wishes open the next place, so nobody gets stuck on one. The last one is a secret until the other three came true. All four unlock a bonus sticker. Undo and starting again don't take wishes away. The effects are drawn on top of the stickers, never block placement, and are included in the saved picture.
+Every place has four wishes that come true when stickers are arranged a certain way: two stickers close together, a character looking at something (turn them around if needed), a sticker in or on another one, and a group standing together. The ribbon at the top counts them, and tapping it shows them in pictures, with a riddle for each. Three wishes open the next place, so nobody gets stuck on one. The last one is a secret until the other three came true. All four unlock a bonus sticker. Undo and starting again don't take wishes away. The effects are drawn on top of the stickers, never block placement, and are included in the saved picture.
 
 ### Extended scenes
 
@@ -65,27 +80,28 @@ In the code, wishes are called easter eggs.
 
 ## Code map
 
-- `src/main.ts`: the router. `src/pages/`: home, town map and My creations.
+- `src/main.ts`: the router. `src/pages/`: the map and My creations.
+- `src/ui.ts`: the icons, felt buttons and sewn buttons. `src/shelf.ts`: the shelf and the objects on it. The pictures are in `src/assets/ui/`.
 - `src/progress.ts`: wishes that came true, and which places are open or extended (`lookOf()` gives a place's current picture and stickers).
+- `src/events.ts`: which event scene is on the event island today.
 - `src/art/iso.ts`: isometric room geometry: floor and wall coordinate systems, the sizes of the pictures (`SMALL`, `BIG_UP`, `BIG_DOWN`, `ROOM`) and their frame. The first room's floor is at the same coordinates in every picture.
 - `src/art/scenery.ts`: the building kit of the scene backgrounds: walls, openings, slabs, steps, floors, trims, lights and landscape.
 - `src/art/animals/`: the chibi animal builder, drawn in a ¾ view facing left (Flip in the editor mirrors a sticker):
   - `pen.ts`: the character palette and drawing helpers. Characters use a softer brown outline than the scenery.
-  - `species.ts`: head shapes, ears, markings and faces. Twelve animals (beaver, cow, deer, giraffe, hamster, lion, monkey, owl, red panda, sloth, squirrel and turtle) aren't used by a sticker yet, so they stay out of the maker.
+  - `species.ts`: head shapes, ears, markings and faces.
   - `poses.ts`: the activity rig: elbows and knees, lean, head tilt, crouch/jump/sit.
   - `held.ts`: item drawings. `items.ts` maps each item to an activity (e.g. `camera` means filming with the camera at the eye).
   - `outfits.ts`: bodies, hats, face and neck accessories.
   - `base.ts`: puts it all together (`char()`, `obj()`).
-- `src/art/objects/common.ts`: older shared scenery, only the trees, bushes, grass and rocks are still used, by the map.
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
 - `src/art/scenes/*.ts`: one file per scene, containing the background and its stickers, for the small and the extended version. They are registered in `scenes/index.ts`, in the order in which they open.
-- `src/art/map.ts`: the town map and its landmarks.
+- `src/art/map.ts`: where everything is on the map. The pictures are in `src/assets/map/`: the island, the clouds, and a sticker (`place-<id>.svg`) for each place.
 - `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses.
 - `src/unlocks.ts`: which character parts and stickers can be used.
 - `src/avatar.ts`: the saved "My sticker".
-- `src/editor/`: stage rendering, pointer gestures, the sticker tray and PNG export.
+- `src/editor/`: stage rendering, pointer gestures, the sticker drawer and PNG export.
 - `src/state.ts`: placed stickers, undo/redo and persistence, for both modes (My creations is called `creative` in the code).
-- `src/eggs/`: easter eggs. `engine.ts` has the rule builders (`near`, `facing`, `inside`, `group`), `fx.ts` the overlay effects (speech bubbles, hearts, sparkles...), and `scenes.ts` the eggs of every scene. `src/art/bonus.ts` holds the bonus stickers, and `src/editor/eggs.ts` evaluates the eggs, draws the effects, and announces what they unlock.
+- `src/eggs/`: easter eggs. `engine.ts` has the rule builders (`near`, `facing`, `inside`, `group`), `fx.ts` the overlay effects (speech bubbles, hearts, sparkles...), and `scenes.ts` the eggs of every scene. `src/art/bonus.ts` holds the bonus stickers, and `src/editor/eggs.ts` evaluates the eggs, draws the effects, and announces what they unlock. `cast` and `clue` in an egg are the two stickers that show it in pictures, and which of them is shown before it is found.
 
 ### Adding a scene
 
@@ -93,11 +109,20 @@ Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Draw the background
 
 - `EGGS` in `src/eggs/scenes.ts`: at least three, or the next place can't open. The last one is the secret and opens the extended version, so all of them must be possible with the stickers of the small version.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
-- `SPOTS` in `src/art/map.ts`: its landmark on the map.
+- `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`. Until it has a spot, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
+
+### Adding an event scene
+
+Make it like any other scene, with these differences:
+
+- Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
+- It needs no entry in `SPOTS`: all events share `EVENT_SPOT` in `src/art/map.ts`. Don't paint the building on `island.webp`; only add `place-<id>.svg`.
+- While an event is on, a sign at the top of the map shows its `place-<id>.svg` until the island is in view. Tapping it scrolls there.
+- Leave past events in the list. Without the scene, players lose its stickers and wishes.
 
 ### Adding an unlock
 
-An open place unlocks its own stickers and their parts, and an extended one the rest. For anything else, append a rule to `RULES` in `src/unlocks.ts`. `met()` can check anything, and `options` lists the parts it grants (keys of `SPECIES`, `BODIES`, `HATS`, `FACE`, `NECK` and `HELD`):
+An open place unlocks its own stickers and their parts, an event once it is visited, and an extended one the rest. For anything else, append a rule to `RULES` in `src/unlocks.ts`. `met()` can check anything, and `options` lists the parts it grants (keys of `SPECIES`, `BODIES`, `HATS`, `FACE`, `NECK` and `HELD`):
 
 ```ts
 { id: 'royal', met: () => isComplete(someScene), options: { sp: ['polar'], hat: ['crown'] } }

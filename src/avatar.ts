@@ -12,7 +12,7 @@ export interface Avatar {
   spec: AnimalSpec;
 }
 
-const KEY = 'stickers:v2:avatar';
+const KEY = 'stickers:v2:avatar', DRAFT = 'stickers:v2:avatar-draft';
 export const MAX_NAME = 24;
 
 const has = (kind: PartKind, k: unknown): k is string => typeof k === 'string' && Object.hasOwn(PARTS[kind], k);
@@ -55,6 +55,24 @@ export function saveAvatar(a: Avatar) {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** The look of a first sticker that has no name yet. */
+export function loadDraft(): AnimalSpec | null {
+  try {
+    return clean(JSON.parse(localStorage.getItem(DRAFT) ?? 'null'));
+  } catch {
+    return null;
+  }
+}
+
+export function saveDraft(spec: AnimalSpec | null) {
+  try {
+    if (spec) localStorage.setItem(DRAFT, JSON.stringify(spec));
+    else localStorage.removeItem(DRAFT);
+  } catch {
+    /* storage full or unavailable: the maker keeps it in memory */
   }
 }
 

@@ -1,16 +1,17 @@
-// "My sticker" maker: the player's avatar, put together from the unlocked parts. Laid out for a phone held
-// in one hand: the sticker on top, choices below it, categories at the bottom.
+// "My sticker" maker: the player's avatar, put together from the unlocked parts. The sticker stands in a big
+// mirror, above a drawer with a tab for each kind of part.
 
 import { char, type AnimalSpec } from '../art/animals/base';
 import { HELD } from '../art/animals/items';
 import { POSES } from '../art/animals/poses';
 import type { StickerDef } from '../art/types';
-import { MAX_NAME, canSit, loadAvatar, saveAvatar } from '../avatar';
-import { measureStickers } from '../editor/stage';
+import { MAX_NAME, canSit, loadAvatar, loadDraft, saveAvatar, saveDraft, type Avatar } from '../avatar';
+import { measureStickers, stickerInner } from '../editor/stage';
 import { thumb } from '../editor/tray';
 import { SCENES } from '../art/scenes';
 import { openScenes } from '../progress';
-import { icon } from '../ui';
+import { moreCloud, shelf } from '../shelf';
+import { feltButton, icon, type Icon } from '../ui';
 import { unlockedOptions, type PartKind } from '../unlocks';
 import { AVATAR_ID } from '../world';
 import { COLOURS, EXPRESSIONS, POSE_CHOICES, SITTING, hasColour, label } from './options';
@@ -25,13 +26,13 @@ interface Choice {
 }
 
 /** Few enough to fit side by side on a phone. */
-const TABS: Array<{ id: string; name: string; icon: string; sections: Array<[Section, string]> }> = [
-  { id: 'animal', name: 'Animal', icon: 'paw', sections: [['sp', 'Animal']] },
-  { id: 'clothes', name: 'Clothes', icon: 'shirt', sections: [['body', 'Clothes']] },
-  { id: 'hat', name: 'Hat', icon: 'hat', sections: [['hat', 'Hat']] },
-  { id: 'extras', name: 'Extras', icon: 'glasses', sections: [['face', 'Face'], ['neck', 'Neck']] },
-  { id: 'hold', name: 'Hold', icon: 'balloon', sections: [['held', 'Hold']] },
-  { id: 'mood', name: 'Mood', icon: 'smile', sections: [['look', 'Face'], ['pose', 'Pose']] },
+const TABS: Array<{ id: string; name: string; icon: Icon; colour: string; sections: Array<[Section, string]> }> = [
+  { id: 'animal', name: 'Animal', icon: 'paw', colour: '#f9c7a4', sections: [['sp', 'Animal']] },
+  { id: 'clothes', name: 'Clothes', icon: 'shirt', colour: '#f7b9c4', sections: [['body', 'Clothes']] },
+  { id: 'hat', name: 'Hat', icon: 'hat', colour: '#a9d3c8', sections: [['hat', 'Hat']] },
+  { id: 'extras', name: 'Extras', icon: 'glasses', colour: '#fbdc93', sections: [['face', 'Face'], ['neck', 'Neck']] },
+  { id: 'hold', name: 'Hold', icon: 'balloon', colour: '#a9c5e8', sections: [['held', 'Hold']] },
+  { id: 'mood', name: 'Mood', icon: 'smile', colour: '#cab4ea', sections: [['look', 'Face'], ['pose', 'Pose']] },
 ];
 
 /** Tiles for small parts zoom in on where the part goes (standing pose). */
@@ -39,13 +40,36 @@ const CLOSE_UP: Partial<Record<Section, StickerDef['box']>> = {
   hat: [6, -14, 110, 98], face: [12, 2, 98, 84], look: [12, 2, 98, 84], neck: [14, 24, 92, 96],
 };
 
+const INK = 'stroke="#5e4238" stroke-linejoin="round" stroke-linecap="round"';
+/** The standing mirror. The sticker goes on top of the glass. */
+const MIRROR = `<ellipse cx="195" cy="426" rx="150" ry="20" fill="#5e4238" opacity="0.12"/>
+  ${[[22, '#5e4238'], [13, '#e3bd90']].map(([w, c]) => `<path d="M118 368 92 424M272 368l26 56" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`).join('')}
+  <rect x="67" y="44" width="256" height="368" rx="128" fill="#ffd97a" ${INK} stroke-width="5"/>
+  <clipPath id="glass"><rect x="84" y="61" width="222" height="334" rx="111"/></clipPath>
+  <rect x="84" y="61" width="222" height="334" rx="111" fill="#dff0f3"/>
+  <g clip-path="url(#glass)"><path d="M80 344H310V400H80Z" fill="#c3dfe0"/>
+    <path d="M112 168Q116 106 164 84M108 196v7" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/></g>
+  <rect x="84" y="61" width="222" height="334" rx="111" fill="none" ${INK} stroke-width="4.5"/>
+  <path d="M195 62c-30-17-24-40-10-40 7 0 10 7 10 7s3-7 10-7c14 0 20 23-10 40Z" fill="#f08e9b" ${INK} stroke-width="4.5"/>`;
+/** Where the sticker goes in it, and the part of the sticker's canvas that has to fit there. */
+const GLASS = 'x="77" y="72" width="236" height="315"', CANVAS = [-15, -33, 150, 200];
+
+/** Wooden sign for the name, on strings from the mirror. */
+const SIGN = `<svg class="sign" viewBox="0 -40 320 156" aria-hidden="true">
+  ${[[7, '#5e4238'], [3, '#fff3df']].map(([w, c]) => `<path d="M80 30Q90-14 108-40M240 30Q230-14 212-40" fill="none" stroke="${c}" stroke-width="${w}"/>`).join('')}
+  <g filter="url(#stk)"><rect x="4" y="12" width="312" height="100" rx="30" fill="#e3bd90" stroke="#5e4238" stroke-width="4"/></g>
+  <path d="M26 98h90M210 26h80" stroke="#cfa273" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="80" cy="28" r="4.5" fill="#5e4238"/><circle cx="240" cy="28" r="4.5" fill="#5e4238"/></svg>`;
+
 const START: AnimalSpec = { sp: 'cat', body: 'tee' };
 const MAX_HISTORY = 50;
+/** Height of the name tag. The message under it starts here. */
+const TAG = 196;
 
 const bodyOf = (s: AnimalSpec): [string | undefined, string | undefined] => (Array.isArray(s.body) ? s.body : [s.body, undefined]);
 const partOf = (s: AnimalSpec, kind: PartKind) => (kind === 'body' ? bodyOf(s)[0] : s[kind]);
 const any = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
-/** Unsaved work, kept when the browser's Back button leaves the page. */
+/** Work that could not be saved when the player left the page. */
 let draft: AnimalSpec | null = null;
 
 /** Name of the sticker when it was just saved, for a one-time message on the next page. */
@@ -60,11 +84,17 @@ export function takeSaved() {
 export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string) {
   const existing = loadAvatar();
   const first = existing?.spec ?? START;
-  const cur = { spec: draft ?? first };
+  const cur = { spec: draft ?? (existing ? null : loadDraft()) ?? first };
   let saved = JSON.stringify(first);
   const dirty = () => JSON.stringify(cur.spec) !== saved;
   draft = null;
-  signal.addEventListener('abort', () => (draft = dirty() ? cur.spec : null));
+  // runs before the next page is drawn
+  signal.addEventListener('abort', () => {
+    if (existing && dirty()) store({ name: name.value.trim() || existing.name, spec: cur.spec });
+    draft = dirty() ? cur.spec : null;
+    saveDraft(existing ? null : draft); // the first sticker still needs a name
+    if (!/^(#\/world)?$/.test(location.hash)) justSaved = ''; // only the map tells
+  });
 
   const unlocked = unlockedOptions();
   const more = openScenes().length < SCENES.length;
@@ -76,36 +106,34 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   const history: AnimalSpec[] = [];
 
   root.innerHTML = `
-    <div class="maker">
-      <header class="bar">
-        <a class="btn ghost" href="#/" data-leave aria-label="Back">${icon('back')}</a>
-        <h1>My sticker</h1>
-        <button class="btn primary" data-act="done">Done</button>
-      </header>
-      <main class="maker-work">
-        <section class="maker-preview" aria-label="Your sticker">
-          <div class="maker-picture"></div>
-          <button class="btn round undo" data-act="undo" title="Undo" aria-label="Undo">${icon('undo')}</button>
-          <button class="btn round dice" data-act="random" title="Surprise me" aria-label="Surprise me">${icon('dice')}</button>
+    <div class="page maker gingham">
+      <main>
+        <h1 class="sr-only">My sticker</h1>
+        <section class="mirror" aria-label="Your sticker">
+          <svg viewBox="0 0 390 450" aria-hidden="true">${MIRROR}<g class="reflection"></g></svg>
+          <div class="corner left">${feltButton('dice', 'peach', 58, 'Surprise me', 'data-act="random"')}${feltButton('undo', 'cream', 58, 'Undo', 'data-act="undo"')}</div>
+          <div class="corner right">${feltButton('done', 'green', 72, 'Done', 'data-act="done"')}</div>
         </section>
-        <section class="maker-panel" id="maker-panel" role="tabpanel"></section>
-        <div class="maker-tabs" role="tablist" aria-label="Parts">
-          ${TABS.map((t) => `<button role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-controls="maker-panel">${icon(t.icon)}<span>${t.name}</span></button>`).join('')}
-        </div>
+        <section class="drawer">
+          <div class="tabs" role="tablist" aria-label="Parts">
+            ${TABS.map((t) => `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-controls="maker-panel" aria-label="${t.name}" title="${t.name}" style="--tab:${t.colour}">${icon(t.icon)}</button>`).join('')}
+          </div>
+          <div class="paper" id="maker-panel" role="tabpanel"></div>
+        </section>
       </main>
-      <dialog class="maker-finish" aria-labelledby="finish-title">
+      ${shelf('sticker')}
+      <dialog class="name-tag" aria-label="Name your sticker">
         <form method="dialog">
-          <h2 id="finish-title">Name your sticker</h2>
-          <div class="finish-picture"></div>
+          ${SIGN}
           <input type="text" maxlength="${MAX_NAME}" aria-label="Name" autocomplete="off" enterkeyhint="done">
-          <p class="finish-error" role="alert"></p>
-          <button class="btn primary" type="submit">Save sticker</button>
-          <button class="btn ghost" type="button" data-close>Keep changing</button>
+          ${feltButton('done', 'green', 78, 'Save sticker').replace('type="button"', 'type="submit"')}
+          <p class="sorry" role="alert"></p>
+          <button class="sr-only" type="button" data-close>Keep changing</button>
         </form>
       </dialog>
     </div>`;
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
-  const picture = $('.maker-picture'), panel = $('.maker-panel');
+  const picture = root.querySelector<SVGGElement>('.reflection')!, panel = $('.paper');
   const dialog = $<HTMLDialogElement>('dialog'), name = $<HTMLInputElement>('dialog input');
   const undoBtn = $<HTMLButtonElement>('[data-act="undo"]');
 
@@ -157,15 +185,18 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   const renderPicture = () => {
     const def = char(AVATAR_ID, name.value, cur.spec);
     measureStickers([def]);
-    picture.innerHTML = thumb(def);
+    // big ears and wide items make the sticker a little smaller
+    const [x, y, w, h] = def.box, [cx, cy, cw, ch] = CANVAS;
+    const left = Math.min(x, cx), top = Math.min(y, cy), right = Math.max(x + w, cx + cw), bottom = Math.max(y + h, cy + ch);
+    picture.innerHTML = `<svg ${GLASS} viewBox="${left} ${top} ${right - left} ${bottom - top}"><g transform="translate(${x + w / 2} ${y + h / 2})">${stickerInner(def)}</g></svg>`;
     undoBtn.disabled = !history.length;
   };
 
   const swatchRow = () => {
     const [body, c = ''] = bodyOf(cur.spec);
     if (!body || !hasColour(body)) return '';
-    const swatch = (hex: string, n: string) => `<button class="swatch${hex ? '' : ' plain'}" data-colour="${hex}" aria-pressed="${hex === c}"
-      title="${n}" aria-label="${n}"${hex ? ` style="background:${hex}"` : ''}>${hex ? '' : 'Original'}</button>`;
+    const swatch = (hex: string, n: string) => `<button type="button" class="swatch${hex ? '' : ' plain'}" data-colour="${hex}" aria-pressed="${hex === c}"
+      title="${n}" aria-label="${n}"${hex ? ` style="--c:${hex}"` : ''}><i></i></button>`;
     return `<div class="swatches" role="group" aria-label="Colour">${swatch('', 'Original colour')}${COLOURS.map(([n, hex]) => swatch(hex, n)).join('')}</div>`;
   };
 
@@ -181,15 +212,13 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
       choices.push(...list);
       const defs = list.map((c) => (c.none ? null : tileDef(t, c)));
       if (!CLOSE_UP[t]) full.push(...defs.filter((d) => d !== null));
-      return { t, title, list, start, defs };
+      return { title, list, start, defs };
     });
     measureStickers(full);
-    panel.innerHTML = (tab.id === 'clothes' ? swatchRow() : '') + sections.map(({ title, list, start, defs }) => `
-      ${sections.length > 1 ? `<h2>${title}</h2>` : ''}
-      ${list.length ? `<div class="choices">${list.map((c, i) => `<button class="choice" data-i="${start + i}" aria-pressed="${c.on(cur.spec)}">
-        ${defs[i] ? thumb(defs[i]) : `<i class="nothing">${icon('none')}</i>`}<span>${c.label}</span></button>`).join('')}</div>`
-        : '<p class="note">Put the item down to choose a pose.</p>'}`).join('') +
-      (more && tab.id !== 'mood' ? '<p class="note">Open new places in My world to find more!</p>' : '');
+    panel.innerHTML = `${tab.id === 'clothes' ? swatchRow() : ''}<div class="choices">${sections.filter((s) => s.list.length).map(({ title, list, start, defs }) => `
+      <div class="part" role="group" aria-label="${title}">${list.map((c, i) => `<button type="button" class="choice tap" data-i="${start + i}" aria-pressed="${c.on(cur.spec)}" aria-label="${c.label}" title="${c.label}">
+        ${defs[i] ? thumb(defs[i]) : icon('none')}</button>`).join('')}</div>`).join('')}
+      ${more && tab.id !== 'mood' ? moreCloud('Find more in My world') : ''}</div>`;
 
     panel.scrollTop = top;
     const row = panel.querySelector('.swatches');
@@ -243,28 +272,39 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   };
 
   const defaultName = () => `My ${label('sp', cur.spec.sp).toLowerCase()}`;
+  /** Hang the name tag from the bottom of the mirror, with at least `room` pixels below its top. */
+  const hang = (room: number) => {
+    const r = root.querySelector('.mirror > svg')!.getBoundingClientRect();
+    dialog.style.setProperty('--x', `${Math.max(8, r.left + r.width / 2 - 160)}px`);
+    dialog.style.setProperty('--y', `${Math.max(40, Math.min(r.top + r.height * 0.82, innerHeight - room))}px`);
+  };
   const finish = () => {
-    $('.finish-picture').innerHTML = picture.innerHTML;
-    $('.finish-error').textContent = '';
+    $('.sorry').textContent = '';
     name.placeholder = defaultName();
+    hang(TAG);
     dialog.showModal();
+  };
+  const store = (a: Avatar) => {
+    if (!saveAvatar(a)) return false;
+    saved = JSON.stringify(a.spec);
+    justSaved = a.name;
+    return true;
   };
   const save = () => {
     const done = { name: name.value.trim() || defaultName(), spec: cur.spec };
-    if (!saveAvatar(done)) {
-      $('.finish-error').textContent = 'Sorry, this browser could not save the sticker.';
+    if (store(done)) {
+      location.hash = next;
       return;
     }
-    saved = JSON.stringify(cur.spec);
-    justSaved = done.name;
-    location.hash = next;
+    $('.sorry').textContent = 'Sorry, this browser could not save the sticker.';
+    hang(TAG + $('.sorry').offsetHeight + 8);
   };
 
   // --- events --------------------------------------------------------------
 
   const acts: Record<string, () => void> = { undo, random: randomise, done: finish };
   root.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-act], [data-tab], [data-i], [data-colour], [data-close], [data-leave]');
+    const b = (e.target as Element).closest<HTMLElement>('[data-act], [data-tab], [data-i], [data-colour], [data-close]');
     if (!b) return;
     const { act, tab: t, i, colour: c } = b.dataset;
     if (act) acts[act]();
@@ -273,15 +313,16 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
     else if (c != null) {
       colour = c || undefined;
       change(withPart(cur.spec, 'body', bodyOf(cur.spec)[0]));
-    } else if ('close' in b.dataset) dialog.close();
-    else if (dirty() && !confirm('Leave without saving your sticker?')) e.preventDefault();
-    else saved = JSON.stringify(cur.spec);
+    } else dialog.close();
+  }, { signal });
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close(); // next to the name tag
   }, { signal });
   $('dialog form').addEventListener('submit', (e) => {
     e.preventDefault();
     save();
   }, { signal });
-  $('.maker-tabs').addEventListener('keydown', (e) => {
+  $('.tabs').addEventListener('keydown', (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step) return;
     e.preventDefault();

@@ -18,12 +18,12 @@ const LABELS: Record<string, Record<string, string>> = {
     tricorn: 'Pirate hat', captain: 'Captain hat', conductor: 'Conductor cap', straw: 'Straw hat', witch: 'Witch hat', scout: 'Scout hat',
     nurse: 'Nurse cap', mirror: 'Doctor mirror', spiky: 'Spiky hair', ears: 'Cat ears', helmetHard: 'Hard hat',
   },
-  face: { mask: 'Diving mask', bandage: 'Plaster' },
+  face: { mask: 'Diving mask', bandage: 'Plaster', stars: 'Star glasses' },
   neck: { scarf: 'Red scarf', scarfBlue: 'Blue scarf', bowtie: 'Bow tie', cone: 'Pet cone', lei: 'Flower garland' },
   held: {
     photo: 'Photo camera', camera: 'Film camera', boom: 'Boom mic', mic: 'Microphone', poles: 'Ski poles', cottoncandy: 'Cotton candy',
     rollingpin: 'Rolling pin', stick: 'Marshmallow', rod: 'Fishing rod', glowsticks: 'Glow sticks', medkit: 'First aid kit',
-    watering: 'Watering can', net: 'Butterfly net', candy: 'Candy bucket', egg: 'Dino egg', bottle: 'Medicine', tray: 'Cookie tray',
+    watering: 'Watering can', net: 'Butterfly net', candy: 'Candy bucket', egg: 'Dino egg', bottle: 'Medicine', tray: 'Cookie tray', toast: 'Sparkling juice', partyhorn: 'Party horn',
   },
 };
 

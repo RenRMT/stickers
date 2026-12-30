@@ -6,7 +6,7 @@ import { viewBox, type View } from '../art/iso';
 
 const W = 2000;
 
-/** The checked cloth around the room; the same pattern as `.gingham` in styles.css. */
+/** The checked cloth around the room, like `.gingham` in styles.css. */
 function gingham(ctx: CanvasRenderingContext2D, w: number, h: number, mat: string) {
   const step = w / 14;
   ctx.fillStyle = mat;

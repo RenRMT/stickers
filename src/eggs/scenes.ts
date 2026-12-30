@@ -49,7 +49,7 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     inside({
       id: 'dive', title: 'Submarine crew', hint: 'A diver would love a ride in the submarine.',
-      inner: ['sea-frog-diver', 'sea-dog-star', 'sea-duck-wave'], box: 'sea-sub',
+      inner: ['sea-frog-diver', 'sea-turtle-torch', 'sea-dog-star', 'sea-duck-wave'], box: 'sea-sub',
       fx: (_d, sub) => waterBubbles(sub) + say(sub, 'Dive, dive!', { dx: sub.hw * 0.4 }),
     }),
     group({
@@ -77,7 +77,7 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     group({
       id: 'queue', title: 'Busy morning', hint: 'The cash register needs a queue of three customers.',
-      members: ['bake-register', 'bake-bunny-cupcake', 'bake-fox-baguette', 'bake-panda-pie', 'bake-duck-tray', 'bake-dog-donut', 'bake-sheep-cake', 'bake-mouse-croissant', 'bake-hedgehog-cocoa'],
+      members: ['bake-register', 'bake-bunny-cupcake', 'bake-fox-baguette', 'bake-panda-pie', 'bake-duck-tray', 'bake-dog-donut', 'bake-hamster-candy', 'bake-sheep-cake', 'bake-mouse-croissant', 'bake-hedgehog-cocoa'],
       require: ['bake-register'], min: 4,
       fx: (gs) => {
         const till = pick(gs, 'bake-register')!;
@@ -104,7 +104,7 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     group({
       id: 'shanty', title: 'Sea shanty', hint: 'Gather four of the crew for a song.',
-      members: ['pir-bear-captain', 'pir-tiger-sword', 'pir-penguin-wave', 'pir-mouse-flag', 'pir-bunny-rod', 'pir-dog-bino', 'pir-raccoon-map', 'pir-cat-coins', 'pir-fox-compass', 'pir-otter-fish'],
+      members: ['pir-bear-captain', 'pir-tiger-sword', 'pir-penguin-wave', 'pir-mouse-flag', 'pir-bunny-rod', 'pir-dog-bino', 'pir-monkey-dance', 'pir-raccoon-map', 'pir-cat-coins', 'pir-fox-compass', 'pir-otter-fish'],
       min: 4,
       fx: (gs) => say(speaker(gs, 'pir-bear-captain'), 'Yo ho ho!') + gs.filter((_, i) => i % 2).map((g) => notes(g)).join(''),
     }),
@@ -129,7 +129,7 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     group({
       id: 'story', title: 'Campfire stories', hint: 'Gather three campers around the fire.',
-      members: ['camp-fire', 'camp-bear-lantern', 'camp-fox-mallow', 'camp-raccoon-rod', 'camp-sheep-sleep', 'camp-frog-bino', 'camp-dog-cocoa', 'camp-bunny-guitar', 'camp-panda-map', 'camp-mouse-torch', 'camp-hedgehog-book'],
+      members: ['camp-fire', 'camp-bear-lantern', 'camp-fox-mallow', 'camp-raccoon-rod', 'camp-sheep-sleep', 'camp-frog-bino', 'camp-dog-cocoa', 'camp-beaver-basket', 'camp-bunny-guitar', 'camp-panda-map', 'camp-mouse-torch', 'camp-hedgehog-book', 'camp-sloth-rest'],
       require: ['camp-fire'], min: 4,
       fx: (gs) => {
         const fire = pick(gs, 'camp-fire')!;
@@ -142,7 +142,7 @@ export const EGGS: Record<string, EggDef[]> = {
   museum: [
     near({
       id: 'bone', title: 'Missing piece', hint: 'The dinosaur skeleton seems to be missing a bone.',
-      a: 'mus-mouse-bone', b: 'mus-skeleton',
+      a: 'mus-mouse-bone', b: 'mus-skeleton', clue: 1,
       fx: (mouse, dino) => say(mouse, 'Found it!') + sparkles(dino),
     }),
     facing({
@@ -152,13 +152,13 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     inside({
       id: 'bench', title: 'Sore paws', hint: 'After all that walking, a visitor needs to sit on something.',
-      inner: ['mus-bunny-ticket', 'mus-panda-photo', 'mus-bear-mag', 'mus-mouse-bone', 'mus-sheep-book', 'mus-cat-brush', 'mus-koala-crystal', 'mus-raccoon-egg'],
+      inner: ['mus-bunny-ticket', 'mus-panda-photo', 'mus-bear-mag', 'mus-mouse-bone', 'mus-owl-map', 'mus-sheep-book', 'mus-cat-brush', 'mus-koala-crystal', 'mus-raccoon-egg'],
       box: 'mus-bench', at: 'feet', zone: [0.08, 0.05, 0.92, 0.75],
       fx: (v) => say(v, 'Phew!') + hearts(v, 2),
     }),
     group({
       id: 'tour', title: 'Guided tour', hint: 'The tour guide is waiting for a group of three visitors.',
-      members: ['mus-tiger-guide', 'mus-bear-mag', 'mus-bunny-ticket', 'mus-mouse-bone', 'mus-panda-photo', 'mus-cat-brush', 'mus-sheep-book', 'mus-raccoon-egg', 'mus-koala-crystal'],
+      members: ['mus-tiger-guide', 'mus-bear-mag', 'mus-bunny-ticket', 'mus-mouse-bone', 'mus-panda-photo', 'mus-owl-map', 'mus-cat-brush', 'mus-sheep-book', 'mus-raccoon-egg', 'mus-koala-crystal'],
       require: ['mus-tiger-guide'], min: 4,
       fx: (gs) => say(pick(gs, 'mus-tiger-guide')!, 'This way!') + sparkles(around(gs), '#ffe066', 6),
     }),
@@ -177,13 +177,13 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     inside({
       id: 'window', title: 'Luggage ride', hint: 'Someone is too tired to walk and wants a ride on the luggage cart.',
-      inner: ['tr-bunny-case', 'tr-cat-ticket', 'tr-sheep-coffee', 'tr-tiger-wave', 'tr-pig-gift', 'tr-dog-paper', 'tr-duck-balloon', 'tr-panda-map', 'tr-mouse-umbrella'],
+      inner: ['tr-bunny-case', 'tr-cat-ticket', 'tr-sheep-coffee', 'tr-tiger-wave', 'tr-pig-gift', 'tr-giraffe-book', 'tr-dog-paper', 'tr-duck-balloon', 'tr-panda-map', 'tr-mouse-umbrella'],
       box: 'tr-cart',
       fx: (p) => say(p, 'Wheee!') + hearts(p, 2),
     }),
     group({
       id: 'depart', title: 'All aboard!', hint: 'Three travellers are ready to go. Gather them around the conductor.',
-      members: ['tr-bear-conductor', 'tr-bunny-case', 'tr-cat-ticket', 'tr-sheep-coffee', 'tr-tiger-wave', 'tr-pig-gift', 'tr-dog-paper', 'tr-duck-balloon', 'tr-panda-map', 'tr-mouse-umbrella'],
+      members: ['tr-bear-conductor', 'tr-bunny-case', 'tr-cat-ticket', 'tr-sheep-coffee', 'tr-tiger-wave', 'tr-pig-gift', 'tr-giraffe-book', 'tr-dog-paper', 'tr-duck-balloon', 'tr-panda-map', 'tr-mouse-umbrella'],
       require: ['tr-bear-conductor'], min: 4,
       fx: (gs) => say(pick(gs, 'tr-bear-conductor')!, 'All aboard!') + confetti(gs),
     }),
@@ -192,7 +192,7 @@ export const EGGS: Record<string, EggDef[]> = {
   vet: [
     near({
       id: 'gift', title: 'Get well soon', hint: 'The get-well gift should go to a patient.',
-      a: 'vet-koala-gift', b: ['vet-cat-patient', 'vet-dog-cone'],
+      a: 'vet-koala-gift', b: ['vet-cat-patient', 'vet-deer-balloon', 'vet-dog-cone'],
       fx: (koala, patient) => say(koala, 'Get well soon!') + hearts(patient),
     }),
     facing({
@@ -202,7 +202,7 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     inside({
       id: 'bed', title: 'Sweet dreams', hint: 'A patient needs a rest in a cosy bed.',
-      inner: ['vet-cat-patient', 'vet-panda-puppy', 'vet-dog-cone'], box: 'vet-bed', at: 'feet', zone: [0, -0.2, 1, 1.2],
+      inner: ['vet-cat-patient', 'vet-panda-puppy', 'vet-deer-balloon', 'vet-dog-cone'], box: 'vet-bed', at: 'feet', zone: [0, -0.2, 1, 1.2],
       fx: (p) => zzz(p),
     }),
     group({
@@ -248,7 +248,7 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     inside({
       id: 'barrow', title: 'Wheelbarrow ride', hint: 'Someone would like a ride in the wheelbarrow.',
-      inner: ['gar-mouse-seeds', 'gar-hedgehog-sun', 'gar-pig-mud', 'gar-bunny-carrot', 'gar-frog-flower'], box: 'gar-barrow',
+      inner: ['gar-mouse-seeds', 'gar-hedgehog-sun', 'gar-cow-plant', 'gar-pig-mud', 'gar-bunny-carrot', 'gar-frog-flower', 'gar-squirrel-seeds'], box: 'gar-barrow',
       zone: [0.1, 0.05, 0.9, 0.8],
       fx: (g) => say(g, 'Wheee!') + sparkles(g, '#ffffff', 4),
     }),
@@ -279,9 +279,34 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     group({
       id: 'trick', title: 'Trick or treat!', hint: 'Three costumed friends go trick-or-treating together.',
-      members: ['hh-bunny-pumpkin', 'hh-sheep-candy', 'hh-bear-vampire', 'hh-fox-wizard', 'hh-frog-potion', 'hh-raccoon-torch', 'hh-dog-skull', 'hh-panda-mummy', 'hh-cat-witch', 'hh-mouse-lantern'],
+      members: ['hh-bunny-pumpkin', 'hh-sheep-candy', 'hh-bear-vampire', 'hh-fox-wizard', 'hh-frog-potion', 'hh-raccoon-torch', 'hh-redpanda-space', 'hh-dog-skull', 'hh-panda-mummy', 'hh-cat-witch', 'hh-mouse-lantern'],
       min: 3,
       fx: (gs) => say(speaker(gs, 'hh-bunny-pumpkin', 'hh-sheep-candy'), 'Trick or treat!') + confetti(gs),
+    }),
+  ],
+
+  newyear: [
+    near({
+      id: 'cheers', title: 'Cheers!', hint: 'Two friends with a drink want to clink their cups.',
+      a: 'ny-penguin-toast', b: 'ny-bear-cocoa',
+      fx: (p, b) => say(p, 'Cheers!') + sparkles(b),
+    }),
+    facing({
+      id: 'clock', title: 'Almost midnight', hint: 'The fox with the party horn keeps an eye on the clock.',
+      who: 'ny-fox-horn', at: 'ny-clock', range: 400,
+      fx: (fox, clock) => say(fox, 'Almost!') + sparkles(clock),
+    }),
+    inside({
+      id: 'cosy', title: 'Snuggled up', hint: 'It is a cold night. Who wants to sit on the blanket?',
+      inner: ['ny-cat-sparkler', 'ny-bear-cocoa', 'ny-fox-horn', 'ny-penguin-toast', 'ny-bunny-dance', 'ny-panda-star', AVATAR_ID],
+      box: 'ny-blanket', at: 'feet', layer: 'above', zone: [0.08, 0.05, 0.92, 0.95],
+      fx: (who) => say(who, '', { icon: ICON.heart() }) + hearts(who, 2),
+    }),
+    group({
+      id: 'countdown', title: 'Happy New Year!', hint: 'Count down with three friends around the clock.',
+      members: ['ny-clock', 'ny-panda-star', 'ny-bunny-dance', 'ny-cat-sparkler', 'ny-bear-cocoa', 'ny-fox-horn', 'ny-penguin-toast', AVATAR_ID],
+      require: ['ny-clock'], min: 4,
+      fx: (gs) => confetti(gs) + say(pick(gs, 'ny-clock')!, '3, 2, 1...'),
     }),
   ],
 };

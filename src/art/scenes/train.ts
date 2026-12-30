@@ -85,6 +85,7 @@ export const train: SceneDef = {
     char('tr-sheep-coffee', 'Sheep with coffee', { sp: 'sheep', body: ['hoodie', '#6bc5a5'], held: 'coffee' }),
     char('tr-tiger-wave', 'Tiger backpacker', { sp: 'tiger', body: 'safari', hat: 'cap', pose: 'wave', legs: 'walk', mouth: 'open' }),
     char('tr-pig-gift', 'Pig with a gift', { sp: 'pig', body: ['sweater', '#cab4fd'], held: 'gift', eyes: 'happy' }),
+    char('tr-giraffe-book', 'Giraffe with a book', { sp: 'giraffe', body: ['coat', '#668fc8'], held: 'book' }),
     obj('tr-bench', 'Station bench', prop.stationBench(), [-125, -137, 253, 209], 0.9),
     obj('tr-clock', 'Station clock', prop.stationClock(), [16, -11, 88, 248], 0.6),
     obj('tr-cart', 'Luggage cart', prop.luggageCart(), [-141, -121, 306, 193], 0.9),

@@ -88,6 +88,7 @@ export const underwater: SceneDef = {
     char('sea-raccoon-mag', 'Raccoon researcher', { sp: 'raccoon', body: 'labcoat', held: 'magnifier' }),
     char('sea-mouse-tablet', 'Mouse with tablet', { sp: 'mouse', body: 'labcoat', held: 'tablet' }),
     char('sea-robot', 'Lab robot', { sp: 'robot', body: ['tee', '#d6e4ea'], held: 'flask' }),
+    char('sea-turtle-torch', 'Turtle diver', { sp: 'turtle', body: 'wetsuit', hat: 'goggles', held: 'flashlight' }),
     obj('sea-sub', 'Mini submarine', prop.miniSubmarine(), [-4, 4, 220, 118], 0.85),
     obj('sea-octopus', 'Octopus', prop.octopus(), [2, 6, 116, 111], 0.65),
     obj('sea-flasks', 'Lab flasks', prop.labFlasks(), [-39, -42, 60, 49], 1.2),

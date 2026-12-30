@@ -1,7 +1,9 @@
 // Progress in "My world": which wishes (easter eggs) came true, and which places are open.
-// Places open in the order of SCENES, and the secret wish of a place makes it bigger. Everything else that unlocks is derived from this, see unlocks.ts.
+// Places open in the order of SCENES, event scenes by date (see events.ts), and the secret wish of a place makes it bigger. Everything else that unlocks is derived from this, see unlocks.ts.
 
-import { SCENES } from './art/scenes';
+import { ALL_SCENES, EVENT_SCENES, SCENES } from './art/scenes';
+import { currentEvent, editionOf } from './events';
+import { REVIEW, START_SMALL } from './review';
 import type { Picture } from './art/iso';
 import type { SceneDef, StickerDef } from './art/types';
 
@@ -10,33 +12,31 @@ export const WISHES_NEEDED = 3;
 
 const KEY = 'stickers:v2:progress';
 
-/**
- * ?demo, ?egg=<id>, ?all and ?small open every place for reviewing, and save no progress. ?demo and ?all also show
- * the extended scenes; ?egg and ?small start without any wishes, so they show the small ones.
- */
-const params = new URLSearchParams(location.search);
-export const REVIEW = ['demo', 'egg', 'all', 'small'].some((p) => params.has(p));
-const START_SMALL = ['egg', 'small'].some((p) => params.has(p));
+export { REVIEW };
 
 interface Progress {
   /** egg ids by scene id */
   wishes: Record<string, string[]>;
   /** places the player has visited */
   seen: string[];
+  /** places whose cloud on the map has cleared; for an event, its edition */
+  revealed: string[];
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 
 function load(): Progress {
-  if (START_SMALL) return { wishes: {}, seen: [] };
+  if (START_SMALL) return { wishes: {}, seen: [], revealed: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return {
-      wishes: Object.fromEntries(SCENES.map((s) => [s.id, strings(raw?.wishes?.[s.id])])),
+      wishes: Object.fromEntries(ALL_SCENES.map((s) => [s.id, strings(raw?.wishes?.[s.id])])),
       seen: strings(raw?.seen),
+      // saves from before the clouds: a place that was visited doesn't clear again
+      revealed: strings(raw?.revealed ?? raw?.seen),
     };
   } catch {
-    return { wishes: {}, seen: [] };
+    return { wishes: {}, seen: [], revealed: [] };
   }
 }
 
@@ -79,17 +79,39 @@ export function lookOf(scene: SceneDef): Look {
   };
 }
 
+/** Can be visited in My world right now. */
 export const isOpen = (scene: SceneDef) =>
-  REVIEW || SCENES.slice(0, SCENES.indexOf(scene)).every((s) => foundEggs(s).size >= WISHES_NEEDED);
+  REVIEW || (scene.event ? scene === currentEvent() : isReached(scene));
+const isReached = (scene: SceneDef) =>
+  SCENES.slice(0, SCENES.indexOf(scene)).every((s) => foundEggs(s).size >= WISHES_NEEDED);
+/** The open places on the big island. */
 export const openScenes = () => SCENES.filter(isOpen);
-/** The place that opens after this one. */
-export const nextScene = (scene: SceneDef): SceneDef | undefined => SCENES[SCENES.indexOf(scene) + 1];
+/** Its stickers, their parts and its picture can be used. Whoever visited an event keeps them when it is over. */
+export const isUnlocked = (scene: SceneDef) => (scene.event ? REVIEW || isSeen(scene) : isOpen(scene));
+export const unlockedScenes = () => [...openScenes(), ...EVENT_SCENES.filter(isUnlocked)];
+/** The place that opens after this one. Events don't open anything. */
+export const nextScene = (scene: SceneDef): SceneDef | undefined => (scene.event ? undefined : SCENES[SCENES.indexOf(scene) + 1]);
 
 export const isSeen = (scene: SceneDef) => progress.seen.includes(scene.id);
 export function markSeen(scene: SceneDef) {
   if (isSeen(scene)) return;
   progress.seen.push(scene.id);
   save();
+}
+
+/**
+ * Open places whose cloud still has to clear on the map. Each is returned only once, an event once for
+ * every edition. The first place never had a cloud.
+ */
+export function takeUnrevealed(): SceneDef[] {
+  if (REVIEW) return [];
+  const event = currentEvent(), key = (s: SceneDef) => (s.event ? editionOf(s) : s.id);
+  const fresh = [...(event ? [event] : []), ...openScenes().slice(1)].filter((s) => !progress.revealed.includes(key(s)));
+  if (fresh.length) {
+    progress.revealed.push(...fresh.map(key));
+    save();
+  }
+  return fresh;
 }
 
 /** Remove saves from before the world map. Other sites can share this storage, so only touch our own keys. */

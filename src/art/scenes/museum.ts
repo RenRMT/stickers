@@ -66,6 +66,7 @@ export const museum: SceneDef = {
     char('mus-tiger-guide', 'Tiger tour guide', { sp: 'tiger', body: ['uniform', '#6bc5a5'], neck: 'lanyard', held: 'flag' }),
     char('mus-mouse-bone', 'Mouse with a bone', { sp: 'mouse', body: ['overalls', '#c6935f'], held: 'bone', eyes: 'happy' }),
     char('mus-panda-photo', 'Panda tourist', { sp: 'panda', body: ['tee', '#f797b6'], hat: 'cap', held: 'photo' }),
+    char('mus-owl-map', 'Owl with a map', { sp: 'owl', body: ['vest', '#668fc8'], held: 'map' }),
     char('mus-robot-wave', 'Robot guide', { sp: 'robot', body: ['tee', '#f6f0e6'], hat: 'conductor', pose: 'point' }),
     obj('mus-skeleton', 'Dino skeleton', prop.dinoSkeleton(), [-121, -157, 243, 230], 1.0),
     obj('mus-vase', 'Ancient vase', prop.ancientVase(), [-90, -122, 179, 169], 0.8),

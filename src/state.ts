@@ -27,18 +27,21 @@ export type Mode = 'world' | 'creative';
 const KEY = (mode: Mode, scene: string) => `stickers:v2:${mode}:${scene}`;
 const MAX_HISTORY = 80;
 
-export function savedCount(mode: Mode, sceneId: string): number {
+/** What is in a saved scene, for a picture of it. */
+export function savedStickers(mode: Mode, sceneId: string): Placed[] {
   try {
-    const raw = localStorage.getItem(KEY(mode, sceneId));
-    return raw ? (JSON.parse(raw) as Saved).placed.length : 0;
+    const { placed } = JSON.parse(localStorage.getItem(KEY(mode, sceneId)) ?? '{}') as Partial<Saved>;
+    return Array.isArray(placed) ? placed : [];
   } catch {
-    return 0;
+    return [];
   }
 }
 
 export class SceneStore {
   placed: Placed[] = [];
   selected: string | null = null;
+  /** the sticker that is being dragged right now */
+  moving: string | null = null;
   private undoStack: string[] = [];
   private redoStack: string[] = [];
   private pending: string | null = null;
@@ -159,11 +162,13 @@ export class SceneStore {
 
   // --- actions -------------------------------------------------------------
 
-  add(sid: string, x: number, y: number, s: number) {
-    if (!this.copies && this.isUsed(sid)) return;
+  /** Returns the id of the new sticker, or null if it is already used. */
+  add(sid: string, x: number, y: number, s: number): string | null {
+    if (!this.copies && this.isUsed(sid)) return null;
     const p: Placed = { id: Math.random().toString(36).slice(2, 10), sid, x, y, r: 0, s, f: false };
+    this.selected = null; // keep the sheet open for the next sticker
     this.change(() => this.placed.push(p));
-    this.select(p.id);
+    return p.id;
   }
 
   select(id: string | null) {

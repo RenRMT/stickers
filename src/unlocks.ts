@@ -6,9 +6,9 @@
 import { HELD } from './art/animals/items';
 import { BODIES, FACE, HATS, NECK } from './art/animals/outfits';
 import { SPECIES } from './art/animals/species';
-import { SCENES } from './art/scenes';
+import { ALL_SCENES } from './art/scenes';
 import type { SceneDef, StickerDef } from './art/types';
-import { isComplete, isExtended, isOpen, openScenes } from './progress';
+import { isComplete, isExtended, isUnlocked, unlockedScenes } from './progress';
 
 /** Every drawing a character part can refer to. */
 export const PARTS = { sp: SPECIES, body: BODIES, hat: HATS, face: FACE, neck: NECK, held: HELD };
@@ -46,9 +46,9 @@ const STARTER: Options = {
 const RULES: UnlockRule[] = [
   { id: 'starter', met: () => true, options: STARTER },
   // an open place brings the parts of its stickers along, and so do extended scenes and bonus stickers
-  ...SCENES.map((s) => ({ id: s.id, met: () => isOpen(s), options: partsOf(s.stickers) })),
-  ...SCENES.map((s) => ({ id: `extended-${s.id}`, met: () => isExtended(s), options: partsOf(s.extended?.stickers ?? []) })),
-  ...SCENES.map((s) => ({ id: `bonus-${s.id}`, met: () => isComplete(s), options: partsOf(s.bonus ? [s.bonus] : []) })),
+  ...ALL_SCENES.map((s) => ({ id: s.id, met: () => isUnlocked(s), options: partsOf(s.stickers) })),
+  ...ALL_SCENES.map((s) => ({ id: `extended-${s.id}`, met: () => isExtended(s), options: partsOf(s.extended?.stickers ?? []) })),
+  ...ALL_SCENES.map((s) => ({ id: `bonus-${s.id}`, met: () => isComplete(s), options: partsOf(s.bonus ? [s.bonus] : []) })),
 ];
 
 /** Everything that can be chosen right now, in the order of the art files. */
@@ -62,7 +62,7 @@ export function unlockedOptions(): Options {
 
 /** The stickers that can be used in My creations, by the place they come from. */
 export const unlockedStickers = (): Array<{ scene: SceneDef; stickers: StickerDef[] }> =>
-  openScenes().map((scene) => ({
+  unlockedScenes().map((scene) => ({
     scene,
     stickers: [...(scene.extras ?? []), ...scene.stickers, ...(isExtended(scene) ? scene.extended!.stickers : []),
       ...(scene.bonus && isComplete(scene) ? [scene.bonus] : [])],

@@ -1,88 +1,123 @@
-// The town map of "My world". Open places are links; locked ones tell how to open them.
+// The map of "My world", where the game opens. Tap an open place to go in; closed ones hide under a cloud,
+// which does nothing. The event island is under a cloud when there is no event.
 
-import { MAP_H, MAP_W, SPOTS, mapBackground } from '../art/map';
-import { SCENES } from '../art/scenes';
+import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl } from '../art/map';
+import { SCENES as ALL } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
 import { measureStickers, stickerInner } from '../editor/stage';
-import { WISHES_NEEDED, foundEggs, isOpen, isSeen, openScenes } from '../progress';
+import { currentEvent } from '../events';
+import { foundEggs, isOpen, isSeen, openScenes, takeUnrevealed } from '../progress';
+import { shelf } from '../shelf';
 import { takeSaved } from '../studio';
-import { esc, icon } from '../ui';
+import { icon } from '../ui';
 
-/** Touch area around a landmark, relative to its base. At least 44 pixels on a small phone. */
-const HIT = { x: -88, y: -122, w: 176, h: 214 };
+/** The places that are on the map already. */
+const SCENES = ALL.filter((s) => SPOTS[s.id]);
+const spotOf = (s: SceneDef) => (s.event ? EVENT_SPOT : SPOTS[s.id]);
+const newest = () => openScenes().filter((s) => SPOTS[s.id]).at(-1)!;
 
-/** Width of a label in map units; fonts differ per device. Matches `.town text` in styles.css. */
-const pen = document.createElement('canvas').getContext('2d')!;
-function textWidth(text: string) {
-  pen.font = `800 32px ${getComputedStyle(document.documentElement).fontFamily}`;
-  return pen.measureText(text).width;
+/** Part of its height that the cloud over the next place is lowered, so the building peeks out. */
+const PEEK = 0.3;
+/** Height of the player's sticker on the map. */
+const PLAYER = 57;
+
+const wishes = (s: SceneDef) => `${foundEggs(s).size} of ${s.eggs?.length ?? 0} wishes`;
+
+function cloud(s: SceneDef, i: number, next: SceneDef | undefined) {
+  const [no, x, y, w] = SPOTS[s.id].cloud, h = w * CLOUD_RATIO, peek = s === next;
+  return art(`cloud-${no}`, x, peek ? y + h * PEEK : y, w, h,
+    peek ? 'opacity="0.96"' : `class="drift" style="animation-duration: ${5 + (i % 3)}s"`);
 }
 
-const padlock = '<g transform="translate(0 -34)"><path d="M-13 -6 V-16 A13 13 0 0 1 13 -16 V-6" fill="none" stroke="#3b2f2f" stroke-width="7"/>' +
-  '<rect x="-21" y="-8" width="42" height="33" rx="8" fill="#fbd677" stroke="#3b2f2f" stroke-width="3.5"/><circle cy="7" r="5" fill="#3b2f2f"/></g>';
-
-function place(s: SceneDef) {
-  const spot = SPOTS[s.id], open = isOpen(s), total = s.eggs?.length ?? 0, found = foundEggs(s).size;
-  const fresh = open && !isSeen(s);
-  const w = textWidth(spot.label) + 32;
-  const pips = Array.from({ length: total }, (_, i) =>
-    `<circle cx="${(i - (total - 1) / 2) * 20}" cy="82" r="7" fill="${i < found ? '#ffd23f' : '#fffdf8'}" stroke="#3b2f2f" stroke-width="2.5"/>`).join('');
-  const inner = `<rect class="hit" x="${HIT.x}" y="${HIT.y}" width="${HIT.w}" height="${HIT.h}" rx="24"/>
-    <g class="landmark"><g transform="scale(0.94)">${spot.art()}</g></g>
-    ${open ? '' : padlock}
-    <rect x="${-w / 2}" y="34" width="${w}" height="38" rx="19" class="plate"/>
-    <text y="62" text-anchor="middle">${spot.label}</text>
-    ${open ? pips : ''}
-    ${fresh ? '<g class="new" transform="translate(56 -104)"><rect x="-40" y="-20" width="80" height="38" rx="19"/><text y="8" text-anchor="middle">New!</text></g>' : ''}`;
-  const at = `transform="translate(${spot.x} ${spot.y})"`;
-  return open
-    ? `<a class="place" href="#/world/${s.id}" ${at} aria-label="${s.name}, ${found} of ${total} wishes${fresh ? ', new' : ''}">${inner}</a>`
-    : `<g class="place locked" ${at} role="button" tabindex="0" data-locked="${s.id}" aria-label="${s.name}, locked">${inner}</g>`;
+/** The cloud of a place that just opened: two copies that move apart and fade. It starts where it was: lowered, except on the event island. */
+function clearing(s: SceneDef) {
+  const [no, x, y, w] = spotOf(s).cloud, h = w * CLOUD_RATIO, top = s.event ? y : y + h * PEEK;
+  return ['left', 'right'].map((side) => art(`cloud-${no}`, x, top, w, h, `class="clearing ${side}"`)).join('');
 }
 
-/** The whole map, with the player's sticker next to the newest open place. */
-export function mapSvg(interactive = false) {
-  const spot = SPOTS[openScenes().at(-1)!.id];
-  const me = avatarSticker() ?? sampleAvatar();
+/** The buttons under a place count its wishes. */
+function counter(s: SceneDef) {
+  const spot = spotOf(s), n = s.eggs?.length ?? 0, found = foundEggs(s).size, w = 9.5 + n * 12.7;
+  return `<g class="counter" transform="translate(${spot.x + (PLACE - w) / 2} ${spot.y + 120.5})">
+    <rect x="1" y="1" width="${w - 2}" height="14" rx="7" fill="#fff8ec" stroke="#8a6555" stroke-width="2"/>
+    ${Array.from({ length: n }, (_, i) => `<circle cx="${11 + i * 12.7}" cy="8" r="3.9" stroke-width="1.6" ${i < found ? 'fill="#f08e9b" stroke="#5e4238"' : 'fill="#fffaf0" stroke="#b99c86"'}/>`).join('')}</g>`;
+}
+
+/** A star by a place that is new. */
+const star = (s: SceneDef) => (isSeen(s) ? '' : `<g class="new" transform="translate(${spotOf(s).x + 108} ${spotOf(s).y + 49}) scale(0.79)"><g filter="url(#stk)">${icon('star').replace('<svg', '<svg width="48" height="48"')}</g></g>`);
+
+/** The player's sticker stands by the newest place. */
+function player(s: SceneDef) {
+  const me = avatarSticker() ?? sampleAvatar(), spot = SPOTS[s.id];
   measureStickers([me]);
-  const player = `<g class="player" transform="translate(${spot.x - 78} ${spot.y - 34}) scale(0.78)">${stickerInner(me)}</g>`;
+  const k = PLAYER / me.box[3], x = Math.max((me.box[2] * k) / 2 + 4, spot.x + 32);
+  return `<g transform="translate(${x} ${spot.y + 98})"><g class="bob"><g transform="scale(${k})">${stickerInner(me)}</g></g></g>${star(s)}`;
+}
+
+/** On screens wider than the map, the sides of the painting fade into the sea around it. */
+const shores = `<linearGradient id="shore"><stop stop-color="#8fc9dc"/><stop offset="1" stop-color="#8fc9dc" stop-opacity="0"/></linearGradient>
+    <g class="shores"><rect width="16" height="${MAP_H}" fill="url(#shore)"/><rect width="16" height="${MAP_H}" fill="url(#shore)" transform="matrix(-1 0 0 1 ${MAP_W} 0)"/></g>`;
+
+/** Touch area of an open place. These lie on top of all the art, in the order in which the places open. */
+function target(s: SceneDef) {
+  const [x, y, w, h] = spotOf(s).hit;
+  return `<a href="#/world/${s.id}" aria-label="${s.name}, ${wishes(s)}${isSeen(s) ? '' : ', new'}"><rect class="place" x="${x}" y="${y}" width="${w}" height="${h}" rx="20"/></a>`;
+}
+
+const building = (s: SceneDef) => (artUrl(`place-${s.id}`) ? art(`place-${s.id}`, spotOf(s).x, spotOf(s).y, PLACE, PLACE, 'class="building"') : '');
+
+/** The event island without an event. */
+function quietIsland() {
+  const [no, x, y, w] = EVENT_SPOT.cloud;
+  return art(`cloud-${no}`, x, y, w, w * CLOUD_RATIO, 'class="drift"');
+}
+
+/** Points up to the event island while that is out of view, because the map opens at the newest place. */
+const eventSign = (s: SceneDef) => `<button type="button" class="tap event-sign" aria-label="Go to ${s.name}" title="${s.name}"><span><img src="${artUrl(`place-${s.id}`)}" alt="" draggable="false"></span></button>`;
+
+function mapSvg(cleared: SceneDef[]) {
   const places = [...SCENES].sort((a, b) => SPOTS[a.id].y - SPOTS[b.id].y);
-  return `<svg class="town" viewBox="0 0 ${MAP_W} ${MAP_H}" ${interactive ? 'role="group" aria-label="Town map"' : 'aria-hidden="true"'}>
-    ${mapBackground()}${places.map((s) => (interactive ? place(s) : place(s).replace(/^<a /, '<g ').replace(/<\/a>$/, '</g>').replace(' tabindex="0"', ''))).join('')}${player}</svg>`;
+  const open = places.filter(isOpen), next = SCENES.find((s) => !isOpen(s));
+  const event = currentEvent();
+  return `<svg class="town" viewBox="0 0 ${MAP_W} ${MAP_H}" role="group" aria-label="Map">
+    ${art('island', 0, 0, MAP_W, MAP_H)}${shores}
+    ${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
+    ${open.map(building).join('')}${event ? building(event) : quietIsland()}
+    ${cleared.map(clearing).join('')}
+    <g class="signs">${open.map(counter).join('')}${player(newest())}${event ? counter(event) + star(event) : ''}</g>
+    ${SCENES.filter(isOpen).map(target).join('')}${event ? target(event) : ''}</svg>`;
 }
 
 export function mountMap(root: HTMLElement, signal: AbortSignal) {
-  const saved = takeSaved();
-  const all = SCENES.every(isOpen);
+  const saved = takeSaved(), cleared = takeUnrevealed(), event = currentEvent();
   root.innerHTML = `
-    <div class="world">
-      <header class="bar">
-        <a class="btn ghost" href="#/" aria-label="Home">${icon('back')}<span>Home</span></a>
-        <h1>My world</h1>
-        <a class="btn" href="#/my-sticker/world" aria-label="Change my sticker">${icon('shirt')}<span>My sticker</span></a>
-      </header>
-      <main>${mapSvg(true)}</main>
-      <p class="map-note" role="status">${saved ? `<b>${esc(saved)}</b> is ready to explore!`
-        : all ? 'The whole town is open!' : `Make ${WISHES_NEEDED} wishes come true in a place to open the next one.`}</p>
+    <div class="page world">
+      <main><h1 class="sr-only">My world</h1>${mapSvg(cleared)}</main>
+      ${event ? eventSign(event) : ''}
+      ${shelf('world')}
+      <p class="sr-only saved" role="status"></p>
     </div>`;
-  const note = root.querySelector<HTMLElement>('.map-note')!;
+  const main = root.querySelector('main')!, town = root.querySelector<SVGSVGElement>('.town')!;
+  // screen readers only announce what changes after the page is there
+  if (saved) setTimeout(() => !signal.aborted && (root.querySelector('.saved')!.textContent = `${saved} is ready!`), 300);
 
-  const explain = (target: EventTarget | null) => {
-    const el = (target as Element).closest<SVGGElement>('[data-locked]');
-    if (!el) return false;
-    const i = SCENES.findIndex((s) => s.id === el.dataset.locked);
-    const current = openScenes().at(-1)!, left = WISHES_NEEDED - foundEggs(current).size;
-    note.innerHTML = SCENES[i - 1] === current
-      ? `${left} more ${left === 1 ? 'wish' : 'wishes'} in <b>${current.name}</b> will open <b>${SCENES[i].name}</b>.`
-      : `<b>${SCENES[i].name}</b> opens after <b>${SCENES[i - 1].name}</b>. Go to <b>${current.name}</b> first!`;
-    el.classList.remove('shake');
-    void el.getBoundingClientRect(); // restart the animation
-    el.classList.add('shake');
-    return true;
-  };
-  root.querySelector('.town')!.addEventListener('click', (e) => explain(e.target), { signal });
-  root.querySelector<SVGSVGElement>('.town')!.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && explain(e.target)) e.preventDefault();
-  }, { signal });
+  // where something just opened, or else the newest place
+  const spot = spotOf(cleared.at(-1) ?? newest());
+  main.scrollTop = (spot.y + PLACE / 2) * (town.getBoundingClientRect().width / MAP_W) - main.clientHeight / 2;
+  if (event) watchEvent(root, main, event, signal);
+}
+
+/** Shows the sign only while most of the event island is out of view. */
+function watchEvent(root: HTMLElement, main: HTMLElement, event: SceneDef, signal: AbortSignal) {
+  const sign = root.querySelector<HTMLElement>('.event-sign')!, place = root.querySelector<SVGAElement>(`.town a[href="#/world/${event.id}"]`)!;
+  const watcher = new IntersectionObserver((seen) => {
+    const away = seen.at(-1)!.intersectionRatio < 0.5;
+    // the sign is about to disappear: keep the keyboard at the place it led to
+    if (!away && document.activeElement === sign) place.focus({ preventScroll: true });
+    sign.classList.toggle('away', away);
+  }, { root: main, threshold: 0.5 });
+  watcher.observe(place.querySelector('.place')!);
+  signal.addEventListener('abort', () => watcher.disconnect());
+  sign.addEventListener('click', () => main.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), { signal });
 }
