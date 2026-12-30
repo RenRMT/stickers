@@ -1,11 +1,11 @@
-// My creations: photos of the open scenes on a washing line. Pick one to decorate it.
+// My creations: photos of the unlocked scenes on a washing line. Pick one to decorate it.
 
 import { CX, CY, viewBox } from '../art/iso';
 import { SCENES } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import { avatarSticker } from '../avatar';
 import { measureStickers, stickerInner, stickerTransform } from '../editor/stage';
-import { lookOf, openScenes } from '../progress';
+import { lookOf, openScenes, unlockedScenes } from '../progress';
 import { moreCloud, shelf } from '../shelf';
 import { savedStickers } from '../state';
 import { unlockedStickers } from '../unlocks';
@@ -17,7 +17,7 @@ const LINE = `<svg class="line" viewBox="0 0 390 48" preserveAspectRatio="none" 
   `<path d="M-6 6Q195 44 396 6" fill="none" stroke="${c}" stroke-width="${w}" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
 
 export function mountCreative(root: HTMLElement, signal: AbortSignal) {
-  const open = openScenes(), me = avatarSticker();
+  const me = avatarSticker();
   const defs = new Map([...(me ? [me] : []), ...unlockedStickers().flatMap((g) => g.stickers)].map((d) => [d.id, d]));
 
   const photo = (s: SceneDef) => {
@@ -27,8 +27,8 @@ export function mountCreative(root: HTMLElement, signal: AbortSignal) {
       <svg class="gingham" style="--mat:${s.mat}" viewBox="${viewBox({ x: CX - CROP / 2, y: CY - CROP * 0.42, w: CROP, h: CROP })}" aria-hidden="true">${lookOf(s).background}${placed.map((p) =>
         `<g transform="${stickerTransform(p)}">${stickerInner(defs.get(p.sid)!)}</g>`).join('')}</svg></a>`;
   };
-  const items = open.map(photo);
-  if (open.length < SCENES.length) items.push(moreCloud('More places to find in My world'));
+  const items = unlockedScenes().map(photo);
+  if (openScenes().length < SCENES.length) items.push(moreCloud('More places to find in My world'));
 
   root.innerHTML = `
     <div class="page creations gingham">

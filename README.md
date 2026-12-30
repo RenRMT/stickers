@@ -18,7 +18,9 @@ For reviewing, these URL parameters open every place and save no progress (stick
 - `?all` only opens everything, extended versions included.
 - `?small` opens every place in its small version, without any wishes. `?demo&small` fills the small version.
 
-A place without a spot on the map (now My New Year) only shows up with these parameters: `http://localhost:5173/?all#/world/newyear`.
+A place without a spot on the map only shows up with these parameters.
+
+`?date=2026-12-31` pretends it is that day, to see an [event](#adding-an-event-scene). It opens nothing else, and progress is saved as usual.
 
 ## Deploy to GitHub Pages
 
@@ -33,8 +35,9 @@ A place without a spot on the map (now My New Year) only shows up with these par
 The game opens on the map. The shelf at the bottom leads to all three: the mirror, the map and the easel.
 
 - **My sticker** (`#/my-sticker`): the player's own character. Whoever goes to a place without one makes it first.
-- **My world** (`#/world`): a map of an island. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud. Tap one to see in pictures how the next place opens. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
-- **My creations** (`#/creative`): photos of the open scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
+- **My world** (`#/world`): a map of an island. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
+  A small second island has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
+- **My creations** (`#/creative`): photos of the unlocked scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
 
 ## The interface
 
@@ -80,6 +83,7 @@ In the code, wishes are called easter eggs.
 - `src/main.ts`: the router. `src/pages/`: the map and My creations.
 - `src/ui.ts`: the icons, felt buttons and sewn buttons. `src/shelf.ts`: the shelf and the objects on it. The pictures are in `src/assets/ui/`.
 - `src/progress.ts`: wishes that came true, and which places are open or extended (`lookOf()` gives a place's current picture and stickers).
+- `src/events.ts`: which event scene is on the event island today.
 - `src/art/iso.ts`: isometric room geometry: floor and wall coordinate systems, the sizes of the pictures (`SMALL`, `BIG_UP`, `BIG_DOWN`, `ROOM`) and their frame. The first room's floor is at the same coordinates in every picture.
 - `src/art/scenery.ts`: the building kit of the scene backgrounds: walls, openings, slabs, steps, floors, trims, lights and landscape.
 - `src/art/animals/`: the chibi animal builder, drawn in a ¾ view facing left (Flip in the editor mirrors a sticker):
@@ -107,9 +111,17 @@ Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Draw the background
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
 - `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`. Until it has a spot, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
 
+### Adding an event scene
+
+Make it like any other scene, with these differences:
+
+- Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
+- It needs no entry in `SPOTS`: all events share `EVENT_SPOT` in `src/art/map.ts`. Don't paint the building on `island.webp`; only add `place-<id>.svg`. `place-newyear.svg` is a placeholder until its own sticker is ready.
+- Leave past events in the list. Without the scene, players lose its stickers and wishes.
+
 ### Adding an unlock
 
-An open place unlocks its own stickers and their parts, and an extended one the rest. For anything else, append a rule to `RULES` in `src/unlocks.ts`. `met()` can check anything, and `options` lists the parts it grants (keys of `SPECIES`, `BODIES`, `HATS`, `FACE`, `NECK` and `HELD`):
+An open place unlocks its own stickers and their parts, an event once it is visited, and an extended one the rest. For anything else, append a rule to `RULES` in `src/unlocks.ts`. `met()` can check anything, and `options` lists the parts it grants (keys of `SPECIES`, `BODIES`, `HATS`, `FACE`, `NECK` and `HELD`):
 
 ```ts
 { id: 'royal', met: () => isComplete(someScene), options: { sp: ['polar'], hat: ['crown'] } }

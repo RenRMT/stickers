@@ -15,6 +15,9 @@ export interface StickerDef {
   spec?: AnimalSpec;
 }
 
+/** The days an event takes place, every year: 'MM-DD', both included. May run into the next year. */
+export interface Period { from: string; until: string }
+
 export interface SceneDef {
   id: string;
   name: string;
@@ -39,4 +42,6 @@ export interface SceneDef {
   eggs?: EggDef[];
   /** extra sticker that appears on the sheet once every egg has been found */
   bonus?: StickerDef;
+  /** only for scenes on the event island: when it can be visited */
+  event?: Period;
 }

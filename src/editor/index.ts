@@ -3,7 +3,7 @@
 
 import { FLOOR_CENTER, viewOf } from '../art/iso';
 import { artUrl } from '../art/map';
-import { SCENES } from '../art/scenes';
+import { ALL_SCENES } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
 import { REVIEW, lookOf } from '../progress';
@@ -29,7 +29,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
   const sheet = creative ? groups.find((g) => g.scene === scene)!.stickers : look.stickers;
   // stickers that are already in the scene can stay, also when the drawer doesn't offer them (yet)
   const every = (s: SceneDef) => [...s.stickers, ...(s.extended?.stickers ?? []), ...(s.extras ?? []), ...(s.bonus ? [s.bonus] : [])];
-  const defs = new Map([...(me ? [me] : []), ...(creative ? SCENES : [scene]).flatMap(every)].map((d) => [d.id, d]));
+  const defs = new Map([...(me ? [me] : []), ...(creative ? ALL_SCENES : [scene]).flatMap(every)].map((d) => [d.id, d]));
   const store = new SceneStore(mode, scene.id, new Set(defs.keys()), viewOf(look.picture));
   measureStickers([...new Set([
     ...(me ? [me] : []), ...sheet, ...groups.flatMap((g) => g.stickers), ...(creative ? [] : every(scene)), ...store.placed.map((p) => defs.get(p.sid)!),

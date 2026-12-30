@@ -36,6 +36,12 @@ export const SPOTS: Record<string, Spot> = {
   haunted: { x: 91.9, y: 55, hit: [111.4, 58.2, 113.8, 128.3], cloud: [4, 85, 54.5, 169.7] },
 };
 
+/**
+ * The small island where the event scenes take turns. Between events the cloud lies over it.
+ * An event scene doesn't need a spot of its own, only `place-<id>.svg`.
+ */
+export const EVENT_SPOT: Spot = { x: 242.1, y: -15.6, hit: [262, 14, 118, 98], cloud: [4, 250.1, 5.4, 140] };
+
 export const artUrl = (name: string) => ART[name];
 
 /** One of the pictures in src/assets/map/. They are separate files, so nothing inside them mixes with the page. */
