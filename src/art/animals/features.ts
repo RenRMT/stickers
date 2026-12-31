@@ -189,9 +189,11 @@ export function frogMouth(kind?: MouthKind) {
 
 // --- eyes ---------------------------------------------------------------------------------
 
+/** Eye centres: far (left) then near (right). */
+export type EyesAt = [fx: number, fy: number, nx: number, ny: number];
+
 export interface EyeStyle {
-  /** centres: far (left) then near (right) */
-  at: [number, number, number, number];
+  at: EyesAt;
   size: number;
   /** soft outer point (cats, tigers, lions and foxes) */
   pointed?: boolean;

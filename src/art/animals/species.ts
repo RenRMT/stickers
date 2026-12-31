@@ -3,7 +3,7 @@
 // the parts they share are in features.ts. Head space: x 22..100, y 16..79, eye line at y 52.
 
 import {
-  duckBill, frogMouth, mouth, muzzle, nose, owlBeak, pads, penguinBeak, pointEars, roundEars, sideEars, smallNose, whiskers, type MouthAt, type MouthKind,
+  duckBill, frogMouth, mouth, muzzle, nose, owlBeak, pads, penguinBeak, pointEars, roundEars, sideEars, smallNose, whiskers, type EyesAt, type MouthAt, type MouthKind,
 } from './features';
 import { C, E, G, INK, L, NOSTRIL, OUT, P, R, scallop, sym, tube } from './pen';
 
@@ -30,8 +30,8 @@ export interface Species {
   smile?: string;
   /** nose and mouth in one, for bills, snouts and other mouths that open their own way */
   snout?: (mouth?: MouthKind) => string;
-  /** eye centres: far (left) then near (right) */
-  eyes?: [number, number, number, number];
+  /** glasses and the like are placed on these too */
+  eyes?: EyesAt;
   /** size of open eyes */
   eyeSize?: number;
   pointedEyes?: boolean;
@@ -341,6 +341,7 @@ export const SPECIES: Record<string, Species> = {
       L('M61 20 V6', OUT, 2.8) + C(61, 4, 5, '#fcd58b') + R(14, 42, 12, 20, 5, '#9fd3c9') + R(96, 42, 12, 20, 5, '#9fd3c9'),
     marks: R(28, 34, 58, 36, 16, '#4c4650'),
     noFace: true,
+    eyes: [39.5, 50, 65, 50],
     // its smile is always on; an open mouth comes below it
     snout: (kind) =>
       (kind === 'open' || kind === 'o' ? mouth(kind, [49, 63.9, 0.81]) : '') +

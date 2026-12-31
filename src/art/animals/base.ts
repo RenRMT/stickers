@@ -47,6 +47,7 @@ const limbPath = (from: Pt, l: Limb) =>
 
 function head(sp: (typeof SPECIES)[string], a: AnimalSpec, eyesKind: AnimalSpec['eyes'], mouthKind: AnimalSpec['mouth']) {
   const shape = sp.head ?? 'round';
+  const at = sp.eyes ?? [34.5, 51.5, 66.5, 52];
   let skin = sp.marks ?? '';
   if (!sp.noFace) {
     const [fx, fy, nx, ny] = sp.blushAt ?? [26.5, 63, 79.5, 63.2];
@@ -59,11 +60,12 @@ function head(sp: (typeof SPECIES)[string], a: AnimalSpec, eyesKind: AnimalSpec[
   // markings run up to the edge, so redraw the outline (bumps on the skull would be cut by it)
   if (!sp.skull) out += P(HEADS[shape], 'none');
   if (!sp.noFace) {
-    out += eyes(eyesKind, { at: sp.eyes ?? [34.5, 51.5, 66.5, 52], size: sp.eyeSize ?? 1, pointed: sp.pointedEyes, iris: sp.iris, ring: sp.eyeRing, lids: sp.lids ?? INK });
+    out += eyes(eyesKind, { at, size: sp.eyeSize ?? 1, pointed: sp.pointedEyes, iris: sp.iris, ring: sp.eyeRing, lids: sp.lids ?? INK });
   }
   out += sp.snout ? sp.snout(mouthKind) : mouth(mouthKind, sp.mouthAt ?? [44, 65.2], sp.smile) + (sp.nose ?? '');
   out += sp.top ?? '';
-  if (a.face) out += FACE[a.face] ?? '';
+  const face = a.face ? FACE[a.face] : undefined;
+  if (face) out += typeof face === 'string' ? face : face(at);
   if (a.hat) out += G(HATS[a.hat] ?? '', 'translate(1 0)');
   if (a.helmet) out += HELMET;
   return out;

@@ -2,7 +2,7 @@
 // The body is a pear, roughly x 35..86, y 74..128 in the 120-wide animal canvas. Decoration is
 // clipped to it, so hems and stripes can simply run past the sides.
 
-import { WHISKERS } from './features';
+import { WHISKERS, type EyesAt } from './features';
 import { C, CREAM, E, L, P, R, sparkle, star, sym, tube, G, OUT, shade } from './pen';
 
 export const BODY_PATH = 'M46 74 C38 88 33 106 37 119 Q39 128 48 128 L73 128 Q82 128 84 119 C87 106 82 88 74 74 Z';
@@ -231,21 +231,37 @@ export const HATS: Record<string, string> = {
 
 const LENS = '#5a4c55';
 
+/** Glasses: lenses drawn around 0,0 and put over each eye, with a bridge between them and an arm to the ear. */
+const eyewear = (far: string, near: string, farR: number, nearR: number, sw = 2.8) => ([fx, fy, nx, ny]: EyesAt) => {
+  const [l, r] = [fx + farR, nx - nearR];
+  return (
+    L(`M${nx + nearR - 1} ${ny - 1} L98 ${ny - 6}`, OUT, 2.6) + G(far, `translate(${fx} ${fy})`) + G(near, `translate(${nx} ${ny})`) +
+    L(`M${l} ${fy - 1.5} Q${(l + r) / 2} ${(fy + ny) / 2 - 4.5} ${r} ${ny - 1.5}`, OUT, sw)
+  );
+};
+
 // Face accessories (drawn after face, before hat)
-export const FACE: Record<string, string> = {
-  sunglasses:
-    L('M80 51 L98 46 M24 52 L22 48', OUT, 2.6) + R(24, 45, 23, 16, 7.5, LENS) + R(54, 45, 26, 17, 8, LENS) + L('M47 50 Q50.5 47.5 54 50', OUT, 2.8) +
-    L('M30 50 l5 -1.5 M61 50 l6 -1.5', '#ffffff', 2.2, { op: 0.75 }),
-  glasses:
-    L('M76.5 52.5 L98 47', OUT, 2.2) + C(36, 53.5, 9.5, '#ffffff', { fo: 0.25, sw: 2.4 }) + C(66, 54, 10.8, '#ffffff', { fo: 0.25, sw: 2.4 }) + L('M45.5 52 Q50 48.5 55.2 52', OUT, 2.4),
-  mask:
-    tube('M80 52 H100', '#606b84', 4) + R(20, 39.5, 63.7, 22.5, 11, '#caecf1', { fo: 0.55 }) + L('M28 47 l7 -3', '#ffffff', 3, { op: 0.85 }) + tube('M102 18 V60', '#edbf78', 4.5),
-  goggles:
-    L('M79 53 L98 47', OUT, 2.6) + R(25, 45, 22.5, 18, 8.5, '#ffeaa8', { fo: 0.55 }) + R(54, 45, 25.5, 19, 9, '#ffeaa8', { fo: 0.55 }) + L('M47.5 53 H54', OUT, 2.8),
-  stars:
-    L('M78 52 L98 47', OUT, 2.6) + star(36, 53, 13, '#fddb8b', { sw: 2.4 }) + star(66, 53, 14.5, '#fddb8b', { sw: 2.4 }) + C(36, 53.5, 5.2, '#7a5f86', { s: false }) + C(66, 53.5, 5.8, '#7a5f86', { s: false }) + L('M33.5 52 l3 -1.5 M63 52 l3.5 -2', '#ffffff', 2, { op: 0.85 }) + L('M47.5 50 Q50 48 52 50', OUT, 2.8),
-  monocle: C(66, 54, 11, '#ffffff', { fo: 0.3, sw: 2.4 }) + L('M74 62 Q80 72 76 80', '#fbd677', 1.8),
-  eyepatch: L('M23 37 L100 63', OUT, 2.2) + P('M55 48 Q66 43 78 48 Q79 62 67 64.5 Q56 62 55 48 Z', LENS),
+export const FACE: Record<string, string | ((eyes: EyesAt) => string)> = {
+  sunglasses: eyewear(
+    R(-11.5, -8, 23, 16, 7.5, LENS) + L('M-5.5 -3 l5 -1.5', '#ffffff', 2.2, { op: 0.75 }),
+    R(-13, -8.5, 26, 17, 8, LENS) + L('M-6 -3 l6 -1.5', '#ffffff', 2.2, { op: 0.75 }),
+    11.5, 13,
+  ),
+  glasses: eyewear(C(0, 0, 9.5, '#ffffff', { fo: 0.25, sw: 2.4 }), C(0, 0, 10.8, '#ffffff', { fo: 0.25, sw: 2.4 }), 9.4, 10.7, 2.4),
+  mask: ([, fy, , ny]) =>
+    G(
+      tube('M80 1 H100', '#606b84', 4) + R(20, -11.5, 63.7, 22.5, 11, '#caecf1', { fo: 0.55 }) + L('M28 -4 l7 -3', '#ffffff', 3, { op: 0.85 }) + tube('M102 -33 V9', '#edbf78', 4.5),
+      `translate(0 ${(fy + ny) / 2})`,
+    ),
+  goggles: eyewear(R(-11.2, -9, 22.5, 18, 8.5, '#ffeaa8', { fo: 0.55 }), R(-12.7, -9.5, 25.5, 19, 9, '#ffeaa8', { fo: 0.55 }), 11.2, 12.7),
+  stars: eyewear(
+    star(0, 0, 13, '#fddb8b', { sw: 2.4 }) + C(0, 0.5, 5.2, '#7a5f86', { s: false }) + L('M-2.5 -1 l3 -1.5', '#ffffff', 2, { op: 0.85 }),
+    star(0, 0, 14.5, '#fddb8b', { sw: 2.4 }) + C(0, 0.5, 5.8, '#7a5f86', { s: false }) + L('M-3 -1 l3.5 -2', '#ffffff', 2, { op: 0.85 }),
+    11, 12,
+  ),
+  monocle: ([, , x, y]) => G(C(0, 0, 11, '#ffffff', { fo: 0.3, sw: 2.4 }) + L('M8 8 Q14 18 10 26', '#fbd677', 1.8), `translate(${x} ${y})`),
+  eyepatch: ([, , x, y]) =>
+    L(`M26.5 ${y - 14} L${x} ${y - 1.5} L100 ${y + 10}`, OUT, 2.2) + G(P('M-11.5 -6 Q-.5 -11 11.5 -6 Q12.5 8 .5 10.5 Q-10.5 8 -11.5 -6 Z', LENS), `translate(${x} ${y})`),
   bandage: G(R(70.5, 29, 18, 9, 4.2, '#fff3e4', { sw: 2 }) + C(79.5, 33.5, 1.7, '#efb5a5', { s: false }), 'rotate(18 79.5 33.5)'),
   whiskers: L(WHISKERS, OUT, 1.5),
 };
