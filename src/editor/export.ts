@@ -22,6 +22,7 @@ export async function exportPng(svg: SVGSVGElement, view: View, mat: string, fil
   const H = Math.round((W * view.h) / view.w);
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.querySelector('#ui')?.remove();
+  clone.removeAttribute('style'); // the camera may still be moving
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('viewBox', viewBox(view)); // the whole room, whatever the current zoom
   clone.setAttribute('width', String(W));
