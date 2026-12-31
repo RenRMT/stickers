@@ -97,7 +97,7 @@ In the code, wishes are called easter eggs.
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
 - `src/art/scenes/*.ts`: one file per scene, containing the background and its stickers, for the small and the extended version. They are registered in `scenes/index.ts`, in the order in which they open.
 - `src/art/map.ts`: where everything is on the map. The pictures are in `src/assets/map/`: the island (`island-phone.webp` is the same picture for small screens), the clouds, and a sticker (`place-<id>.svg`) for each place.
-- `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses.
+- `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses. `tiles.ts` draws the pictures on the tiles, a few at a time.
 - `src/unlocks.ts`: which character parts and stickers can be used.
 - `src/avatar.ts`: the saved "My sticker".
 - `src/editor/`: stage rendering, pointer gestures, the sticker drawer and PNG export.
