@@ -7,7 +7,6 @@ import { POSES } from '../art/animals/poses';
 import type { StickerDef } from '../art/types';
 import { MAX_NAME, canSit, loadAvatar, loadDraft, saveAvatar, saveDraft, type Avatar } from '../avatar';
 import { measureStickers, stickerInner } from '../editor/stage';
-import { thumb } from '../editor/tray';
 import { SCENES } from '../art/scenes';
 import { openScenes } from '../progress';
 import { moreCloud, shelf } from '../shelf';
@@ -15,6 +14,7 @@ import { feltButton, icon, type Icon } from '../ui';
 import { unlockedOptions, type PartKind } from '../unlocks';
 import { AVATAR_ID } from '../world';
 import { COLOURS, EXPRESSIONS, POSE_CHOICES, SITTING, hasColour, label } from './options';
+import { tileArtist, type Tile } from './tiles';
 
 type Section = PartKind | 'look' | 'pose';
 interface Choice {
@@ -176,13 +176,12 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   };
   let choices: Choice[] = [];
 
-  /** Tile artwork: the current character with the choice made. */
-  const tileDef = (t: Section, c: Choice): StickerDef => {
+  /** What a tile shows: the current character with the choice made. */
+  const tileOf = (button: HTMLElement, t: Section, c: Choice): Tile => {
     const s = c.apply(cur.spec), box = CLOSE_UP[t];
-    if (!box) return char('tile', c.label, s);
+    if (!box) return { button, spec: s };
     const pose = POSES[s.pose ?? (s.held ? HELD[s.held].pose : 'stand')];
-    const def = char('tile', c.label, { ...s, held: undefined, pose: undefined, eyes: s.eyes ?? pose.eyes, mouth: s.mouth ?? pose.mouth });
-    return { ...def, box };
+    return { button, box, spec: { ...s, held: undefined, pose: undefined, eyes: s.eyes ?? pose.eyes, mouth: s.mouth ?? pose.mouth } };
   };
 
   // --- rendering -----------------------------------------------------------
@@ -205,30 +204,40 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
     return `<div class="swatches" role="group" aria-label="Colour">${swatch('', 'Original colour')}${COLOURS.map(([n, hex]) => swatch(hex, n)).join('')}</div>`;
   };
 
+  const drawTiles = tileArtist(panel, signal);
+  /** what the panel holds now, to change only what is different */
+  let swatches = '', offered = '';
+
+  const renderSwatches = () => {
+    const html = tab.id === 'clothes' ? swatchRow() : '';
+    if (html === swatches) return;
+    swatches = html;
+    const el = panel.querySelector('.colours')!, left = el.firstElementChild?.scrollLeft ?? 0;
+    const focus = document.activeElement as HTMLElement | null, colour = el.contains(focus) ? focus!.dataset.colour : undefined;
+    el.innerHTML = html;
+    if (el.firstElementChild) el.firstElementChild.scrollLeft = left;
+    if (colour != null) el.querySelector<HTMLElement>(`[data-colour="${colour}"]`)?.focus({ preventScroll: true });
+  };
+
   const renderPanel = () => {
-    const top = panel.scrollTop, left = panel.querySelector('.swatches')?.scrollLeft ?? 0;
-    const focus = document.activeElement as HTMLElement | null;
-    const key = focus && panel.contains(focus) ? (focus.dataset.i ? `[data-i="${focus.dataset.i}"]` : `[data-colour="${focus.dataset.colour}"]`) : '';
+    const sections = tab.sections.map(([t, title]) => ({ t, title, list: choicesFor(t) })).filter((s) => s.list.length);
+    const all = sections.flatMap(({ t, list }) => list.map((c) => ({ t, c })));
+    choices = all.map(({ c }) => c);
 
-    choices = [];
-    const full: StickerDef[] = [];
-    const sections = tab.sections.map(([t, title]) => {
-      const list = choicesFor(t), start = choices.length;
-      choices.push(...list);
-      const defs = list.map((c) => (c.none ? null : tileDef(t, c)));
-      if (!CLOSE_UP[t]) full.push(...defs.filter((d) => d !== null));
-      return { title, list, start, defs };
-    });
-    measureStickers(full);
-    panel.innerHTML = `${tab.id === 'clothes' ? swatchRow() : ''}<div class="choices">${sections.filter((s) => s.list.length).map(({ title, list, start, defs }) => `
-      <div class="part" role="group" aria-label="${title}">${list.map((c, i) => `<button type="button" class="choice tap" data-i="${start + i}" aria-pressed="${c.on(cur.spec)}" aria-label="${c.label}" title="${c.label}">
-        ${defs[i] ? thumb(defs[i]) : icon('none')}</button>`).join('')}</div>`).join('')}
-      ${more && tab.id !== 'mood' ? moreCloud('Find more in My world') : ''}</div>`;
-
-    panel.scrollTop = top;
-    const row = panel.querySelector('.swatches');
-    if (row) row.scrollLeft = left;
-    if (key) panel.querySelector<HTMLElement>(key)?.focus({ preventScroll: true });
+    const offer = JSON.stringify([tab.id, sections.map(({ t, list }) => [t, list.map((c) => c.label)])]);
+    if (offer !== offered) {
+      offered = offer;
+      swatches = '';
+      let i = 0;
+      panel.innerHTML = `<div class="colours"></div><div class="choices">${sections.map(({ title, list }) => `
+        <div class="part" role="group" aria-label="${title}">${list.map((c) =>
+          `<button type="button" class="choice tap" data-i="${i++}" aria-label="${c.label}" title="${c.label}">${c.none ? icon('none') : ''}</button>`).join('')}</div>`).join('')}
+        ${more && tab.id !== 'mood' ? moreCloud('Find more in My world') : ''}</div>`;
+    }
+    renderSwatches();
+    const buttons = [...panel.querySelectorAll<HTMLElement>('.choice')];
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(choices[i].on(cur.spec))));
+    drawTiles(all.flatMap(({ t, c }, i) => (c.none ? [] : [tileOf(buttons[i], t, c)])));
   };
 
   const showTab = (tabId: string) => {
