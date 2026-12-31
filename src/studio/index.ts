@@ -98,7 +98,7 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   signal.addEventListener('abort', () => {
     keep();
     draft = dirty() ? cur.spec : null;
-    if (!/^(#\/world)?$/.test(location.hash)) justSaved = ''; // only the map tells
+    if (location.hash !== '#/world') justSaved = ''; // only the map tells
   });
 
   const unlocked = unlockedOptions();

@@ -6,6 +6,7 @@ import { mountEditor } from './editor';
 import { currentEvent } from './events';
 import { mountCreative } from './pages/creative';
 import { mountMap } from './pages/map';
+import { mountStart } from './pages/start';
 import { REVIEW, dropOldSaves, isOpen, isUnlocked, markSeen, syncProgress } from './progress';
 import { mountMaker } from './studio';
 
@@ -24,6 +25,11 @@ function route() {
   const title = (s: string) => (document.title = `${s} · My sticker world`);
   const [, page, id] = location.hash.split('/');
   window.scrollTo(0, 0);
+
+  if (!page) {
+    document.title = 'My sticker world';
+    return mountStart(app, signal);
+  }
 
   // a scene of a past event can still be decorated in My creations
   const scene = ALL_SCENES.find((s) => s.id === id && (page === 'creative' ? isUnlocked(s) : isOpen(s)));
