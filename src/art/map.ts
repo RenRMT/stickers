@@ -44,6 +44,9 @@ export const EVENT_SPOT: Spot = { x: 242.1, y: -15.6, hit: [262, 14, 118, 98], c
 
 export const artUrl = (name: string) => ART[name];
 
+/** Name of the island picture that fits the screen. index.html preloads the same one. */
+export const islandArt = () => (matchMedia('(max-width: 600px)').matches ? 'island-phone' : 'island');
+
 /** One of the pictures in src/assets/map/. They are separate files, so nothing inside them mixes with the page. */
 export const art = (name: string, x: number, y: number, w: number, h: number, extra = '') =>
   `<image href="${artUrl(name)}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
