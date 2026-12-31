@@ -30,3 +30,13 @@ test('syncProgress catches up, and tells only once that something is new', async
   expect(b.isOpen(b.second)).toBe(true);
   expect(b.syncProgress()).toBe(false);
 });
+
+test('a place that was open stays open when an update adds one before it', async () => {
+  const { SCENES } = await import('../src/art/scenes');
+  // the second place is new: no wishes came true there yet
+  localStorage.setItem('stickers:v2:progress', JSON.stringify({
+    wishes: { [SCENES[0].id]: SCENES[0].eggs!.map((e) => e.id) }, seen: [SCENES[0].id, SCENES[2].id], revealed: [SCENES[3].id],
+  }));
+  const a = await tab(), { SCENES: scenes } = await import('../src/art/scenes');
+  expect(scenes.slice(0, 5).map(a.isOpen)).toEqual([true, true, true, true, false]);
+});
