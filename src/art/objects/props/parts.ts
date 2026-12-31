@@ -23,3 +23,6 @@ export const eye = (x: number, y: number, k: number) =>
 /** Shading and details cut off at a prop's silhouette. `id` must be unique in the whole app. */
 export const clip = (id: string, shape: string, inner: string) =>
   `<clipPath id="${id}">${shape}</clipPath>` + G(inner, undefined, `clip-path="url(#${id})"`);
+
+/** A path to clip details to, see clip(). */
+export const outline = (d: string, attrs = '') => `<path d="${d}"${attrs}/>`;

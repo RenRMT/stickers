@@ -40,32 +40,32 @@ export const EGGS: Record<string, EggDef[]> = {
       fx: (me, telescope) => say(me, 'Wow!') + sparkles(telescope),
     }),
     group({
-      id: 'play', title: 'Playtime', hint: 'Play with the blocks, the toy chest and the toy rocket, all together.',
-      members: [AVATAR_ID, 'room-blocks', 'room-toys', 'room-rocket'],
-      fx: (gs) => confetti(gs) + say(speaker(gs, AVATAR_ID), 'Playtime!'),
+      id: 'play', title: 'Playtime', hint: 'Who wants to play chess? Put the board on the round rug, and get the beanbag from the loft.',
+      members: [AVATAR_ID, 'room-chess', 'room-rug', 'room-beanbag'],
+      fx: (gs) => confetti(gs) + say(speaker(gs, AVATAR_ID), 'Your turn!'),
     }),
   ],
 
   underwater: [
     near({
-      id: 'tank', title: 'Window shopping', hint: 'A kitty with a fish wonders what else is swimming around.',
-      a: 'sea-cat-fish', b: 'sea-tank',
-      fx: (cat, tank) => say(tank, '!', { side: Math.sign(tank.x - cat.x) }) + say(cat, '', { icon: ICON.heart() }),
+      id: 'tank', title: 'Counting fish', hint: 'The mouse with the tablet keeps a list of who swims in the lab.',
+      a: 'sea-mouse-tablet', b: 'sea-tank',
+      fx: (mouse, tank) => say(tank, '!', { side: Math.sign(tank.x - mouse.x) }) + say(mouse, '', { icon: ICON.check() }),
     }),
     facing({
-      id: 'eureka', title: 'A new discovery', hint: 'The researcher with a magnifier wants to study someone with eight arms.',
-      who: 'sea-raccoon-mag', at: 'sea-octopus',
+      id: 'eureka', title: 'A new discovery', hint: 'The researcher with a magnifier wants to study something bubbly.',
+      who: 'sea-raccoon-mag', at: ['sea-column', 'sea-flasks'],
       fx: (r, it) => say(r, 'Eureka!') + sparkles(it),
     }),
     group({
-      id: 'lab', title: 'Counting sea life', hint: 'The lab chief writes down what lives on the reef: something colourful, and something wobbly.',
-      members: ['sea-bear-clip', 'sea-coral', 'sea-jelly'], require: ['sea-bear-clip'],
-      fx: (gs) => say(pick(gs, 'sea-bear-clip')!, '', { icon: ICON.check() }) + sparkles(around(gs), '#fff38a'),
+      id: 'lab', title: 'Reef tour', hint: 'The turtle shines its flashlight over the reef: at something colourful, and something wobbly.',
+      members: ['sea-turtle-torch', 'sea-coral', 'sea-jelly'], require: ['sea-turtle-torch'],
+      fx: (gs) => say(pick(gs, 'sea-turtle-torch')!, 'So pretty!') + sparkles(around(gs), '#fff38a'),
     }),
     inside({
-      id: 'dive', title: 'Submarine crew', hint: 'The duck is waving at the submarine. Can it come along?',
-      inner: 'sea-duck-wave', box: 'sea-sub',
-      fx: (_d, sub) => waterBubbles(sub) + say(sub, 'Dive, dive!', { dx: sub.hw * 0.4 }),
+      id: 'dive', title: 'Submarine trip', hint: 'The lab chief wants to see the reef too, but without getting wet.',
+      inner: 'sea-bear-clip', box: 'sea-sub',
+      fx: (_b, sub) => waterBubbles(sub) + say(sub, 'Dive, dive!', { dx: sub.hw * 0.4 }),
     }),
   ],
 
@@ -77,18 +77,18 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
     facing({
       id: 'sweet-tooth', title: 'Eyes on the cake', hint: 'Someone eating a donut still has room for a bigger treat.',
-      who: 'bake-dog-donut', at: 'bake-cake',
+      who: 'bake-dog-donut', at: ['bake-cake', 'bake-giant-cake'],
       fx: (dog, cake) => say(dog, 'Yum!') + sparkles(cake, '#ff9fc0'),
     }),
     inside({
-      id: 'birthday', title: 'Rolling the dough', hint: 'The baker with the rolling pin needs a counter to work at.',
-      inner: 'bake-bear-pin', box: 'bake-counter', zone: [0.05, -0.15, 0.95, 0.9],
+      id: 'birthday', title: 'Rolling the dough', hint: 'The baker with the rolling pin needs a table to work at.',
+      inner: 'bake-bear-pin', box: 'bake-worktable', zone: [0.05, -0.15, 0.95, 0.9],
       fx: (bear) => say(bear, 'Roll, roll!') + sparkles(bear, '#ffffff', 4),
     }),
     group({
-      id: 'queue', title: 'Busy morning', hint: 'The mouse wants to pay for a croissant. Let it queue at the cash register with two more customers.',
-      members: ['bake-register', 'bake-mouse-croissant', 'bake-bunny-cupcake', 'bake-fox-baguette', 'bake-panda-pie', 'bake-duck-tray', 'bake-hamster-candy'],
-      require: ['bake-mouse-croissant', 'bake-register'], min: 4,
+      id: 'queue', title: 'Busy morning', hint: 'The duck brings fresh cookies to the cash register. Two customers are waiting for them already.',
+      members: ['bake-register', 'bake-duck-tray', 'bake-mouse-croissant', 'bake-bunny-cupcake', 'bake-panda-pie', 'bake-hamster-candy', 'bake-hedgehog-cocoa'],
+      require: ['bake-duck-tray', 'bake-register'], min: 4,
       fx: (gs) => {
         const till = pick(gs, 'bake-register')!;
         return say(till, 'Next, please!', { side: 1 }) + rise(till, [ICON.coin(), ICON.coin(), ICON.coin()]);
@@ -113,9 +113,9 @@ export const EGGS: Record<string, EggDef[]> = {
       fx: (gs) => say(pick(gs, 'pir-raccoon-map')!, 'That way!') + sparkles(pick(gs, 'pir-lantern')!),
     }),
     facing({
-      id: 'loot', title: 'Safe and sound', hint: 'The cat has its paws full of gold, and looks for a place to keep it.',
-      who: 'pir-cat-coins', at: 'pir-chest',
-      fx: (cat, chest) => say(cat, 'All mine!') + sparkles(chest) + rise(cat, [ICON.coin(), ICON.coin(), ICON.coin()]),
+      id: 'loot', title: 'Safe and sound', hint: 'The pirate with a sword wants to guard the treasure. Where is it kept?',
+      who: 'pir-tiger-sword', at: ['pir-chest', 'pir-pile'],
+      fx: (tiger, gold) => say(tiger, 'Hands off!') + sparkles(gold) + rise(gold, [ICON.coin(), ICON.coin(), ICON.coin()]),
     }),
   ],
 
@@ -136,33 +136,33 @@ export const EGGS: Record<string, EggDef[]> = {
       fx: (mouse, shroom) => beam(mouse, shroom) + say(mouse, 'Oh, hello!') + hearts(shroom, 2),
     }),
     group({
-      id: 'story', title: 'Campfire stories', hint: 'The hedgehog reads a story by the log seat. Who else comes to listen? There is room for two.',
-      members: ['camp-hedgehog-book', 'camp-log', 'camp-dog-cocoa', 'camp-bear-lantern', 'camp-beaver-basket', 'camp-raccoon-rod', 'camp-frog-bino'],
-      require: ['camp-hedgehog-book', 'camp-log'], min: 4,
+      id: 'story', title: 'Campfire stories', hint: 'The hedgehog wants to read a story by the log seat, but it is getting dark. Who has a lantern? There is room for one more.',
+      members: ['camp-hedgehog-book', 'camp-log', 'camp-bear-lantern', 'camp-dog-cocoa', 'camp-beaver-basket', 'camp-raccoon-rod', 'camp-frog-bino', 'camp-bunny-guitar', 'camp-sloth-rest'],
+      require: ['camp-hedgehog-book', 'camp-log', 'camp-bear-lantern'], min: 4,
       fx: (gs) => say(pick(gs, 'camp-hedgehog-book')!, 'Once upon a time…') + sparkles(around(gs), '#ffb347'),
     }),
   ],
 
   museum: [
-    near({
-      id: 'bone', title: 'Missing piece', hint: 'The dinosaur skeleton seems to be missing a bone.',
-      a: 'mus-mouse-bone', b: 'mus-skeleton', clue: 1,
-      fx: (mouse, dino) => say(mouse, 'Found it!') + sparkles(dino),
-    }),
     facing({
       id: 'snapshot', title: 'Say cheese!', hint: 'The panda tourist wants a photo of the ancient vase.',
       who: 'mus-panda-photo', at: 'mus-vase', range: 400,
       fx: (panda, it) => burst(it.x, it.y, it.k) + say(panda, 'Click!'),
+    }),
+    inside({
+      id: 'bench', title: 'A quiet spot', hint: 'The sheep would love to read its book on something comfortable.',
+      inner: 'mus-sheep-book', box: 'mus-bench', at: 'feet', zone: [0.08, 0.05, 0.92, 0.75],
+      fx: (sheep) => say(sheep, 'Ahh...') + hearts(sheep, 2),
     }),
     group({
       id: 'tour', title: 'Fossil dig', hint: 'The fossil hunter has a brush. Find the bucket, and something very old to clean.',
       members: ['mus-cat-brush', 'mus-ammonite', 'mus-bucket'], require: ['mus-cat-brush'],
       fx: (gs) => say(pick(gs, 'mus-cat-brush')!, 'So old!') + sparkles(pick(gs, 'mus-ammonite')!),
     }),
-    inside({
-      id: 'bench', title: 'A quiet spot', hint: 'The sheep would love to read its book on something comfortable.',
-      inner: 'mus-sheep-book', box: 'mus-bench', at: 'feet', zone: [0.08, 0.05, 0.92, 0.75],
-      fx: (sheep) => say(sheep, 'Ahh...') + hearts(sheep, 2),
+    near({
+      id: 'bone', title: 'Missing piece', hint: 'The dinosaur skeleton is missing a bone. Did someone dig it up?',
+      a: 'mus-mouse-bone', b: 'mus-skeleton', clue: 1,
+      fx: (mouse, dino) => say(mouse, 'Found it!') + sparkles(dino),
     }),
   ],
 
@@ -190,20 +190,20 @@ export const EGGS: Record<string, EggDef[]> = {
   ],
 
   vet: [
-    facing({
-      id: 'xray', title: "Doctor's check", hint: 'The bear doctor wants a look at the X-ray.',
-      who: 'vet-bear-doc', at: 'vet-xray',
-      fx: (doc, box) => say(doc, 'All healthy!') + sparkles(box, '#bff3ff'),
-    }),
     inside({
       id: 'bed', title: 'Sweet dreams', hint: 'The cat with a bump needs a rest in a cosy bed.',
       inner: 'vet-cat-patient', box: 'vet-bed', at: 'feet', zone: [0, -0.2, 1, 1.2],
       fx: (p) => zzz(p),
     }),
     group({
-      id: 'team', title: 'Great teamwork', hint: 'The pig has to take its medicine at the exam table. The nurse and the helper come along.',
-      members: ['vet-pig-bottle', 'vet-table', 'vet-raccoon-clip', 'vet-mouse-scrubs'], require: ['vet-pig-bottle'],
-      fx: (gs) => confetti(gs) + say(pick(gs, 'vet-pig-bottle')!, 'Thank you!'),
+      id: 'team', title: 'Checking in', hint: 'The helper with the clipboard is at the reception desk. Two visitors would like to check in.',
+      members: ['vet-raccoon-clip', 'vet-desk', 'vet-pig-bottle', 'vet-deer-balloon', 'vet-panda-puppy'], require: ['vet-raccoon-clip', 'vet-desk'], min: 4,
+      fx: (gs) => confetti(gs) + say(pick(gs, 'vet-raccoon-clip')!, 'Welcome!'),
+    }),
+    facing({
+      id: 'xray', title: "Doctor's check", hint: 'The bear doctor wants a look at the X-ray.',
+      who: 'vet-bear-doc', at: 'vet-xray',
+      fx: (doc, box) => say(doc, 'All healthy!') + sparkles(box, '#bff3ff'),
     }),
     near({
       id: 'gift', title: 'Get well soon', hint: 'The koala has a gift for a patient with a cone.',
@@ -229,17 +229,17 @@ export const EGGS: Record<string, EggDef[]> = {
       fx: (gs) => say(pick(gs, 'rock-panda-glow')!, 'Encore!') + notes(around(gs)) + confetti(gs),
     }),
     facing({
-      id: 'photo', title: 'Front row photo', hint: 'The photographer wants a picture of the winner of the award.',
-      who: 'rock-duck-photo', at: 'rock-penguin-trophy', range: 400,
+      id: 'photo', title: 'Front row photo', hint: 'The photographer in the crowd wants a picture of the singer.',
+      who: 'rock-duck-photo', at: 'rock-bunny-mic', range: 400,
       fx: (duck, star) => burst(star.x, star.y, star.k) + say(duck, 'Click!'),
     }),
   ],
 
   garden: [
-    facing({
-      id: 'chase', title: 'Bug hunt', hint: 'The cat with a net is looking for something buzzy.',
-      who: 'gar-cat-net', at: 'gar-bee',
-      fx: (cat, bee) => say(cat, '!') + say(bee, 'Bzz?', { side: cat.dir }),
+    near({
+      id: 'pollen', title: 'Green paws', hint: 'The mouse is sowing seeds. Where will they grow into flowers?',
+      a: 'gar-mouse-seeds', b: 'gar-bed',
+      fx: (mouse, bed) => say(mouse, 'Grow!') + sparkles(bed, '#bdf5a0'),
     }),
     group({
       id: 'watering', title: 'Watering team', hint: 'Both waterers should water a plant together.',
@@ -247,10 +247,10 @@ export const EGGS: Record<string, EggDef[]> = {
       require: ['gar-bear-water', 'gar-duck-water'], min: 3,
       fx: (gs) => gs.filter((g) => !g.p.sid.endsWith('-water')).map((p) => drops(p) + sparkles(p, '#bdf5a0', 3)).join(''),
     }),
-    near({
-      id: 'pollen', title: 'Green paws', hint: 'The squirrel is sowing seeds. Where will they grow into flowers?',
-      a: 'gar-squirrel-seeds', b: ['gar-box', 'gar-pot-pink'],
-      fx: (squirrel, box) => say(squirrel, 'Grow!') + sparkles(box, '#bdf5a0'),
+    facing({
+      id: 'chase', title: 'Bug hunt', hint: 'The cat with a net is looking for something buzzy.',
+      who: 'gar-cat-net', at: 'gar-bee',
+      fx: (cat, bee) => say(cat, '!') + say(bee, 'Bzz?', { side: cat.dir }),
     }),
     inside({
       id: 'barrow', title: 'Wheelbarrow ride', hint: 'The pig would rather sit than walk. Can something take it for a ride?',
