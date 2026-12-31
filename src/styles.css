@@ -88,6 +88,27 @@ img, svg { display: block; }
 .more-cloud .cloud { width: 62px; }
 .more-cloud .map { position: absolute; width: 36px; left: calc(50% - 18px); bottom: 6px; }
 
+/* ---------- start menu ---------- */
+.start.page { background: #8fc9dc; }
+.start .drifting { position: absolute; max-width: none; pointer-events: none; animation: drift 6s ease-in-out infinite alternate; }
+.start main { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+/* the player's sticker stands on the edge of the card */
+.start .hero { flex: none; height: clamp(90px, 30dvh, 250px); max-width: 100%; margin-bottom: -6px; overflow: visible; }
+.start main > .patch { flex: none; width: min(100%, 400px); padding: 24px 20px; }
+.start h1 { margin: 0 0 20px; text-align: center; font-size: clamp(28px, 9vw, 38px); line-height: 1.1; font-weight: 900; }
+.start .menu { display: flex; align-items: flex-end; justify-content: center; gap: 32px; }
+.start .menu .tap { display: flex; flex-direction: column; align-items: center; gap: 10px; border-radius: 18px; color: inherit; text-decoration: none; font-size: 19px; line-height: 22px; }
+.start .menu b { font-weight: 900; }
+.ask .body.settings { grid-template-columns: 260px; justify-items: center; }
+.ask .settings p { margin: 0; text-align: center; font-size: 17px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  /* the sticker stands next to the card */
+  .start main { flex-direction: row; justify-content: center; align-items: center; gap: 20px; }
+  .start .hero { height: min(56dvh, 250px); margin: 0; }
+  .start main > .patch { width: 360px; }
+  .start h1 { margin-bottom: 14px; font-size: 32px; }
+}
+
 /* ---------- map ---------- */
 .world.page { background: #8fc9dc; }
 .town { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; }

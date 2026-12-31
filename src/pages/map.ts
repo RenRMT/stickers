@@ -1,4 +1,4 @@
-// The map of "My world", where the game opens. Tap an open place to go in; closed ones hide under a cloud,
+// The map of "My world". Tap an open place to go in; closed ones hide under a cloud,
 // which does nothing. The event island is under a cloud when there is no event.
 
 import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl, islandArt } from '../art/map';

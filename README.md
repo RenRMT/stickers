@@ -33,7 +33,7 @@ A place without a spot on the map only shows up with these parameters.
 
 ## Three ways to play
 
-The game opens on the map. The shelf at the bottom leads to all three: the mirror, the map and the easel.
+The game opens on a start menu, with a button to the map and one for the settings (still empty). The shelf at the bottom leads to all three: the mirror, the map and the easel.
 
 - **My sticker** (`#/my-sticker`): the player's own character. Whoever goes to a place without one makes it first.
 - **My world** (`#/world`): a map of an island. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
@@ -90,7 +90,7 @@ In the code, wishes are called easter eggs.
 
 ## Code map
 
-- `src/main.ts`: the router. `src/pages/`: the map and My creations.
+- `src/main.ts`: the router. `src/pages/`: the start menu, the map and My creations.
 - `src/ui.ts`: the icons, felt buttons and sewn buttons. `src/shelf.ts`: the shelf and the objects on it. The pictures are in `src/assets/ui/`.
 - `src/progress.ts`: wishes that came true, and which places are open or extended (`lookOf()` gives a place's current picture and stickers).
 - `src/events.ts`: which event scene is on the event island today.
