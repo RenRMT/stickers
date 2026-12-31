@@ -6,7 +6,7 @@ import { mountEditor } from './editor';
 import { currentEvent } from './events';
 import { mountCreative } from './pages/creative';
 import { mountMap } from './pages/map';
-import { REVIEW, dropOldSaves, isOpen, isUnlocked, markSeen } from './progress';
+import { REVIEW, dropOldSaves, isOpen, isUnlocked, markSeen, syncProgress } from './progress';
 import { mountMaker } from './studio';
 
 dropOldSaves();
@@ -20,6 +20,7 @@ function route() {
   ctrl?.abort();
   ctrl = new AbortController();
   const { signal } = ctrl;
+  syncProgress();
   const title = (s: string) => (document.title = `${s} · My sticker world`);
   const [, page, id] = location.hash.split('/');
   window.scrollTo(0, 0);
@@ -36,7 +37,7 @@ function route() {
     if (page === 'world' && !avatarSticker() && !REVIEW) return location.replace(`#/my-sticker/${scene.id}`);
     title(scene.name);
     if (page === 'world') markSeen(scene);
-    return mountEditor(app, scene, page, signal);
+    return mountEditor(app, scene, page, signal, route);
   }
   if (id) return location.replace(`#/${page}`);
   if (page === 'creative') {
@@ -49,8 +50,14 @@ function route() {
 }
 
 window.addEventListener('hashchange', route);
+/** Another tab made progress: show it on the map. The editor looks after itself. */
+const refreshMap = () => {
+  if (!document.hidden && app.querySelector('.town') && syncProgress()) route();
+};
+window.addEventListener('storage', refreshMap);
 // an event may have started or ended while the map was in the background
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && app.querySelector('.world') && currentEvent() !== event) route();
+  else refreshMap();
 });
 route();

@@ -67,12 +67,14 @@ export function loadDraft(): AnimalSpec | null {
   }
 }
 
+/** Returns false when the browser refuses to store it. */
 export function saveDraft(spec: AnimalSpec | null) {
   try {
     if (spec) localStorage.setItem(DRAFT, JSON.stringify(spec));
     else localStorage.removeItem(DRAFT);
+    return true;
   } catch {
-    /* storage full or unavailable: the maker keeps it in memory */
+    return false; // storage full or unavailable: the maker keeps it in memory
   }
 }
 

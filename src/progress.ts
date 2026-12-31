@@ -42,8 +42,20 @@ function load(): Progress {
 
 const progress = load();
 
+/** Add what other tabs saved. Progress only grows, so nothing gets lost. Returns whether there was anything new. */
+export function syncProgress(): boolean {
+  if (REVIEW) return false;
+  const saved = load(), before = JSON.stringify(progress);
+  const both = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])];
+  for (const id of Object.keys(saved.wishes)) progress.wishes[id] = both(progress.wishes[id], saved.wishes[id]);
+  progress.seen = both(progress.seen, saved.seen);
+  progress.revealed = both(progress.revealed, saved.revealed);
+  return JSON.stringify(progress) !== before;
+}
+
 function save() {
   if (REVIEW) return;
+  syncProgress();
   try {
     localStorage.setItem(KEY, JSON.stringify(progress));
   } catch {

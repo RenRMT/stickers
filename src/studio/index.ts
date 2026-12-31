@@ -88,11 +88,16 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   let saved = JSON.stringify(first);
   const dirty = () => JSON.stringify(cur.spec) !== saved;
   draft = null;
+  /** Save the work so far. Returns false when the browser refuses to store it. */
+  const keep = () => {
+    if (!existing) return saveDraft(dirty() ? cur.spec : null); // the first sticker still needs a name
+    saveDraft(null);
+    return !dirty() || store({ name: name.value.trim() || existing.name, spec: cur.spec });
+  };
   // runs before the next page is drawn
   signal.addEventListener('abort', () => {
-    if (existing && dirty()) store({ name: name.value.trim() || existing.name, spec: cur.spec });
+    keep();
     draft = dirty() ? cur.spec : null;
-    saveDraft(existing ? null : draft); // the first sticker still needs a name
     if (!/^(#\/world)?$/.test(location.hash)) justSaved = ''; // only the map tells
   });
 
@@ -329,8 +334,13 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
     showTab(TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length].id);
     $(`#tab-${tab.id}`).focus();
   }, { signal });
+  // a phone can close a page in the background without telling it
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) keep();
+  }, { signal });
+  window.addEventListener('pagehide', keep, { signal });
   window.addEventListener('beforeunload', (e) => {
-    if (dirty()) e.preventDefault();
+    if (!keep()) e.preventDefault();
   }, { signal });
 
   name.value = existing?.name ?? '';

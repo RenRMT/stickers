@@ -45,11 +45,13 @@ export class SceneStore {
   private undoStack: string[] = [];
   private redoStack: string[] = [];
   private pending: string | null = null;
+  /** the save as this page last read or wrote it */
+  private known: string | null = null;
   private listeners = new Set<() => void>();
 
   constructor(readonly mode: Mode, readonly sceneId: string, validIds: Set<string>, view: View) {
     try {
-      const raw = localStorage.getItem(KEY(mode, sceneId));
+      const raw = this.known = localStorage.getItem(KEY(mode, sceneId));
       if (raw) {
         const data = JSON.parse(raw) as Saved;
         if (Array.isArray(data.placed)) {
@@ -111,8 +113,13 @@ export class SceneStore {
     this.emit();
   }
 
-  /** One-shot change: begin, mutate, end. */
+  /** One-shot change: begin, mutate, end. During a drag it becomes part of the drag, which is saved when it ends. */
   change(fn: () => void) {
+    if (this.busy) {
+      fn();
+      this.emit();
+      return;
+    }
     this.begin();
     fn();
     this.end();
@@ -153,10 +160,20 @@ export class SceneStore {
 
   private save() {
     try {
-      const data: Saved = { placed: this.placed };
-      localStorage.setItem(KEY(this.mode, this.sceneId), JSON.stringify(data));
+      const data: Saved = { placed: this.placed }, raw = JSON.stringify(data);
+      localStorage.setItem(KEY(this.mode, this.sceneId), raw);
+      this.known = raw;
     } catch {
       /* storage full or unavailable: keep working in memory */
+    }
+  }
+
+  /** Did another tab save this scene since? */
+  get stale() {
+    try {
+      return localStorage.getItem(KEY(this.mode, this.sceneId)) !== this.known;
+    } catch {
+      return false;
     }
   }
 
