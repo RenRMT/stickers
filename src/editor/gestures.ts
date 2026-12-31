@@ -32,7 +32,7 @@ type Mode =
 
 /** Dropping a sticker on the `drawer` puts it back. Returns a function that finishes the gesture in progress. */
 export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortSignal) {
-  const { svg, store } = stage;
+  const { el, store } = stage;
   const pointers = new Map<number, Pt>();
   let mode: Mode = { kind: 'none' };
 
@@ -88,11 +88,11 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
     return { d: Math.max(1, Math.hypot(pt.x - p.x, pt.y - p.y)), a: deg(Math.atan2(pt.y - p.y, pt.x - p.x)) };
   };
 
-  svg.addEventListener('pointerdown', (e) => {
+  el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const at = { x: e.clientX, y: e.clientY };
     pointers.set(e.pointerId, at);
-    svg.setPointerCapture(e.pointerId);
+    el.setPointerCapture(e.pointerId);
     e.preventDefault();
     stopWheel();
 
@@ -114,7 +114,7 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
     mode = { kind: 'press', pid: e.pointerId, at, type: e.pointerType, id: stage.grab(at.x, at.y, e.pointerType)?.id };
   }, { signal });
 
-  svg.addEventListener('pointermove', (e) => {
+  el.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
     const c = { x: e.clientX, y: e.clientY };
     pointers.set(e.pointerId, c);
@@ -173,10 +173,10 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
     }
     stop(e.type === 'pointerup' && overDrawer({ x: e.clientX, y: e.clientY }));
   };
-  svg.addEventListener('pointerup', up, { signal });
-  svg.addEventListener('pointercancel', up, { signal });
+  el.addEventListener('pointerup', up, { signal });
+  el.addEventListener('pointercancel', up, { signal });
 
-  svg.addEventListener('wheel', (e) => {
+  el.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (mode.kind === 'drag' || mode.kind === 'handle') return;
     const p = store.get(store.selected);

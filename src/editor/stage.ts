@@ -13,6 +13,10 @@ const MAX_ZOOM = 4;
 const GLIDE_WAIT = 900, GLIDE = 1800;
 /** Moving a selected sticker out from behind the drawer (milliseconds). */
 const PEEK = 250;
+/** The picture is drawn again this long after the camera stopped moving (milliseconds)... */
+const SETTLE = 120;
+/** ...or while it moves, when it has become this many times bigger or smaller, before it looks too coarse. */
+const REDRAW = 2;
 /** A tapped sticker lands at least this far above the drawer, in screen pixels. */
 const DROP_GAP = 40;
 /** Smallest comfortable touch target, in screen pixels. */
@@ -61,6 +65,8 @@ export function measureStickers(defs: StickerDef[]) {
 }
 
 export class Stage {
+  /** the window on the scene: clips the picture, and stays in place while the picture moves */
+  readonly el: HTMLDivElement;
   readonly svg: SVGSVGElement;
   private layer: SVGGElement;
   private ui: SVGGElement;
@@ -74,6 +80,11 @@ export class Stage {
   private covered = 0;
   private reserved = 0;
   private frame = 0;
+  /** the camera is on its way: move the picture that was drawn, instead of drawing it again */
+  private moving = false;
+  /** scene point in the top left corner and pixels per unit, when the picture was last drawn */
+  private drawn = { x: 0, y: 0, k: 0 };
+  private settle = 0;
   private cameraListeners = new Set<() => void>();
   /** resize handle corner; kept while the handle is being dragged */
   private corner: [number, number] = [1, 1];
@@ -87,7 +98,10 @@ export class Stage {
   ) {
     const v = this.view = viewOf(look.picture);
     this.cam = { cx: v.x + v.w / 2, cy: v.y + v.h / 2, zoom: 1 };
+    this.el = document.createElement('div');
+    this.el.className = 'stage';
     this.svg = document.createElementNS(SVGNS, 'svg');
+    this.el.append(this.svg);
     this.svg.setAttribute('viewBox', viewBox(v));
     this.svg.setAttribute('class', 'stage-svg');
     this.svg.setAttribute('role', 'img');
@@ -124,7 +138,7 @@ export class Stage {
     const start = performance.now() + (still ? 0 : wait);
     const step = (now: number) => {
       const t = still ? 1 : Math.max(0, Math.min(1, (now - start) / duration)), k = t * t * (3 - 2 * t);
-      this.look(from.cx + (cx - from.cx) * k, from.cy + (cy - from.cy) * k, from.zoom * (zoom / from.zoom) ** k);
+      this.look(from.cx + (cx - from.cx) * k, from.cy + (cy - from.cy) * k, from.zoom * (zoom / from.zoom) ** k, t < 1);
       this.glide = t < 1 ? requestAnimationFrame(step) : 0;
     };
     this.glide = requestAnimationFrame(step);
@@ -147,7 +161,7 @@ export class Stage {
 
   /** Call when the stage element changes size. */
   resize() {
-    const r = this.svg.getBoundingClientRect(), css = getComputedStyle(this.svg);
+    const r = this.el.getBoundingClientRect(), css = getComputedStyle(this.el);
     const pad = (side: string) => parseFloat(css.getPropertyValue(`--pad-${side}`)) || 0;
     this.size = { w: r.width, h: r.height, top: pad('top'), bottom: pad('bottom') };
     this.look(this.cam.cx, this.cam.cy, this.cam.zoom);
@@ -188,13 +202,14 @@ export class Stage {
     return (Math.min(this.size.w / this.view.w, this.free / this.view.h) || 1) * zoom;
   }
 
-  /** Look at a scene point; keeps the room filling the stage. */
-  setCamera(cx: number, cy: number, zoom: number) {
+  /** Look at a scene point; keeps the room filling the stage. `moving`: more small steps follow, as in a pinch. */
+  setCamera(cx: number, cy: number, zoom: number, moving = false) {
     cancelAnimationFrame(this.glide);
-    this.look(cx, cy, zoom);
+    this.look(cx, cy, zoom, moving);
   }
 
-  private look(cx: number, cy: number, zoom: number) {
+  private look(cx: number, cy: number, zoom: number, moving = false) {
+    this.moving = moving;
     zoom = Math.max(1, Math.min(this.maxZoom, zoom));
     const k = this.pxPerUnit(zoom), v = this.view;
     const axis = (c: number, start: number, len: number, shown: number) =>
@@ -215,16 +230,32 @@ export class Stage {
     const { cx, cy } = this.cam, k = this.pxPerUnit();
     const w = this.size.w / k, h = this.size.h / k, mid = this.middle;
     if (!w || !h) return;
-    this.svg.setAttribute('viewBox', `${(cx - mid.x / k).toFixed(2)} ${(cy - mid.y / k).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
-    this.renderSelection();
+    const x = cx - mid.x / k, y = cy - mid.y / k, was = this.drawn, grown = k / was.k;
+    clearTimeout(this.settle);
+    if (this.moving && grown < REDRAW && grown > 1 / REDRAW) {
+      this.svg.style.willChange = 'transform';
+      this.svg.style.transform = `translate(${(was.x - x) * k}px, ${(was.y - y) * k}px) scale(${grown})`;
+      // the frame and its handle keep their size on screen, so they can't grow with the picture
+      this.ui.style.display = Math.abs(grown - 1) > 1e-6 ? 'none' : '';
+      this.settle = window.setTimeout(() => {
+        this.moving = false;
+        this.applyCamera();
+      }, SETTLE);
+    } else {
+      this.drawn = { x, y, k };
+      this.svg.removeAttribute('style');
+      this.ui.style.display = '';
+      this.svg.setAttribute('viewBox', `${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+      this.renderSelection();
+    }
     for (const fn of this.cameraListeners) fn();
   }
 
   /** Zoom so that scene point `pt` sits under a client (screen) point. */
   zoomTo(zoom: number, pt: Pt, clientX: number, clientY: number) {
     zoom = Math.max(1, Math.min(this.maxZoom, zoom));
-    const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit(zoom), mid = this.middle;
-    this.setCamera(pt.x - (clientX - r.left - mid.x) / k, pt.y - (clientY - r.top - mid.y) / k, zoom);
+    const r = this.el.getBoundingClientRect(), k = this.pxPerUnit(zoom), mid = this.middle;
+    this.setCamera(pt.x - (clientX - r.left - mid.x) / k, pt.y - (clientY - r.top - mid.y) / k, zoom, true);
   }
 
   /** Zoom in or out around the selected sticker, or the middle of the view. */
@@ -245,14 +276,14 @@ export class Stage {
 
   /** Client (screen) coordinates -> scene coordinates. */
   toScene(clientX: number, clientY: number): Pt {
-    const r = this.svg.getBoundingClientRect(), k = this.pxPerUnit(), mid = this.middle;
+    const r = this.el.getBoundingClientRect(), k = this.pxPerUnit(), mid = this.middle;
     return { x: this.cam.cx + (clientX - r.left - mid.x) / k, y: this.cam.cy + (clientY - r.top - mid.y) / k };
   }
 
   /** Is the client point over the visible scene area? */
   contains(clientX: number, clientY: number) {
     const { x, y } = this.toScene(clientX, clientY), v = this.view;
-    const r = this.svg.getBoundingClientRect();
+    const r = this.el.getBoundingClientRect();
     const inside = clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom - this.covered;
     return inside && x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h;
   }

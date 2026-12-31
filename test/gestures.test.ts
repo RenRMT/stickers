@@ -9,16 +9,16 @@ function setup() {
   const store = new SceneStore('world', 'room', new Set(['a']), viewOf(ROOM));
   const sticker = () => store.placed[0];
   store.add('a', 600, 600, 1);
-  const svg = Object.assign(document.createElement('div'), { setPointerCapture() {} });
+  const el = Object.assign(document.createElement('div'), { setPointerCapture() {} });
   const stage = {
-    svg, store, zoom: 1, onHandle: () => false, grab: sticker, pick: sticker, lift() {}, lockHandle() {},
+    el, store, zoom: 1, onHandle: () => false, grab: sticker, pick: sticker, lift() {}, lockHandle() {},
     toScene: (x: number, y: number) => ({ x, y }), clamp: (x: number, y: number) => ({ x, y }),
   } as unknown as Stage;
   const ctrl = new AbortController();
   const finish = attachGestures(stage, document.createElement('div'), ctrl.signal);
   const send = (type: string, x: number) =>
-    svg.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: 600 }));
-  const wheel = () => svg.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY: -100 }));
+    el.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: 600 }));
+  const wheel = () => el.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY: -100 }));
   return { store, sticker, finish, send, wheel, ctrl };
 }
 const saved = () => savedStickers('world', 'room')[0];

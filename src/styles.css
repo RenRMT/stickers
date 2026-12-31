@@ -115,7 +115,9 @@ img, svg { display: block; }
 /* ---------- editor ---------- */
 .editor { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .stage-wrap { position: relative; flex: 1; min-width: 0; min-height: 0; --edge: max(10px, env(safe-area-inset-top)); }
-.stage-svg { --pad-top: 84; --pad-bottom: 40; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.stage { --pad-top: 84; --pad-bottom: 40; position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+/* the picture also exists outside its box, for when the camera moves there */
+.stage-svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 0 0; }
 .stage-svg .placed { cursor: grab; }
 .stage-svg .placed:active { cursor: grabbing; }
 .stage-svg .placed > g { transition: transform 0.12s ease-out; }
@@ -182,7 +184,7 @@ img, svg { display: block; }
 .creative .drawer .tabs { gap: 4px; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 8px -3px; }
 .creative .drawer .tabs button { flex: none; width: 83px; background: color-mix(in srgb, var(--mat) 45%, #fff); }
 .creative .tabs img { width: 66px; margin: -12px 0; }
-.creative .stage-svg { --pad-top: 30; }
+.creative .stage { --pad-top: 30; }
 
 /* tabs that stick out above the paper */
 .tabs { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
@@ -300,7 +302,7 @@ img, svg { display: block; }
   /* the scene keeps the size it has with a closed drawer; an open drawer lies over its lower tip */
   .editor { position: relative; }
   .stage-wrap { margin-bottom: calc(64px + env(safe-area-inset-bottom)); }
-  .stage-svg { --pad-bottom: 10; }
+  .stage { --pad-bottom: 10; }
   .corner { bottom: calc(12px + var(--cover, 0px)); }
   .editor .drawer { position: absolute; inset: auto 0 0; }
   /* one row, that scrolls together with the player's own sticker */
@@ -320,7 +322,7 @@ img, svg { display: block; }
 @media (orientation: landscape) {
   /* the drawer is a cabinet on the right */
   .editor { flex-direction: row; }
-  .stage-svg { --pad-top: 70; --pad-bottom: 20; }
+  .stage { --pad-top: 70; --pad-bottom: 20; }
   .editor .drawer { width: clamp(270px, 28vw, 400px); display: flex; flex-direction: column; border-width: 0 0 0 3px; border-radius: 26px 0 0 26px; overflow: hidden; }
   .inside { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0 max(12px, env(safe-area-inset-right)) 0 12px; }
   .editor .paper { --row: 88px; flex: 1; min-height: 0; height: auto; }

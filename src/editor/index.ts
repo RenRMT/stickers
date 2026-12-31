@@ -102,14 +102,14 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     });
   }
 
-  $('.stage-wrap').prepend(stage.svg);
+  $('.stage-wrap').prepend(stage.el);
 
   // --- drawer ----------------------------------------------------------------
   const drawer = $('.drawer'), knob = $('.knob'), sheetEl = $('.sheet'), tools = $('.tools');
   /** at the bottom, the drawer lies over the scene */
   let reserved = 0;
   const measure = () => {
-    const s = stage.svg.getBoundingClientRect(), d = drawer.getBoundingClientRect();
+    const s = stage.el.getBoundingClientRect(), d = drawer.getBoundingClientRect();
     const beside = d.left >= s.right - 1, covered = beside ? 0 : Math.max(0, s.bottom - d.top);
     if (beside || !drawer.classList.contains('closed')) reserved = covered;
     $('.stage-wrap').style.setProperty('--cover', `${covered}px`);
@@ -189,7 +189,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
   update();
 
   const ro = new ResizeObserver(measure);
-  ro.observe(stage.svg);
+  ro.observe(stage.el);
   ro.observe(drawer);
   signal.addEventListener('abort', () => ro.disconnect());
   stage.onCamera(() => {
