@@ -4,6 +4,7 @@
 import type { StickerDef } from '../types';
 import { AVATAR_ID } from '../../world';
 import { C, E, G, INK, L, P, shade, tube } from './pen';
+import { eyes, mouth, type EyesKind, type MouthKind } from './features';
 import { HELD, type Part } from './items';
 import { BODIES, BODY_PATH, FACE, HATS, HELMET, NECK } from './outfits';
 import { LEGS, POSES, type Legs, type Limb, type Pose, type Pt } from './poses';
@@ -22,8 +23,8 @@ export interface AnimalSpec {
   pose?: Pose;
   /** override just the legs (e.g. 'walk', 'sit') */
   legs?: keyof typeof LEGS;
-  eyes?: 'dot' | 'happy' | 'closed' | 'wink' | 'big';
-  mouth?: 'w' | 'open' | 'smile' | 'o';
+  eyes?: EyesKind;
+  mouth?: MouthKind;
   /** extra SVG drawn on top (e.g. a speech heart) */
   extra?: string;
 }
@@ -44,55 +45,27 @@ const pt = ([x, y]: Pt) => `${+x.toFixed(1)} ${+y.toFixed(1)}`;
 const limbPath = (from: Pt, l: Limb) =>
   l.elbow ? `M${pt(from)} L${pt(l.elbow)} L${pt(l.to)}` : l.via ? `M${from[0].toFixed(1)} ${from[1].toFixed(1)} Q${l.via[0]} ${l.via[1]} ${l.to[0]} ${l.to[1]}` : `M${from[0].toFixed(1)} ${from[1].toFixed(1)} L${l.to[0]} ${l.to[1]}`;
 
-/** Eyes are tall ovals with a big highlight at the upper left and a small one at the lower right. */
-function eyes(kind: AnimalSpec['eyes'], [fx, fy, nx, ny]: [number, number, number, number], lids = INK, size = 1) {
-  const dot = (x: number, y: number, k0: number) => {
-    const k = k0 * size;
-    return E(x, y, 4.14 * k, 5.26 * k, INK, { s: false }) + C(x - 1.13 * k, y - 2.16 * k, 1.69 * k, '#ffffff', { s: false }) +
-      C(x + 1.41 * k, y + 1.97 * k, 0.85 * k, '#ffffff', { s: false, op: 0.85 });
-  };
-  const arc = (x: number, y: number, up: boolean, k: number) => {
-    const [ends, bend] = up ? [y + 2, y - 5.5] : [y - 1, y + 5];
-    return L(`M${x - 5 * k} ${ends} Q${x} ${bend} ${x + 5 * k} ${ends}`, lids, 2.8);
-  };
-  // the far eye is a little smaller
-  switch (kind) {
-    case 'happy': return arc(fx, fy, true, 0.88) + arc(nx, ny, true, 1);
-    case 'closed': return arc(fx, fy, false, 0.88) + arc(nx, ny, false, 1);
-    case 'wink': return dot(fx, fy, 0.92) + arc(nx, ny, true, 1);
-    case 'big': return dot(fx, fy, 1.12) + dot(nx, ny, 1.22);
-    default: return dot(fx, fy, 0.92) + dot(nx, ny, 1);
-  }
-}
-
-function mouthShape(kind: AnimalSpec['mouth'], [x, y]: Pt, noMouth?: boolean) {
-  switch (kind) {
-    case 'open':
-      return P(`M${x - 5} ${y - 0.5} Q${x} ${y + 1} ${x + 5} ${y - 0.5} Q${x + 4.5} ${y + 7} ${x} ${y + 7} Q${x - 4.5} ${y + 7} ${x - 5} ${y - 0.5} Z`, '#b3595c', { s: INK, sw: 1.8 }) +
-        E(x, y + 5, 2.7, 1.5, '#f2a5a4', { s: false });
-    case 'o': return E(x, y + 2.5, 2.3, 2.8, '#b3595c', { s: INK, sw: 1.6 });
-    default: return noMouth ? '' : L(`M${x - 5} ${y} Q${x - 2.5} ${y + 3.6} ${x} ${y} Q${x + 2.5} ${y + 3.6} ${x + 5} ${y}`, INK, 1.9);
-  }
-}
-
-function head(sp: (typeof SPECIES)[string], a: AnimalSpec, eyesKind: AnimalSpec['eyes'], mouth: AnimalSpec['mouth']) {
+function head(sp: (typeof SPECIES)[string], a: AnimalSpec, eyesKind: AnimalSpec['eyes'], mouthKind: AnimalSpec['mouth']) {
   const shape = sp.head ?? 'round';
+  const at = sp.eyes ?? [34.5, 51.5, 66.5, 52];
   let skin = sp.marks ?? '';
   if (!sp.noFace) {
-    const [fx, fy, nx, ny] = sp.blushAt ?? [28.5, 63, 77, 63.5];
+    const [fx, fy, nx, ny] = sp.blushAt ?? [26.5, 63, 79.5, 63.2];
     const blush = sp.blush ?? '#ee958e';
-    skin += E(fx, fy, 4.6, 3.4, blush, { s: false, op: 0.5 }) + E(nx, ny, 6.4, 4, blush, { s: false, op: 0.5 });
+    skin += E(fx, fy, 4.6, 3.4, blush, { s: false, op: 0.45 }) + E(nx, ny, 6.4, 4, blush, { s: false, op: 0.45 });
   }
   let out = sp.back ?? '';
   out += union([HEADS[shape], ...(sp.skull ?? [])], sp.fur);
   out += G(skin, undefined, `clip-path="url(#head-${shape})"`);
   // markings run up to the edge, so redraw the outline (bumps on the skull would be cut by it)
   if (!sp.skull) out += P(HEADS[shape], 'none');
-  if (!sp.noFace) out += eyes(eyesKind, sp.eyes ?? [36, 53, 66, 53.5], sp.lids, sp.eyeSize);
-  const mouthSvg = mouthShape(mouth, sp.mouthAt ?? [50, 63], sp.noMouth);
-  out += (sp.teeth ?? '') + (sp.mouthOver ? sp.nose + mouthSvg : mouthSvg + sp.nose);
+  if (!sp.noFace) {
+    out += eyes(eyesKind, { at, size: sp.eyeSize ?? 1, pointed: sp.pointedEyes, iris: sp.iris, ring: sp.eyeRing, lids: sp.lids ?? INK });
+  }
+  out += sp.snout ? sp.snout(mouthKind) : mouth(mouthKind, sp.mouthAt ?? [44, 65.2], sp.smile) + (sp.nose ?? '');
   out += sp.top ?? '';
-  if (a.face) out += FACE[a.face] ?? '';
+  const face = a.face ? FACE[a.face] : undefined;
+  if (face) out += typeof face === 'string' ? face : face(at);
   if (a.hat) out += G(HATS[a.hat] ?? '', 'translate(1 0)');
   if (a.helmet) out += HELMET;
   return out;
