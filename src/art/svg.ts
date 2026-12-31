@@ -14,6 +14,10 @@ export interface O {
   fo?: number;
   /** transform */
   t?: string;
+  /** dashes and gaps, for stitches */
+  dash?: string;
+  /** a shape inside a shape is a hole */
+  holes?: boolean;
   /** keep stroke width constant under skewed (isometric) transforms */
   ns?: boolean;
 }
@@ -32,6 +36,8 @@ export function pen(OUT: string, tint: (color: string) => string = (c) => c) {
     if (o.op != null) r += ` opacity="${o.op}"`;
     if (o.fo != null) r += ` fill-opacity="${o.fo}"`;
     if (o.t) r += ` transform="${o.t}"`;
+    if (o.dash) r += ` stroke-dasharray="${o.dash}"`;
+    if (o.holes) r += ' fill-rule="evenodd"';
     if (o.ns) r += ' vector-effect="non-scaling-stroke"';
     return r;
   }
@@ -107,18 +113,6 @@ export const sym = (inner: string, cx = 60) => inner + mir(inner, cx);
 /** Little 4-point sparkle. */
 export const sparkle = (cx: number, cy: number, r: number, fill = '#fff') =>
   P(`M${cx} ${cy - r} Q${cx} ${cy} ${cx + r} ${cy} Q${cx} ${cy} ${cx} ${cy + r} Q${cx} ${cy} ${cx - r} ${cy} Q${cx} ${cy} ${cx} ${cy - r}Z`, fill, { s: false });
-
-/** Seeded PRNG so decorative scatter (stars, grass) is identical on every render. */
-export function rng(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Lighten (amt > 0) or darken (amt < 0) a #rrggbb colour. */
 export function shade(hex: string, amt: number) {

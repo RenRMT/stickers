@@ -1,6 +1,6 @@
 # My sticker world
 
-A web version of sticker activity sheets. Make your own character, explore a little island that opens up place by place, and build scenes with every sticker you unlock. The characters, props and scenes are hand-coded SVG; only the map and a few objects of the interface use image files.
+A web version of sticker activity sheets. Make your own character, explore a little island that opens up place by place, and build scenes with every sticker you unlock. The characters and props are hand-coded SVG; the backgrounds of the scenes, the map and a few objects of the interface are image files.
 
 ## Run locally
 
@@ -94,8 +94,7 @@ In the code, wishes are called easter eggs.
 - `src/ui.ts`: the icons, felt buttons and sewn buttons. `src/shelf.ts`: the shelf and the objects on it. The pictures are in `src/assets/ui/`.
 - `src/progress.ts`: wishes that came true, and which places are open or extended (`lookOf()` gives a place's current picture and stickers).
 - `src/events.ts`: which event scene is on the event island today.
-- `src/art/iso.ts`: isometric room geometry: floor and wall coordinate systems, the sizes of the pictures (`SMALL`, `BIG_UP`, `BIG_DOWN`, `ROOM`) and their frame. The first room's floor is at the same coordinates in every picture.
-- `src/art/scenery.ts`: the building kit of the scene backgrounds: walls, openings, slabs, steps, floors, trims, lights and landscape.
+- `src/art/iso.ts`: isometric room geometry: the sizes of the pictures (`SMALL`, `BIG_UP`, `BIG_DOWN`, `ROOM`) and their frame. The first room's floor is at the same coordinates in every picture.
 - `src/art/animals/`: the chibi animal builder, drawn in a ¾ view facing left (Flip in the editor mirrors a sticker):
   - `pen.ts`: the character palette and drawing helpers. Characters use a softer brown outline than the scenery.
   - `features.ts`: the parts faces are made of: eyes, ears, muzzles, noses, mouths and bills.
@@ -105,7 +104,7 @@ In the code, wishes are called easter eggs.
   - `outfits.ts`: bodies, hats, face and neck accessories.
   - `base.ts`: puts it all together (`char()`, `obj()`).
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
-- `src/art/scenes/*.ts`: one file per scene, containing the background and its stickers, for the small and the extended version. They are registered in `scenes/index.ts`, in the order in which they open.
+- `src/art/scenes/*.ts`: one file per scene, with its stickers for the small and the extended version. `backdrop.ts` draws the backgrounds, which are in `src/assets/scenes/`: `<id>-small.webp` and `<id>-big.webp`. The scenes are registered in `scenes/index.ts`, in the order in which they open.
 - `src/art/map.ts`: where everything is on the map. The pictures are in `src/assets/map/`: the island (`island-phone.webp` is the same picture for small screens), the clouds, and a sticker (`place-<id>.svg`) for each place.
 - `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses. `tiles.ts` draws the pictures on the tiles, a few at a time.
 - `src/unlocks.ts`: which character parts and stickers can be used.
@@ -116,7 +115,7 @@ In the code, wishes are called easter eggs.
 
 ### Adding a scene
 
-Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Draw the background with `src/art/scenery.ts` inside `framed(picture, ...)`: `background(open)` returns the small or the extended version. `extended` holds the second picture, its name and the stickers it adds; leave it out if there is no bigger version. Make the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add it to `scenes` in `scenes/index.ts`, at the point where it should open, and add an entry with the same key to:
+Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Add its backgrounds to `src/assets/scenes/`: `<id>-small.webp` (1320×1570) and `<id>-big.webp` (1320×2210), with the top corner of the room in the middle, 95 pixels from the top. In the big one the first room is at the bottom (`BIG_UP`) or at the top (`BIG_DOWN`); `backdrop(id, picture)` frames them. They are empty rooms: furniture is a sticker. `extended` holds the second picture, its name and the stickers it adds. Stickers belong to the version that shows their surroundings: divers and coral come with the reef, scientists and lab furniture with the lab. Make the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add it to `scenes` in `scenes/index.ts`, at the point where it should open, and add an entry with the same key to:
 
 - `EGGS` in `src/eggs/scenes.ts`: four, in the order and by the rules at the top of that file. `npm test` checks them. Each wish needs a character of its own, so make enough of them.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.

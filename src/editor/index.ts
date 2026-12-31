@@ -4,6 +4,7 @@
 import { FLOOR_CENTER, viewOf } from '../art/iso';
 import { artUrl } from '../art/map';
 import { ALL_SCENES } from '../art/scenes';
+import { backdropUrl } from '../art/scenes/backdrop';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
 import { REVIEW, lookOf } from '../progress';
@@ -131,6 +132,8 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     show(now.stickers, scene.extended!.stickers);
     update();
   };
+  // have the bigger picture ready for when the first wish comes true
+  if (!creative && scene.extended && look.picture !== scene.extended.picture) new Image().src = backdropUrl(scene.id, 'big');
   const eggs = creative ? null : mountEggs(root, scene, store, stage, defs, signal, extend);
   const { show, reveal, setKind } = buildTray(sheetEl, sheet, store, stage, signal, {
     me, bonus: creative ? undefined : scene.bonus, unlocked: eggs?.unlocked, onLocked: eggs?.open,
@@ -210,7 +213,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     const b = btn('export');
     b.disabled = true;
     try {
-      await exportPng(stage.svg, stage.visible, scene.mat, `${scene.id}-stickers.png`);
+      await exportPng(stage.svg, lookOf(scene).picture, scene.mat, `${scene.id}-stickers.png`);
     } catch (err) {
       alert('Sorry, the picture could not be saved.');
       console.error(err);

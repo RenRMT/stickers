@@ -5,7 +5,6 @@ import { HEADS } from './animals/species';
 // `stk` gives a sticker its white die-cut border + soft drop shadow.
 export const DEFS = `
 <defs>
-<style>.flat *{vector-effect:non-scaling-stroke}</style>
 <filter id="stk" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
   <feMorphology in="SourceAlpha" operator="dilate" radius="4.5" result="grow"/>
   <feFlood flood-color="#ffffff" result="white"/>
