@@ -1,7 +1,7 @@
 // The map of "My world", where the game opens. Tap an open place to go in; closed ones hide under a cloud,
 // which does nothing. The event island is under a cloud when there is no event.
 
-import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl } from '../art/map';
+import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl, islandArt } from '../art/map';
 import { SCENES as ALL } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
@@ -81,7 +81,7 @@ function mapSvg(cleared: SceneDef[]) {
   const open = places.filter(isOpen), next = SCENES.find((s) => !isOpen(s));
   const event = currentEvent();
   return `<svg class="town" viewBox="0 0 ${MAP_W} ${MAP_H}" role="group" aria-label="Map">
-    ${art('island', 0, 0, MAP_W, MAP_H)}${shores}
+    ${art(islandArt(), 0, 0, MAP_W, MAP_H)}${shores}
     ${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
     ${open.map(building).join('')}${event ? building(event) : quietIsland()}
     ${cleared.map(clearing).join('')}

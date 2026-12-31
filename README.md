@@ -96,7 +96,7 @@ In the code, wishes are called easter eggs.
   - `base.ts`: puts it all together (`char()`, `obj()`).
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
 - `src/art/scenes/*.ts`: one file per scene, containing the background and its stickers, for the small and the extended version. They are registered in `scenes/index.ts`, in the order in which they open.
-- `src/art/map.ts`: where everything is on the map. The pictures are in `src/assets/map/`: the island, the clouds, and a sticker (`place-<id>.svg`) for each place.
+- `src/art/map.ts`: where everything is on the map. The pictures are in `src/assets/map/`: the island (`island-phone.webp` is the same picture for small screens), the clouds, and a sticker (`place-<id>.svg`) for each place.
 - `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses.
 - `src/unlocks.ts`: which character parts and stickers can be used.
 - `src/avatar.ts`: the saved "My sticker".
@@ -110,7 +110,7 @@ Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Draw the background
 
 - `EGGS` in `src/eggs/scenes.ts`: at least three, or the next place can't open. The last one is the secret and opens the extended version, so all of them must be possible with the stickers of the small version.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
-- `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`. Until it has a spot, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
+- `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`. Then make the phone version again: `convert island.webp -resize '1170x2239!' -quality 82 island-phone.webp` (ImageMagick). Until it has a spot, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
 
 ### Adding an event scene
 
