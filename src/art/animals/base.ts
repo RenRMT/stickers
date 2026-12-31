@@ -19,6 +19,8 @@ export interface AnimalSpec {
   neck?: string;
   helmet?: boolean;
   held?: string;
+  /** hold the item in another way than items.ts says; only its first part is drawn */
+  hold?: Partial<Omit<Part, 'svg'>>;
   /** override the activity pose implied by the held item */
   pose?: Pose;
   /** override just the legs (e.g. 'walk', 'sit') */
@@ -88,7 +90,7 @@ export function animal(a: AnimalSpec): string {
   const body = (BODIES[bk] ?? BODIES.none)(bc);
   const fur = sp.fur;
   const limb = sp.limb ?? fur;
-  const sleeve = body.top || limb;
+  const sleeve = body.sleeves === false ? limb : body.top || limb;
   const legC = body.legs || limb;
   const feet = body.shoes || sp.feet || legC;
 
@@ -100,8 +102,9 @@ export function animal(a: AnimalSpec): string {
   const upperT = `translate(0 ${dy}) rotate(${lean} ${PIVOT[0]} ${PIVOT[1]})`;
 
   const hand = { far: pose.far.to, near: pose.near.to };
+  const parts = item && a.hold ? [{ ...item.parts[0], t: undefined, ...a.hold }] : item?.parts ?? [];
   const partsAt = (layer: 'back' | 'front') =>
-    (item?.parts ?? []).filter((p) => (p.layer ?? 'front') === layer).map((p) => placePart(p, hand)).join('');
+    parts.filter((p) => (p.layer ?? 'front') === layer).map((p) => placePart(p, hand)).join('');
 
   const farSleeve = shade(sleeve, -0.08);
   const farArm = tube(limbPath(up(SHOULDER_FAR), pose.far), farSleeve, 11.5);
@@ -117,6 +120,7 @@ export function animal(a: AnimalSpec): string {
     : leg(hipFar, legs.far, shade(legC, -0.08), shade(feet, -0.08)) + leg(hipNear, legs.near, legC, feet);
 
   let out = partsAt('back');
+  if (body.cape) out += G(body.cape, upperT);
   // tail and far arm sit behind everything else
   let upperBack = sp.tail ?? '';
   if (body.back) upperBack += G(body.back, 'translate(5 0)');

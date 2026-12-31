@@ -99,7 +99,7 @@ In the code, wishes are called easter eggs.
   - `pen.ts`: the character palette and drawing helpers. Characters use a softer brown outline than the scenery.
   - `features.ts`: the parts faces are made of: eyes, ears, muzzles, noses, mouths and bills.
   - `species.ts`: head shapes, and what each species is made of: features, markings, tail and colours.
-  - `poses.ts`: the activity rig: elbows and knees, lean, head tilt, crouch/jump/sit.
+  - `poses.ts`: the activity rig: elbows and knees, lean, head tilt, crouch/jump/sit. Poses named `<far>-<near>` (`up-down`, `low-out`...) only place the two arms; a sticker uses them through `hold` to carry its item in another way.
   - `held.ts`: item drawings. `items.ts` maps each item to an activity (e.g. `camera` means filming with the camera at the eye).
   - `outfits.ts`: bodies, hats, face and neck accessories.
   - `base.ts`: puts it all together (`char()`, `obj()`).

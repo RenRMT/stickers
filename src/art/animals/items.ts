@@ -138,4 +138,40 @@ export const HELD: Record<string, Item> = {
   potion: item('offer', at('far', ART.potion, 'translate(0 -4)')),
   skull: item('offer', at('far', ART.skull, 'translate(0 -4) scale(0.9)')),
   gift: item('present', at('both', ART.gift)),
+  // library
+  bookpile: item('front', at('both', ART.bookpile, 'translate(0 -4)')),
+  pillow: item('front', at('both', ART.pillow, 'translate(0 -4) scale(1.15)')),
+  // park
+  icecream: item('side', at('near', ART.icecream)),
+  bucket: item('low-out', at('far', ART.bucket, 'translate(0 1)', 'back'), at('near', ART.trowel)),
+  kite: item('down-up', at('near', ART.kite)),
+  beachball: item('front', at('both', ART.beachball, 'scale(1.1)')),
+  // theater
+  theatermask: item('side', at('near', ART.theatermask)),
+  baton: item('up-up', at('far', ART.baton, undefined, 'back')),
+  paintbrush: item('side', at('near', ART.paintbrush)),
+  bouquet: item('out-out', at('near', ART.bouquet)),
+  // beach
+  surfboard: item('out-down', at('far', ART.surfboard, undefined, 'back')),
+  rescueboard: item('out-down', at('far', ART.rescueboard, undefined, 'back')),
+  swimring: item('up-up', at('abs', ART.swimring, 'translate(60 106)')),
+  shavedice: item('side', at('near', ART.shavedice)),
+  coconut: item('front', at('both', ART.coconut, 'translate(0 -4)')),
+  // grocery store
+  groceries: item('front', at('both', ART.groceries, 'translate(0 -5) scale(1.05)')),
+  cheese: item('front', at('both', ART.cheese, 'translate(0 -5) scale(1.4)')),
+  milk: item('side', at('near', ART.milk)),
+  watermelon: item('front', at('both', ART.watermelon, 'translate(0 -1)')),
+  icepop: item('side', at('near', ART.icepop)),
+  shoppinglist: item('side', at('near', ART.shoppinglist)),
+  eggs: item('front', at('both', ART.eggs, 'translate(0 -1)')),
+  cereal: item('down-up', at('near', ART.cereal)),
+  // school
+  pointer: item('up-down', at('far', ART.pointer, undefined, 'back')),
+  basketball: item('side', at('near', ART.basketball, 'translate(3 -2)')),
+  phone: item('side', at('near', ART.phone)),
+  skateboard: item('out-down', at('far', ART.skateboard, undefined, 'back')),
+  schoolbooks: item('front', at('both', ART.schoolbooks)),
+  waterbottle: item('side', at('near', ART.waterbottle)),
+  diploma: item('down-up', at('near', ART.diploma)),
 };

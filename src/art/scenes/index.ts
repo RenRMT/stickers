@@ -4,20 +4,29 @@ import { BONUS } from '../bonus';
 import { SPOTS } from '../map';
 import type { Period, SceneDef } from '../types';
 import { bakery } from './bakery';
+import { beach } from './beach';
 import { camp } from './camp';
 import { concert } from './concert';
 import { garden } from './garden';
+import { grocery } from './grocery';
 import { haunted } from './haunted';
+import { library } from './library';
 import { museum } from './museum';
 import { myroom } from './myroom';
 import { newyear } from './newyear';
+import { park } from './park';
 import { pirate } from './pirate';
+import { school } from './school';
+import { theater } from './theater';
 import { train } from './train';
 import { underwater } from './underwater';
 import { vet } from './vet';
 
 /** In the order in which they open in My world. */
-const scenes = { myroom, garden, bakery, train, vet, museum, camp, concert, pirate, underwater, haunted };
+const scenes = {
+  myroom, garden, bakery, train, vet, museum, camp, concert, pirate, underwater, haunted,
+  library, park, theater, beach, grocery, school,
+};
 
 /** Scenes that take turns on the event island, and when. If periods overlap, the first one is there. */
 const events = { newyear };

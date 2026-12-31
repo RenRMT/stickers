@@ -3,12 +3,18 @@
 import { char, obj } from './animals/base';
 import { Poly } from './svg';
 import { gingerbreadFriend } from './objects/props/bakery';
+import { littleCrab } from './objects/props/beach';
 import { nightOwl } from './objects/props/camp';
 import { butterfly } from './objects/props/garden';
+import { pineappleShopper } from './objects/props/grocery';
 import { ghostCat } from './objects/props/haunted';
+import { bookworm } from './objects/props/library';
 import { babyDino } from './objects/props/museum';
 import { moonLight } from './objects/props/myroom';
 import { wishingStar } from './objects/props/newyear';
+import { duckFamily } from './objects/props/park';
+import { clubRobot } from './objects/props/school';
+import { puppetDragon } from './objects/props/theater';
 import { seaTurtle } from './objects/props/underwater';
 
 /** Gold star with rounded points. */
@@ -35,5 +41,11 @@ export const BONUS = {
   concert: char('rock-bonus-legend', 'Rock legend elephant', { sp: 'elephant', body: 'leather', face: 'sunglasses', held: 'guitar', mouth: 'open', extra: shine }),
   garden: obj('gar-bonus-butterfly', 'Butterfly', butterfly(), [-1, -8, 122, 143], 0.45),
   haunted: obj('hh-bonus-ghostcat', 'Ghost cat', ghostCat(), [1, 2, 121, 124], 0.6),
+  library: obj('lib-bonus-worm', 'Bookworm', bookworm(), [-108, -106, 268, 280], 0.6),
+  park: obj('park-bonus-ducks', 'Duck family', duckFamily(), [-140, -75, 320, 112], 0.56),
+  theater: obj('thea-bonus-dragon', 'Puppet dragon', puppetDragon(), [-122, -156, 289, 226], 0.7),
+  beach: obj('beach-bonus-crab', 'Little crab', littleCrab(), [-121, -112, 242, 162], 0.6),
+  grocery: obj('shop-bonus-pineapple', 'Pineapple shopper', pineappleShopper(), [-89, -211, 205, 248], 0.6),
+  school: obj('school-bonus-robot', 'Club robot', clubRobot(), [-87, -244, 179, 259], 0.6),
   newyear: obj('ny-bonus-star', 'Wishing star', wishingStar(), [-58, -56, 170, 118], 0.75),
 };
