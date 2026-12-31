@@ -5,7 +5,7 @@
 import { artUrl } from '../art/map';
 import type { SceneDef, StickerDef } from '../art/types';
 import { World, geo, type EggDef, type Geo, type Kind } from '../eggs/engine';
-import { WISHES_NEEDED, foundEggs, isExtended, nextScene, recordEggs, secretWish } from '../progress';
+import { WISHES_NEEDED, foundEggs, isAvailable, isExtended, nextScene, recordEggs } from '../progress';
 import { object } from '../shelf';
 import type { SceneStore } from '../state';
 import { felt, icon, sewn } from '../ui';
@@ -32,7 +32,7 @@ export interface EggsHandle {
 export function mountEggs(
   root: HTMLElement, scene: SceneDef, store: SceneStore, stage: Stage, defs: Map<string, StickerDef>,
   signal: AbortSignal,
-  /** the secret wish came true: show the extended scene */
+  /** the first wish came true: show the extended scene */
   onExtend: () => void,
 ): EggsHandle {
   const eggs = scene.eggs ?? [];
@@ -42,8 +42,8 @@ export function mountEggs(
   const unlocked = () => found.size === eggs.length;
   const next = nextScene(scene);
   const enough = () => found.size >= WISHES_NEEDED;
-  /** the last wish stays a secret until the others came true */
-  const isSecret = (e: EggDef) => e === secretWish(scene) && !enough() && !found.has(e.id);
+  /** a wish that needs stickers of the extended scene has no hint until that is there */
+  const isLater = (e: EggDef) => !found.has(e.id) && !isAvailable(scene, e);
   const more = scene.extended;
   let extended = isExtended(scene);
 
@@ -73,19 +73,19 @@ export function mountEggs(
   };
   const renderCard = () => {
     const rows = eggs.map((e, i) => {
-      const done = found.has(e.id), secret = isSecret(e);
-      const seen = (n: 0 | 1) => (done || (!secret && e.clue === n) ? e.cast[n] : null);
-      return `<button type="button" class="wish tap" data-wish="${i}" aria-pressed="${e === chosen}" aria-label="${done ? `${e.title}, came true` : secret ? 'A secret wish' : `${KIND[e.kind]}: ${e.hint}`}">
-        ${tile(seen(0))}${secret ? '<b class="dots">…</b>' : icon(e.kind)}${tile(seen(1))}${button(done, 44)}</button>`;
+      const done = found.has(e.id), later = isLater(e);
+      const seen = (n: 0 | 1) => (done || (!later && e.clue === n) ? e.cast[n] : null);
+      return `<button type="button" class="wish tap" data-wish="${i}" aria-pressed="${e === chosen}" aria-label="${done ? `${e.title}, came true` : later ? 'A wish for later' : `${KIND[e.kind]}: ${e.hint}`}">
+        ${tile(seen(0))}${later ? '<b class="dots">…</b>' : icon(e.kind)}${tile(seen(1))}${button(done, 44)}</button>`;
     }).join('');
     const place = next && artUrl(`place-${next.id}`) && `<img src="${artUrl(`place-${next.id}`)}" alt="">`;
     const count = (i: number): string => button(i < found.size, 28);
     const last = Array.from({ length: Math.max(0, eggs.length - WISHES_NEEDED) }, (_, i) => count(WISHES_NEEDED + i)).join('');
     const bonus = scene.bonus && (unlocked() ? thumb(scene.bonus) : mystery);
-    const told = `${next ? (enough() ? `${next.name} is open.` : 'Three wishes open the next place.') : ''} All four give a bonus sticker.`;
+    const told = `${more && !extended ? 'The first wish makes this place bigger. ' : ''}${next ? (enough() ? `${next.name} is open.` : 'Three wishes open the next place.') : ''} All four give a bonus sticker.`;
     card.innerHTML = `<svg class="tip" width="40" height="22" viewBox="0 0 40 22" aria-hidden="true"><path d="M2 22 20 3 38 22" fill="#fbe6c2" stroke="#5e4238" stroke-width="3" stroke-linejoin="round"/></svg>
       <div class="patch"><div class="scroll">${rows}
-        <p class="riddle" aria-live="polite">${!chosen ? '' : isSecret(chosen) ? 'A secret wish.' : found.has(chosen.id) ? chosen.title : chosen.hint}</p>
+        <p class="riddle" aria-live="polite">${!chosen ? '' : isLater(chosen) ? 'First make another wish come true.' : found.has(chosen.id) ? chosen.title : chosen.hint}</p>
         <div class="track" role="img" aria-label="${told.trim()}">${[0, 1, 2].map((i) => count(i)).join('')}${place ?? ''}${last}<span class="tile bonus">${bonus ?? ''}</span></div>
       </div></div>`;
   };
@@ -94,7 +94,7 @@ export function mountEggs(
     if (open === !card.hidden) return;
     if (open) {
       store.select(null);
-      chosen = eggs.find((e) => !found.has(e.id)) ?? eggs[0];
+      chosen = eggs.find((e) => !found.has(e.id) && !isLater(e)) ?? eggs[0];
       renderCard();
     }
     card.hidden = veil.hidden = !open;
@@ -138,10 +138,10 @@ export function mountEggs(
     if (!showing) nextNews();
   };
 
-  const tellWish = (e: EggDef, hit: Geo[]) => {
+  const tellWish = (e: EggDef, hit: Geo[], also = '') => {
     // of a big group, show the stickers that stand for it on the card
     const [a, b] = [...hit].sort((x, y) => +e.cast.includes(y.p.sid) - +e.cast.includes(x.p.sid));
-    tell(`<span class="tile">${thumb(a.def)}</span>${icon(e.kind)}<span class="tile">${thumb(b.def)}</span>${button(true, 48)}`, `A wish came true: ${e.title}.`);
+    tell(`<span class="tile">${thumb(a.def)}</span>${icon(e.kind)}<span class="tile">${thumb(b.def)}</span>${button(true, 48)}`, `A wish came true: ${e.title}.${also}`);
   };
 
   // --- evaluation + effects ------------------------------------------------------------
@@ -186,19 +186,18 @@ export function mountEggs(
     wasActive = new Set(now.keys());
     if (!fresh.length) return;
     const before = found.size;
-    for (const e of fresh) {
-      found.add(e.id);
-      tellWish(e, now.get(e.id)!);
-    }
+    for (const e of fresh) found.add(e.id);
     recordEggs(scene, fresh.map((e) => e.id));
     renderRibbon();
-    if (more && !extended && isExtended(scene)) {
+    const grows = more && !extended && isExtended(scene);
+    fresh.forEach((e, i) => tellWish(e, now.get(e.id)!, grows && !i ? ` You found ${more.place}, with new stickers.` : ''));
+    if (grows) {
       extended = true;
       queueMicrotask(() => !signal.aborted && onExtend()); // after the page is complete
     }
     if (unlocked() && scene.bonus) {
       tell(`${eggs.map(() => button(true, 38)).join('')}<span class="tile bonus">${thumb(scene.bonus)}</span>`,
-        `All wishes came true! ${more ? `You found ${more.place}, with new stickers. ` : ''}Your bonus sticker is ${scene.bonus.name}.`, 5000);
+        `All wishes came true! Your bonus sticker is ${scene.bonus.name}.`, 5000);
       queueMicrotask(() => store.emit()); // let the drawer show the new sticker
     }
     if (next && artUrl(`place-${next.id}`) && before < WISHES_NEEDED && enough()) {

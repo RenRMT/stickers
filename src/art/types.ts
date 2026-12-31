@@ -28,7 +28,7 @@ export interface SceneDef {
   /** full background SVG markup in world units; `open`: the extended version */
   background: (open?: boolean) => string;
   stickers: StickerDef[];
-  /** the bigger version of the scene, opened by its secret wish */
+  /** the bigger version of the scene, shown once its first wish came true */
   extended?: {
     /** what is found there, for "You found ..." */
     place: string;

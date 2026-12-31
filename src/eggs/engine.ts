@@ -51,6 +51,8 @@ export interface EggDef {
   cast: [string, string];
   /** which of the two is shown while the wish is still hidden, if any */
   clue: 0 | 1 | null;
+  /** every smallest set of stickers that can make it come true, wherever they stand */
+  ways: string[][];
   /** stickers involved when the egg is active, or null */
   test(w: World): Geo[] | null;
   /** overlay SVG in world coordinates */
@@ -63,6 +65,11 @@ export interface EggDef {
 export type Size = (sid: string) => [number, number];
 export interface Demo { sid: string; x: number; y: number; f?: boolean }
 
+const list = (sel: Sel) => (typeof sel === 'string' ? [sel] : sel);
+const pairs = (a: Sel, b: Sel) => list(a).flatMap((x) => list(b).map((y) => [x, y]));
+/** Every choice of `n` from `from`. */
+const choose = (from: string[], n: number): string[][] =>
+  n <= 0 ? [[]] : from.flatMap((s, i) => choose(from.slice(i + 1), n - 1).map((rest) => [s, ...rest]));
 const first = (sel: Sel) => (typeof sel === 'string' ? sel : sel[0]);
 /** Stand stickers side by side on one floor line, `space` apart. */
 function row(size: Size, sids: string[], cx: number, by: number, space: number): Demo[] {
@@ -84,7 +91,7 @@ export class World {
     for (const g of all) this.by.set(g.p.sid, g);
   }
   pick(sel: Sel): Geo[] {
-    return (typeof sel === 'string' ? [sel] : sel).map((s) => this.by.get(s)).filter((g): g is Geo => !!g);
+    return list(sel).map((s) => this.by.get(s)).filter((g): g is Geo => !!g);
   }
 }
 
@@ -114,6 +121,7 @@ export function near(o: Base & { a: Sel; b: Sel; gap?: number; fx: (a: Geo, b: G
   const max = o.gap ?? 40;
   return {
     id: o.id, kind: 'near', title: o.title, hint: o.hint, cast: [first(o.a), first(o.b)], clue: o.clue ?? 0,
+    ways: pairs(o.a, o.b),
     test: (w) => bestPair(w.pick(o.a), w.pick(o.b), (a, b) => gap(a, b) <= max, gap),
     fx: ([a, b]) => o.fx(a, b),
     demo: (size, cx, by) => row(size, [first(o.a), first(o.b)], cx, by, 10),
@@ -133,6 +141,7 @@ export function facing(o: Base & { who: Sel; at: Sel; range?: number; mutual?: b
   const range = o.range ?? 320;
   return {
     id: o.id, kind: 'facing', title: o.title, hint: o.hint, cast: [first(o.who), first(o.at)], clue: o.clue ?? 0,
+    ways: pairs(o.who, o.at),
     test: (w) => bestPair(w.pick(o.who), w.pick(o.at),
       (a, b) => looksAt(a, b, range) && (!o.mutual || looksAt(b, a, range)), (a, b) => Math.abs(a.x - b.x)),
     fx: ([a, b]) => o.fx(a, b),
@@ -163,6 +172,7 @@ export function inside(o: Base & {
   };
   return {
     id: o.id, kind: 'inside', title: o.title, hint: o.hint, cast: [first(o.inner), first(o.box)],
+    ways: pairs(o.inner, o.box),
     // "someone" wants to go in: show where to, not who
     clue: o.clue ?? (typeof o.inner === 'string' || o.inner.length === 1 ? 0 : 1),
     test: (w) => bestPair(w.pick(o.inner), w.pick(o.box), ok, (a, b) => Math.hypot(a.x - b.x, a.y - b.y)),
@@ -189,6 +199,7 @@ export function group(o: Base & { members: string[]; min?: number; require?: str
   const order = [...need, ...o.members.filter((m) => !need.includes(m))];
   return {
     id: o.id, kind: 'group', title: o.title, hint: o.hint, cast: [order[0], order[1]], clue: o.clue ?? (need.length ? 0 : null),
+    ways: choose(order.slice(need.length), min - need.length).map((rest) => [...need, ...rest]),
     test: (w) => {
       const gs = w.pick(o.members);
       const seen = new Set<Geo>();

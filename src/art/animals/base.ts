@@ -2,6 +2,7 @@
 // species + outfit + hat + activity pose + held item.
 
 import type { StickerDef } from '../types';
+import { AVATAR_ID } from '../../world';
 import { C, E, G, INK, L, P, shade, tube } from './pen';
 import { HELD, type Part } from './items';
 import { BODIES, BODY_PATH, FACE, HATS, HELMET, NECK } from './outfits';
@@ -222,10 +223,10 @@ export function obj(id: string, name: string, svg: string, box: [number, number,
   return { id, name, svg, box, scale };
 }
 
-/** Objects that are somebody rather than something. */
-const CREATURES = new Set(['bake-bonus-ginger', 'camp-bonus-owl', 'gar-bee', 'gar-bonus-butterfly', 'hh-bat', 'hh-ghost', 'hh-bonus-ghostcat',
-  'mus-bonus-dino', 'pir-parrot', 'sea-jelly', 'sea-octopus', 'sea-bonus-turtle']);
-/** Does the sticker belong with the characters in the drawer, or with the things? */
-export const isCharacter = (d: StickerDef) => !!d.spec || CREATURES.has(d.id);
+/**
+ * Is it an animal that acts like a person? Every wish needs one, and they have their own part of the drawer. Robots
+ * and creatures like the bee, the bat and the ghost are things. The player's own sticker always counts.
+ */
+export const isCharacter = (d: StickerDef) => d.id === AVATAR_ID || (!!d.spec && d.spec.sp !== 'robot');
 
 export { shade };

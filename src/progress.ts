@@ -1,14 +1,19 @@
 // Progress in "My world": which wishes (easter eggs) came true, and which places are open.
-// Places open in the order of SCENES, event scenes by date (see events.ts), and the secret wish of a place makes it bigger. Everything else that unlocks is derived from this, see unlocks.ts.
+// Places open in the order of SCENES, event scenes by date (see events.ts), and the first wish that comes true in a place makes it bigger.
+// Everything else that unlocks is derived from this, see unlocks.ts.
 
 import { ALL_SCENES, EVENT_SCENES, SCENES } from './art/scenes';
 import { currentEvent, editionOf } from './events';
 import { REVIEW, START_SMALL } from './review';
 import type { Picture } from './art/iso';
 import type { SceneDef, StickerDef } from './art/types';
+import type { EggDef } from './eggs/engine';
+import { AVATAR_ID } from './world';
 
 /** Wishes that must come true in a place before the next one opens. */
 export const WISHES_NEEDED = 3;
+/** Wishes that must come true in a place before it shows its extended version. */
+export const WISHES_TO_EXTEND = 1;
 
 const KEY = 'stickers:v2:progress';
 
@@ -75,10 +80,11 @@ export function recordEggs(scene: SceneDef, ids: string[]) {
 /** Every wish came true, so the bonus sticker is available. */
 export const isComplete = (scene: SceneDef) => !!scene.eggs?.length && foundEggs(scene).size === scene.eggs.length;
 
-/** The last wish: a secret until the others came true, and the one that opens the extended scene. */
-export const secretWish = (scene: SceneDef) => scene.eggs?.at(-1);
 export const isExtended = (scene: SceneDef) =>
-  !!scene.extended && ((REVIEW && !START_SMALL) || foundEggs(scene).has(secretWish(scene)?.id ?? ''));
+  !!scene.extended && ((REVIEW && !START_SMALL) || foundEggs(scene).size >= WISHES_TO_EXTEND);
+
+/** The stickers that a place has right now. */
+const sheetOf = (scene: SceneDef) => [...scene.stickers, ...(isExtended(scene) ? scene.extended!.stickers : [])];
 
 /** A place as it looks right now: small or extended. */
 export interface Look { picture: Picture; background: string; stickers: StickerDef[] }
@@ -87,8 +93,14 @@ export function lookOf(scene: SceneDef): Look {
   return {
     picture: (more ?? scene).picture,
     background: scene.background(!!more),
-    stickers: [...scene.stickers, ...(more?.stickers ?? [])],
+    stickers: sheetOf(scene),
   };
+}
+
+/** Can this wish come true with the stickers that the place has right now? */
+export function isAvailable(scene: SceneDef, egg: EggDef) {
+  const sheet = new Set([AVATAR_ID, ...sheetOf(scene).map((d) => d.id)]);
+  return egg.ways.some((way) => way.every((sid) => sheet.has(sid)));
 }
 
 /** Can be visited in My world right now. */
