@@ -15,7 +15,7 @@ npm run preview
 For reviewing, these URL parameters open every place and save no progress (stickers you move are still saved):
 
 - `?demo` (for example `http://localhost:5173/?demo#/world/camp`) fills an empty scene with every sticker, in its extended version.
-- `?egg=<id>` (for example `http://localhost:5173/?egg=mallow#/world/camp`) sets up just the stickers that make one wish come true in an empty scene. With the id of a secret wish you see the scene extend.
+- `?egg=<id>` (for example `http://localhost:5173/?egg=mallow#/world/camp`) sets up just the stickers that make one wish come true in an empty scene. You also see the scene extend, as with every first wish.
 - `?all` only opens everything, extended versions included.
 - `?small` opens every place in its small version, without any wishes. `?demo&small` fills the small version.
 
@@ -71,11 +71,20 @@ In the world each sticker can be used once, like on a real sheet. In My creation
 
 ### My wishes
 
-Every place has four wishes that come true when stickers are arranged a certain way: two stickers close together, a character looking at something (turn them around if needed), a sticker in or on another one, and a group standing together. The ribbon at the top counts them, and tapping it shows them in pictures, with a riddle for each. Three wishes open the next place, so nobody gets stuck on one. The last one is a secret until the other three came true. All four unlock a bonus sticker. Undo and starting again don't take wishes away. The effects are drawn on top of the stickers, never block placement, and are included in the saved picture.
+Every place has four wishes that come true when stickers are arranged a certain way: two stickers close together, a character looking at something (turn them around if needed), a sticker in or on another one, and a group standing together. The ribbon at the top counts them, and tapping it shows them in pictures, with a riddle for each wish that can come true right now.
+
+- Two wishes use only stickers of the small scene, one only stickers that come with the extended scene, and one uses both.
+- The first wish opens the extended scene. Until then, the other two are a mystery.
+- Three wishes open the next place, so nobody gets stuck on one.
+- All four unlock a bonus sticker.
+- Every wish needs at least one character: an animal that acts like a person. The bee, the bat, the robots and the like are things.
+- A sticker takes part in at most one wish of its place. Only in My room, the player's own sticker is in all four, because there are no other characters.
+
+Undo and starting again don't take wishes away. The effects are drawn on top of the stickers, never block placement, and are included in the saved picture.
 
 ### Extended scenes
 
-Every place has a small and an extended version. The secret wish opens the extended one: the picture grows with a new area (a bakehouse, an attic, a crystal cave...) and the sheet gets the rest of the stickers. Placed stickers stay where they are. The extended version and its stickers are then also used in My creations, and their parts in the sticker maker.
+Every place has a small and an extended version. The first wish that comes true opens the extended one: the picture grows with a new area (a bakehouse, an attic, a crystal cave...) and the sheet gets the rest of the stickers. Placed stickers stay where they are. The extended version and its stickers are then also used in My creations, and their parts in the sticker maker.
 
 In the code, wishes are called easter eggs.
 
@@ -102,13 +111,13 @@ In the code, wishes are called easter eggs.
 - `src/avatar.ts`: the saved "My sticker".
 - `src/editor/`: stage rendering, pointer gestures, the sticker drawer and PNG export.
 - `src/state.ts`: placed stickers, undo/redo and persistence, for both modes (My creations is called `creative` in the code).
-- `src/eggs/`: easter eggs. `engine.ts` has the rule builders (`near`, `facing`, `inside`, `group`), `fx.ts` the overlay effects (speech bubbles, hearts, sparkles...), and `scenes.ts` the eggs of every scene. `src/art/bonus.ts` holds the bonus stickers, and `src/editor/eggs.ts` evaluates the eggs, draws the effects, and announces what they unlock. `cast` and `clue` in an egg are the two stickers that show it in pictures, and which of them is shown before it is found.
+- `src/eggs/`: easter eggs. `engine.ts` has the rule builders (`near`, `facing`, `inside`, `group`), `fx.ts` the overlay effects (speech bubbles, hearts, sparkles...), and `scenes.ts` the eggs of every scene. `src/art/bonus.ts` holds the bonus stickers, and `src/editor/eggs.ts` evaluates the eggs, draws the effects, and announces what they unlock. `ways` in an egg lists the sets of stickers that can make it come true. `cast` and `clue` are the two stickers that show it in pictures, and which of them is shown before it is found.
 
 ### Adding a scene
 
 Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Draw the background with `src/art/scenery.ts` inside `framed(picture, ...)`: `background(open)` returns the small or the extended version. `extended` holds the second picture, its name and the stickers it adds; leave it out if there is no bigger version. Make the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add it to `scenes` in `scenes/index.ts`, at the point where it should open, and add an entry with the same key to:
 
-- `EGGS` in `src/eggs/scenes.ts`: at least three, or the next place can't open. The last one is the secret and opens the extended version, so all of them must be possible with the stickers of the small version.
+- `EGGS` in `src/eggs/scenes.ts`: four, in the order and by the rules at the top of that file. `npm test` checks them. Each wish needs a character of its own, so make enough of them.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
 - `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`. Then make the phone version again: `convert island.webp -resize '1170x2239!' -quality 82 island-phone.webp` (ImageMagick). Until it has a spot, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
 

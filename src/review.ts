@@ -1,6 +1,7 @@
 /**
  * ?demo, ?egg=<id>, ?all and ?small open every place for reviewing, and save no progress. ?demo and ?all also show
- * the extended scenes; ?egg and ?small start without any wishes, so they show the small ones.
+ * the extended scenes; ?egg and ?small start without any wishes, so they show the small ones
+ * until one comes true.
  */
 const params = new URLSearchParams(location.search);
 export const REVIEW = ['demo', 'egg', 'all', 'small'].some((p) => params.has(p));
