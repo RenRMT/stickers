@@ -10,11 +10,15 @@ export const BODY_PATH = 'M46 74 C38 88 33 106 37 119 Q39 128 48 128 L73 128 Q82
 export interface Body {
   /** shirt / sleeve colour */
   top: string;
+  /** false: bare arms */
+  sleeves?: false;
   /** leg colour */
   legs?: string;
   shoes?: string;
   /** behind the body (backpacks, capes) */
   back?: string;
+  /** a long cape, behind the tail as well */
+  cape?: string;
   /** on top of the body */
   deco?: string;
   /** collar / scarf, drawn above the body but under the head */
@@ -41,6 +45,23 @@ const stitches = (c: string) => {
 const heart = (x: number, y: number, k: number, c: string) =>
   P(`M${x} ${y + 4 * k} q${-7 * k} ${-5 * k} ${-4 * k} ${-8.4 * k} q${2.4 * k} ${-2 * k} ${4 * k} ${0.8 * k} q${1.6 * k} ${-2.8 * k} ${4 * k} ${-0.8 * k} q${3 * k} ${3.4 * k} ${-4 * k} ${8.4 * k} Z`, c, { s: false });
 const scarf = (c: string) => tube('M42 80 Q60 92 78 80', c, 8) + R(64, 83, 9, 17, 3.5, c, { t: 'rotate(-12 68 90)' });
+
+/** coloured shirt with white hoops */
+const hoops = L('M26 88 Q60 93 96 88 M26 100 Q60 105 96 100 M26 112 Q60 117 96 112', CREAM, 5);
+/** trimmed top with stars all over */
+const starry = (trim: string) =>
+  L('M30 112 Q60 121 92 112', trim, 4) + L('M50 78 Q60 88 71 78', trim, 5) +
+  [[48, 100], [66, 96], [76, 105], [56, 108]].map(([x, y]) => star(x, y, 4.4, trim, { s: false })).join('');
+const longCape = (c: string) =>
+  P('M44 78 C30 92 24 112 20 128 Q30 134 42 128 L78 128 Q92 134 102 126 C96 110 90 92 76 78 Z', c) +
+  P('M76 78 C90 92 96 110 102 126 Q92 134 84 130 C84 110 82 92 72 80 Z', shade(c, -0.14), { s: false }) +
+  P('M44 78 C30 92 24 112 20 128 Q30 134 42 128 L78 128 Q92 134 102 126 C96 110 90 92 76 78 Z', 'none');
+const cardigan = (c: string): Body => ({
+  top: c, legs: '#8a6a55', shoes: BOOTS,
+  deco:
+    P('M50 72 Q60 96 60 132 M72 72 Q61 96 60 132', CREAM, { sw: 2 }) + P('M51 72 Q60 90 60.5 104 Q61 90 71 72 Z', CREAM, { s: false }) + hem(c) +
+    L('M50 72 Q60 96 60.5 122 M72 72 Q61 96 60.5 122', OUT, 2) + C(56.6, 104, 2, BRASS, { sw: 1.3 }) + C(56.8, 113, 2, BRASS, { sw: 1.3 }),
+});
 
 const ROBE = 'M46 74 C38 90 30 110 29.5 124 Q29.5 132 38 132.5 Q60 134 84 132.5 Q92 132 92 124 C91 108 82 90 74 74 Z';
 
@@ -176,6 +197,39 @@ export const BODIES: Record<string, (c?: string) => Body> = {
     deco: L('M28 87 L94 81 M28 98 L94 104 M28 114 L94 107 M28 121 L94 127', '#c9bea4', 2.2),
   }),
   bandage: (c = '#ffffff') => ({ top: c, legs: DENIM, deco: hem(c) + R(53.5, 104, 13, 12, 3.5, '#fffaf4', { sw: 1.8 }) + L('M60 107 v6 M57 110 h6', '#e78b84', 2.4) }),
+  cardigan: (c = '#7fae95') => cardigan(c),
+  waistcoat: (c = '#c6935f') => ({
+    top: '#fff3d6', legs: DENIM, shoes: BOOTS,
+    deco: P('M36 78 Q50 80 60 100 Q70 80 86 78 L94 134 H66 L60 124 L54 134 H26 Z', c, { sw: 2.2 }) + C(56, 108, 1.9, BRASS, { sw: 1.3 }) + C(56, 116, 1.9, BRASS, { sw: 1.3 }),
+  }),
+  jumper: (c = '#ec8f98') => ({ top: c, legs: DENIM, shoes: BOOTS, deco: hoops + hem(c) }),
+  stars: (c = '#fba4b2') => ({ top: c, deco: starry(CREAM) }),
+  starcape: (c = '#688fc6') => ({ top: c, legs: BLACK, shoes: BOOTS, deco: starry('#fbd677'), cape: longCape('#8370b8') }),
+  knight: () => ({
+    top: '#b9c4d6', legs: '#9aa6bd', shoes: '#8793aa',
+    deco: L('M38 92 Q60 100 84 92 M34 108 Q60 116 88 108', '#8793aa', 2) + P('M48 80 H74 V96 Q74 106 61 111 Q48 106 48 96 Z', '#688fc6', { sw: 2 }) + star(61, 93, 7, '#fbd677', { s: false }),
+    cape: longCape('#cb5d56'),
+  }),
+  ballet: (c = '#a9cbe8') => ({
+    top: c, shoes: c,
+    deco: L('M50 78 Q60 88 71 78', '#ffffff', 4),
+    neck:
+      P('M37 104 Q28 116 22 122 Q30 131 38 126 Q46 134 54 128 Q62 135 70 128 Q79 134 86 126 Q95 130 101 121 Q93 114 85 104 Q61 111 37 104 Z', shade(c, 0.85)) +
+      L('M44 110 L38 122 M54 112 L52 124 M66 112 L68 124 M77 110 L83 121', '#ccd0d4', 1.8),
+  }),
+  jersey: (c = '#cb5d56') => ({
+    top: c, sleeves: false, legs: c, shoes: CREAM,
+    deco:
+      L('M50 77 Q60 92 71 77 M40 78 Q36 100 31 128 M80 78 Q84 100 90 128', CREAM, 5) + tube('M54 98 H66 L59 116', CREAM, 3.8, 1.8),
+  }),
+  graduation: (c = '#5d6f8f') => ({ ...cardigan(c), legs: BLACK, cape: longCape(c) }),
+  backpack: (c = '#fbd677') => ({
+    top: c, legs: DENIM, shoes: BOOTS,
+    deco: hem(c) + tube('M45 72 Q40 92 42 116 M76 72 Q80 92 79 116', '#ec8f98', 5, 2),
+    back: G(
+      P('M30 82 Q28 74 42 74 L80 74 Q92 74 92 84 L96 116 Q96 126 84 126 L36 126 Q24 126 26 114 Z', '#ec8f98') +
+      P('M82 78 Q92 78 92 86 L96 116 Q96 125 86 125 Z', '#cb7b83'), 'translate(-5 0)'),
+  }),
   none: () => ({ top: '' }),
 };
 
@@ -190,9 +244,23 @@ const beanie = (c: string, brim: string) =>
 /** peaked cap with a dark band, for captains and conductors */
 const peaked = (crown: string, band: string, peak: string, badge: string) =>
   P('M34 30 Q34 14 62 14 Q90 14 90 30 Z', crown) + R(34, 24, 56, 8, 3, band) + P('M62 31 Q40 33 24 38 Q40 41 64 35 Z', peak) + badge;
+const DIVING = 'M34 12 Q59 3 84 12 Q90 14 89 21 Q87 31 77 31 Q68 31 64 26 Q60 22 56 26 Q51 31 42 31 Q31 31 30 21 Q29 14 34 12 Z';
 const petals = (x: number, y: number, c: string) =>
   Array.from({ length: 5 }, (_, i) => C(x + Math.sin((i * 72 * Math.PI) / 180) * 7, y - Math.cos((i * 72 * Math.PI) / 180) * 7, 5, c)).join('');
 const catEar = P('M27 24 C22 8 27 -4 32 -3 C39 -1 46 10 45 17 Z', '#7b6a86') + P('M31 17 C29 9 31 5 33 5 C36 6 39 11 39 14 Z', '#c3aecb', { s: false });
+
+/** hats that sit high on the head; drawn around x = 61 */
+const high = (svg: string) => G(svg, 'translate(-1 0)');
+const starCap = (c: string, trim: string) => high(
+  P('M34 20 C34 2 44 -5 61 -5 C78 -5 90 2 91 20 Q62 26 34 20 Z', c) + P('M34 20 Q22 18 16 24 Q26 31 46 25 Z', shade(c, -0.11)) +
+  C(61, -5, 2.6, trim, { sw: 1.8 }) + star(58, 9, 6.6, trim, { sw: 1.6 }));
+const bobble = (c: string) => high(
+  P('M30 24 C28 -2 46 -10 61 -10 C78 -10 94 -2 92 24 Q61 14 30 24 Z', c) + P('M27 26 Q27 15 35 14 Q61 5 87 14 Q95 15 95 26 Q61 14 27 26 Z', CREAM) +
+  L('M42 14 l-1 6 M52 11 l0 6 M62 10 v6 M72 11.4 l0 6 M81 13.4 l1 6', '#d1cbc2', 1.8) + C(61, -13, 7.6, CREAM));
+const sunHat = (c: string, band: string) => high(
+  E(61, 19, 48, 11, c) + P('M36 17 C36 -4 46 -9 61 -9 C76 -9 86 -4 86 17 Q61 25 36 17 Z', c) +
+  P('M36 17 L36 9 Q61 17 86 9 L86 17 Q61 25 36 17 Z', band, { sw: 1.8 }) + L('M46 0 l4 2 M58 -4 l4 2 M70 -1 l4 2', shade(c, -0.2), 1.6));
+const starBand = (c: string, trim: string) => high(tube('M25 33 Q61 15 97 33', c, 3.6, 2.2) + star(80, 20, 9, trim, { sw: 2.2 }));
 
 export const HATS: Record<string, string> = {
   safari: E(60, 33, 41, 7.5, '#d9c28e') + P('M31 33 Q30 15 60 13 Q90 15 89 33 Z', '#ebd9ad') + L('M33 27 Q60 22 87 27', '#a48354', 4),
@@ -226,19 +294,49 @@ export const HATS: Record<string, string> = {
   spiky: P('M28 36 L30 18 L38 26 L42 8 L50 22 L58 4 L64 20 L74 6 L76 22 L86 12 L88 28 L92 36 Q60 26 28 36 Z', '#4a4552'),
   ears: sym(catEar) + tube('M25 27 Q40 12 60 12 Q80 12 95 27', '#7b6a86', 4),
   hood: P('M18 60 C12 20 34 7 60 7 C86 7 108 20 102 60 C100 36 84 26 60 26 C36 26 20 36 18 60 Z', BLACK),
+  nightcap: high(
+    P('M34 21 C36 4 52 -8 72 -6 C92 -4 106 12 112 32 L106 34 C100 24 92 20 88 22 Q61 26 34 21 Z', '#8fb4d6') +
+    P('M33 21 L34 13 Q61 22 90 14 L89 23 Q61 30 33 21 Z', CREAM, { sw: 2 }) + C(109, 38, 7, CREAM, { sw: 2.2 })),
+  starcap: starCap('#688fc6', '#fbd677'),
+  starcapRed: starCap('#ec7f78', CREAM),
+  feather: high(
+    P('M30 22 C34 4 50 -2 66 -1 C86 0 98 8 96 21 Q80 14 62 17 Q44 20 30 22 Z', '#8f9bb3') + P('M30 22 Q18 22 14 17 Q30 12 48 13 Q44 20 30 22 Z', '#7e889e', { sw: 2 }) +
+    P('M78 6 C92 -2 100 -14 98 -24 C86 -20 76 -10 74 4 Z', '#fbd677', { sw: 2 }) + L('M78 4 Q88 -8 95 -19', '#c9ab5f', 1.5)),
+  grocer: high(
+    P('M28 24 Q61 6 94 24 Q90 32 80 28 Q61 20 42 28 Q32 32 28 24 Z', '#ec8f98', { sw: 2.4 }) + P('M36 21 Q36 0 61 -4 Q86 0 86 21 Q61 9 36 21 Z', CREAM) +
+    L('M50 0 Q46 8 47 14 M61 -4 V11 M72 0 Q76 8 75 14', '#d6d0c6', 1.8)),
+  bobble: bobble('#688fc6'),
+  bobbleOrange: bobble('#eaa159'),
+  sunhat: sunHat('#f3d592', '#ec8f98'),
+  sunhatTeal: sunHat('#efe0c0', '#6bc5b2'),
+  snorkel: high(
+    tube('M92 60 C104 56 106 40 104 14 L104 2', '#ec8f98', 4.6, 2.2) + L('M104 8 L104 0', OUT, 9) + L('M104 7 L104 1', '#fbd677', 4.6) + tube('M24 33 Q61 14 97 33', '#ec8f98', 3.8, 2.1) +
+    P(DIVING, '#d6f1f7', { sw: 6.4 }) + L(DIVING, '#ec8f98', 2.4) + L('M41 23 l7 -6 M70 23 l7 -6', '#ffffff', 2.8)),
+  headphonesBlue: high(tube('M22 50 C18 4 42 -6 61 -6 C82 -6 104 4 100 50', '#5d6f8f', 5.4, 2.55) + R(15, 38, 13, 27, 6, '#fbd677') + R(95, 38, 13, 27, 6, '#fbd677')),
+  labgoggles: high(
+    tube('M23 34 Q61 17 98 34', '#6bc5b2', 4.6, 2.2) +
+    [[46, 20], [73, 19]].map(([x, y]) => C(x, y, 11.5, '#d6f1f7', { sw: 7 }) + C(x, y, 11.5, 'none', { s: '#6bc5b2', sw: 2.6 }) + L(`M${x - 5} ${y + 3} l6 -7`, '#ffffff', 2.6)).join('')),
+  mortarboard: high(
+    P('M38 20 L38 8 Q61 0 84 8 L84 20 Q61 27 38 20 Z', '#505f7b') + P('M61 -16 L104 0 L61 14 L18 0 Z', '#5d6f8f') + tube('M61 -1 Q84 2 94 6 L95 22', '#fbd677', 2, 1.3) +
+    P('M91 20 h8 l1.6 12 h-11 Z', '#fbd677', { sw: 1.8 })),
+  starband: starBand('#fbd677', '#fff0c2'),
+  starbandOrange: starBand('#eaa159', '#fff0c2'),
+  starbandRed: starBand('#cb5d56', CREAM),
   helmetHard: P('M27 34 C27 14 43 8 60 8 C77 8 93 14 93 34 Z', '#fbd677') + R(21, 29, 78, 8, 4, '#eabc5b') + L('M60 9 V28', '#eabc5b', 3),
 };
 
 const LENS = '#5a4c55';
 
 /** Glasses: lenses drawn around 0,0 and put over each eye, with a bridge between them and an arm to the ear. */
-const eyewear = (far: string, near: string, farR: number, nearR: number, sw = 2.8) => ([fx, fy, nx, ny]: EyesAt) => {
+const eyewear = (far: string, near: string, farR: number, nearR: number, sw = 2.8, frame = OUT) => ([fx, fy, nx, ny]: EyesAt) => {
   const [l, r] = [fx + farR, nx - nearR];
   return (
-    L(`M${nx + nearR - 1} ${ny - 1} L98 ${ny - 6}`, OUT, 2.6) + G(far, `translate(${fx} ${fy})`) + G(near, `translate(${nx} ${ny})`) +
-    L(`M${l} ${fy - 1.5} Q${(l + r) / 2} ${(fy + ny) / 2 - 4.5} ${r} ${ny - 1.5}`, OUT, sw)
+    L(`M${nx + nearR - 1} ${ny - 1} L98 ${ny - 6}`, frame, 2.6) + G(far, `translate(${fx} ${fy})`) + G(near, `translate(${nx} ${ny})`) +
+    L(`M${l} ${fy - 1.5} Q${(l + r) / 2} ${(fy + ny) / 2 - 4.5} ${r} ${ny - 1.5}`, frame, sw)
   );
 };
+const roundGlasses = (c: string) =>
+  eyewear(C(0, 0, 9.6, '#ffffff', { fo: 0.28, s: c, sw: 3.2 }), C(0, 0, 11, '#ffffff', { fo: 0.28, s: c, sw: 3.2 }), 9.6, 11, 3, c);
 
 // Face accessories (drawn after face, before hat)
 export const FACE: Record<string, string | ((eyes: EyesAt) => string)> = {
@@ -248,6 +346,8 @@ export const FACE: Record<string, string | ((eyes: EyesAt) => string)> = {
     11.5, 13,
   ),
   glasses: eyewear(C(0, 0, 9.5, '#ffffff', { fo: 0.25, sw: 2.4 }), C(0, 0, 10.8, '#ffffff', { fo: 0.25, sw: 2.4 }), 9.4, 10.7, 2.4),
+  glassesBrown: roundGlasses('#8a5a3c'),
+  glassesBlue: roundGlasses('#5d6f8f'),
   mask: ([, fy, , ny]) =>
     G(
       tube('M80 1 H100', '#606b84', 4) + R(20, -11.5, 63.7, 22.5, 11, '#caecf1', { fo: 0.55 }) + L('M28 -4 l7 -3', '#ffffff', 3, { op: 0.85 }) + tube('M102 -33 V9', '#edbf78', 4.5),
@@ -269,6 +369,8 @@ export const FACE: Record<string, string | ((eyes: EyesAt) => string)> = {
 export const NECK: Record<string, string> = {
   scarf: scarf('#ee7773'),
   scarfBlue: scarf('#688fc6'),
+  scarfPink: scarf('#ec8f98'),
+  scarfYellow: scarf('#fbd677'),
   bowtie: P('M60 85 Q46 73 45 80 V90 Q46 97 60 85 Q74 73 75 80 V90 Q74 97 60 85 Z', '#df7c7f', { sw: 2.2 }) + R(56, 81, 8, 8, 3.5, '#ef9d9d', { sw: 1.8 }),
   // stands around the head, see `cone` in base.ts
   cone:

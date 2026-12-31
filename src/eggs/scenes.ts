@@ -285,6 +285,145 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
   ],
 
+  library: [
+    inside({
+      id: 'story', title: 'Story time', hint: 'The bunny knows a wonderful story. A storyteller needs a proper seat.',
+      inner: 'lib-bunny-story', box: 'lib-chair', at: 'feet', layer: 'above', zone: [0.08, 0.25, 0.92, 0.95],
+      fx: (bunny) => say(bunny, 'Once upon a time…') + sparkles(bunny),
+    }),
+    near({
+      id: 'lamp', title: 'One more page', hint: 'The sleepy sloth only dozes off next to a soft light.',
+      a: 'lib-sloth-pillow', b: 'lib-lamp',
+      fx: (sloth, lamp) => zzz(sloth) + sparkles(lamp),
+    }),
+    facing({
+      id: 'clue', title: 'The missing card', hint: 'The mouse detective is looking for a clue. Could it be in one of those little drawers?',
+      who: 'lib-mouse-detective', at: 'lib-cabinet',
+      fx: (mouse, cabinet) => say(mouse, 'Aha!') + sparkles(cabinet),
+    }),
+    group({
+      id: 'books', title: 'Back on the shelf', hint: 'The squirrel has picked far too many books. The owl librarian can help, with something on wheels.',
+      members: ['lib-squirrel-books', 'lib-owl-book', 'lib-cart'], require: ['lib-squirrel-books'],
+      fx: (gs) => say(pick(gs, 'lib-squirrel-books')!, 'Phew!') + hearts(pick(gs, 'lib-owl-book')!) + sparkles(pick(gs, 'lib-cart')!),
+    }),
+  ],
+
+  park: [
+    near({
+      id: 'castle', title: 'Master builder', hint: 'The hamster has a bucket and a trowel. What was it building?',
+      a: 'park-hamster-sand', b: 'park-castle',
+      fx: (hamster, castle) => say(hamster, 'Ta-da!') + sparkles(castle),
+    }),
+    inside({
+      id: 'slide', title: 'All the way down', hint: 'The dog with the ball wants to go up high, and then down very fast.',
+      inner: 'park-dog-ball', box: 'park-slide', at: 'feet', layer: 'above', zone: [0.02, 0.05, 0.95, 0.95],
+      fx: (dog) => say(dog, 'Wheee!') + sparkles(dog, '#ffffff', 4),
+    }),
+    group({
+      id: 'picnic', title: 'Picnic in the square', hint: 'The cow has packed a picnic for three. Who is hungry?',
+      members: ['park-cow-picnic', 'park-lion-icecream', 'park-duck-parasol', 'park-frog-net', 'park-pig-candy'], require: ['park-cow-picnic'], min: 3,
+      fx: (gs) => say(pick(gs, 'park-cow-picnic')!, 'Dig in!') + hearts(around(gs)),
+    }),
+    inside({
+      id: 'carousel', title: 'Round and round', hint: 'The monkey with the balloon would like to ride a horse.',
+      inner: 'park-monkey-balloon', box: 'park-carousel', at: 'feet', layer: 'above', zone: [0.08, 0.5, 0.92, 0.98],
+      fx: (monkey, carousel) => say(monkey, 'Giddy up!') + notes(carousel),
+    }),
+  ],
+
+  theater: [
+    inside({
+      id: 'seat', title: 'Best seat in the house', hint: 'The koala has a ticket for the show. Where can it sit down?',
+      inner: 'thea-koala-ticket', box: 'thea-seats', at: 'feet', layer: 'above', zone: [0.05, 0.1, 0.95, 0.95],
+      fx: (koala) => say(koala, 'So exciting!') + hearts(koala, 2),
+    }),
+    facing({
+      id: 'dance', title: 'Dance of the clouds', hint: 'The conductor lifts the baton. Now somebody has to dance like a cloud.',
+      who: 'thea-penguin-baton', at: 'thea-sheep-cloud',
+      fx: (penguin, sheep) => notes(penguin) + sparkles(sheep, '#ffffff'),
+    }),
+    near({
+      id: 'paint', title: 'Fresh paint', hint: 'The painter is not done yet. Some of the towers still need a coat of paint.',
+      a: 'thea-otter-painter', b: 'thea-castle',
+      fx: (otter, castle) => say(otter, 'Almost done!') + sparkles(castle),
+    }),
+    group({
+      id: 'rehearsal', title: 'Lights, action!', hint: 'The director wants to rehearse the big scene: a queen, and the knight who protects her.',
+      members: ['thea-redpanda-director', 'thea-cat-queen', 'thea-tiger-knight'], require: ['thea-redpanda-director'],
+      fx: (gs) => say(pick(gs, 'thea-redpanda-director')!, 'Action!') + hearts(pick(gs, 'thea-cat-queen')!) + sparkles(pick(gs, 'thea-tiger-knight')!),
+    }),
+  ],
+
+  beach: [
+    inside({
+      id: 'sunbathe', title: 'Beach day', hint: 'The cat in the sun hat has a cold drink. Now it wants to put its feet up.',
+      inner: 'beach-cat-juice', box: 'beach-chair', at: 'feet', layer: 'above', zone: [0.08, 0.1, 0.92, 0.95],
+      fx: (cat) => say(cat, 'Ahh...') + hearts(cat, 2),
+    }),
+    near({
+      id: 'shade', title: 'Just in time', hint: "The koala's shaved ice is melting. Quick, into the shade!",
+      a: 'beach-koala-ice', b: 'beach-parasol',
+      fx: (koala) => say(koala, 'Brrr, yum!') + sparkles(koala, '#bff3ff'),
+    }),
+    facing({
+      id: 'photo', title: 'Pretty in pink', hint: 'The elephant wants a photo of the bird that floats, but never flies.',
+      who: 'beach-elephant-photo', at: 'beach-flamingo', range: 400,
+      fx: (elephant, bird) => burst(bird.x, bird.y, bird.k) + say(elephant, 'Click!'),
+    }),
+    facing({
+      id: 'guard', title: 'Safe swimming', hint: 'The lifeguard keeps an eye on everyone who goes into the water. Who has a swim ring or a snorkel?',
+      who: 'beach-tiger-guard', at: ['beach-bunny-ring', 'beach-otter-snorkel'], range: 400,
+      fx: (tiger, swimmer) => say(tiger, 'Have fun!') + waterBubbles(swimmer),
+    }),
+  ],
+
+  grocery: [
+    near({
+      id: 'cart', title: 'A heavy load', hint: 'The raccoon can hardly carry all that shopping. What would help?',
+      a: 'shop-raccoon-bag', b: 'shop-cart',
+      fx: (raccoon, cart) => say(raccoon, 'Much better!') + sparkles(cart),
+    }),
+    group({
+      id: 'checkout', title: 'Next, please!', hint: 'The grocer is waiting at the checkout. Is anybody ready to pay?',
+      members: ['shop-bear-grocer', 'shop-checkout', 'shop-mouse-cheese', 'shop-panda-melon', 'shop-pig-eggs'], require: ['shop-bear-grocer', 'shop-checkout'], min: 3,
+      fx: (gs) => say(pick(gs, 'shop-bear-grocer')!, 'Next, please!') + rise(pick(gs, 'shop-checkout')!, [ICON.coin(), ICON.coin(), ICON.coin()]),
+    }),
+    near({
+      id: 'milk', title: 'Nice and cold', hint: 'The cow brought fresh milk. It has to stay cold, next to the ice cream.',
+      a: 'shop-cow-milk', b: 'shop-freezer',
+      fx: (cow, freezer) => say(cow, 'Brrr!') + sparkles(freezer, '#bff3ff'),
+    }),
+    facing({
+      id: 'list', title: 'The last thing on the list', hint: 'The squirrel has one thing left on its list. It is very big, and very cold.',
+      who: 'shop-squirrel-list', at: 'shop-icepop',
+      fx: (squirrel, pop) => say(squirrel, '', { icon: ICON.check() }) + sparkles(pop, '#bff3ff'),
+    }),
+  ],
+
+  school: [
+    facing({
+      id: 'lesson', title: 'First lesson', hint: 'The teacher has a pointer. Now there should be something to point at.',
+      who: 'school-deer-teacher', at: 'school-board',
+      fx: (deer, board) => say(deer, 'Who knows?') + sparkles(board),
+    }),
+    near({
+      id: 'science', title: 'It works!', hint: 'The raccoon with the flask needs a good place for its experiment.',
+      a: 'school-raccoon-lab', b: 'school-bench',
+      fx: (raccoon, bench) => say(raccoon, 'It works!') + rise(bench, ['#7ff0b8', '#c9b3ff', '#7ff0b8'].map((c) => `<circle r="8" fill="${c}" stroke="#3b2f2f" stroke-width="2"/>`), { spread: 0.25 }),
+    }),
+    facing({
+      id: 'hoop', title: 'Nothing but net', hint: 'The lion has the ball, and a very good aim.',
+      who: 'school-lion-ball', at: 'school-hoop',
+      fx: (lion, hoop) => say(lion, 'Score!') + sparkles(hoop),
+    }),
+    group({
+      id: 'graduation', title: 'Hats off!', hint: 'The fox has its diploma! Celebrate at the bleachers, with two friends from the schoolyard.',
+      members: ['school-fox-diploma', 'school-bleachers', 'school-redpanda-music', 'school-monkey-skate', 'school-cat-guitar', 'school-frog-track'],
+      require: ['school-fox-diploma', 'school-bleachers'], min: 4,
+      fx: (gs) => say(pick(gs, 'school-fox-diploma')!, 'We did it!') + confetti(gs),
+    }),
+  ],
+
   newyear: [
     near({
       id: 'cheers', title: 'Cheers!', hint: 'Two friends with a drink want to clink their cups.',

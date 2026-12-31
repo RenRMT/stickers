@@ -55,11 +55,18 @@ export const LEGS: Record<string, Legs> = {
 const STAND_FAR: Limb = { via: [37, 97], to: [35, 107] };
 const STAND_NEAR: Limb = { via: [84, 97], to: [86, 107] };
 const HOLD: [Limb, Limb] = [{ elbow: [33.5, 98], to: [48, 101] }, { via: [72, 100], to: [66, 102] }];
+/** Arms for paws beside the body. Every two of them make a pose, called after the far and the near paw: 'low-up'. */
+const FAR_ARMS: Record<string, Limb> = {
+  down: STAND_FAR, low: { via: [29, 97], to: [28, 110] }, out: { via: [33, 99], to: [21, 97] }, up: { via: [29, 95], to: [19, 82] },
+};
+const NEAR_ARMS: Record<string, Limb> = { down: STAND_NEAR, out: { via: [87, 99], to: [99, 97] }, up: { via: [91, 95], to: [101, 82] } };
 const CHEER: [Limb, Limb] = [{ via: [26, 92], to: [16, 74] }, { via: [96, 92], to: [106, 72] }];
 
 export const POSES: Record<string, PoseDef> = {
   stand: { far: STAND_FAR, near: STAND_NEAR },
   hold: { far: HOLD[0], near: HOLD[1], farFront: true },
+  /** both paws at the sides of something big */
+  front: { far: { elbow: [36.5, 101], to: [44, 107] }, near: { via: [92, 97], to: [76, 107] }, farFront: true },
   walkHold: { far: HOLD[0], near: HOLD[1], farFront: true, legs: LEGS.walk, lean: -3 },
   present: { far: { elbow: [33.5, 98], to: [39, 95] }, near: { via: [76, 106], to: [62, 97] }, farFront: true, eyes: 'happy' },
   hug: { far: { elbow: [33.5, 98], to: [48, 95] }, near: { via: [70, 100], to: [64, 96] }, farFront: true, tilt: -6, eyes: 'happy' },
@@ -109,6 +116,7 @@ export const POSES: Record<string, PoseDef> = {
   serve: { far: STAND_FAR, near: { via: [94, 98], to: [106, 84.5] }, legs: LEGS.walk, lean: -2 },
   cast: { far: { via: [38, 98], to: [30, 94] }, near: { via: [96, 92], to: [106, 76] }, farFront: true, lean: 4, mouth: 'open' },
   protest: { far: CHEER[0], near: { via: [94, 92], to: [105, 78] }, mouth: 'open' },
+  ...Object.fromEntries(Object.entries(FAR_ARMS).flatMap(([f, far]) => Object.entries(NEAR_ARMS).map(([n, near]) => [`${f}-${n}`, { far, near }]))),
 };
 
 export type Pose = keyof typeof POSES;
