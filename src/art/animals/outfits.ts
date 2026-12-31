@@ -2,6 +2,7 @@
 // The body is a pear, roughly x 35..86, y 74..128 in the 120-wide animal canvas. Decoration is
 // clipped to it, so hems and stripes can simply run past the sides.
 
+import { WHISKERS } from './features';
 import { C, CREAM, E, L, P, R, sparkle, star, sym, tube, G, OUT, shade } from './pen';
 
 export const BODY_PATH = 'M46 74 C38 88 33 106 37 119 Q39 128 48 128 L73 128 Q82 128 84 119 C87 106 82 88 74 74 Z';
@@ -246,7 +247,7 @@ export const FACE: Record<string, string> = {
   monocle: C(66, 54, 11, '#ffffff', { fo: 0.3, sw: 2.4 }) + L('M74 62 Q80 72 76 80', '#fbd677', 1.8),
   eyepatch: L('M23 37 L100 63', OUT, 2.2) + P('M55 48 Q66 43 78 48 Q79 62 67 64.5 Q56 62 55 48 Z', LENS),
   bandage: G(R(70.5, 29, 18, 9, 4.2, '#fff3e4', { sw: 2 }) + C(79.5, 33.5, 1.7, '#efb5a5', { s: false }), 'rotate(18 79.5 33.5)'),
-  whiskers: L('M33 62.5 l-6.5 -1 M33.5 66.5 l-6 1 M80 62.5 l12 -1.5 M80 67 l11 1.5', OUT, 1.4),
+  whiskers: L(WHISKERS, OUT, 1.5),
 };
 
 export const NECK: Record<string, string> = {

@@ -98,7 +98,8 @@ In the code, wishes are called easter eggs.
 - `src/art/scenery.ts`: the building kit of the scene backgrounds: walls, openings, slabs, steps, floors, trims, lights and landscape.
 - `src/art/animals/`: the chibi animal builder, drawn in a ¾ view facing left (Flip in the editor mirrors a sticker):
   - `pen.ts`: the character palette and drawing helpers. Characters use a softer brown outline than the scenery.
-  - `species.ts`: head shapes, ears, markings and faces.
+  - `features.ts`: the parts faces are made of: eyes, ears, muzzles, noses, mouths and bills.
+  - `species.ts`: head shapes, and what each species is made of: features, markings, tail and colours.
   - `poses.ts`: the activity rig: elbows and knees, lean, head tilt, crouch/jump/sit.
   - `held.ts`: item drawings. `items.ts` maps each item to an activity (e.g. `camera` means filming with the camera at the eye).
   - `outfits.ts`: bodies, hats, face and neck accessories.
