@@ -7,6 +7,7 @@ A web version of sticker activity sheets. Make your own character, explore a lit
 ```sh
 npm install
 npm run dev        # http://localhost:5173
+npm test           # what saves the player's work
 npm run build      # static site in dist/
 npm run preview
 ```

@@ -21,7 +21,8 @@ const HEART = `<svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true
   <path d="M30 38C6 24 11 6 21 6c6 0 9 6 9 6s3-6 9-6c10 0 15 18-9 32Z" fill="#f4a0ae" stroke="#5e4238" stroke-width="3.4" stroke-linejoin="round"/>
   <path d="M18 14q2-3 5-3" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>`;
 
-export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, signal: AbortSignal) {
+/** `reload` opens the page again, when another tab changed the scene. */
+export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, signal: AbortSignal, reload: () => void) {
   const creative = mode === 'creative';
   const me = avatarSticker() ?? (REVIEW ? sampleAvatar() : undefined);
   const groups = creative ? unlockedStickers() : [];
@@ -163,7 +164,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     openTab(t);
     t.focus();
   }, { signal });
-  attachGestures(stage, drawer, signal);
+  const finish = attachGestures(stage, drawer, signal);
 
   // --- buttons ---------------------------------------------------------------
   const btn = (act: string) => $<HTMLButtonElement>(`[data-act="${act}"]`);
@@ -196,6 +197,14 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     btn('out').disabled = stage.zoom <= 1;
   });
 
+  // the last save wins: carry on with it instead of saving over it
+  const catchUp = () => {
+    if (!document.hidden && !store.busy && store.stale) reload();
+  };
+  document.addEventListener('visibilitychange', catchUp, { signal });
+  window.addEventListener('pageshow', catchUp, { signal });
+  window.addEventListener('storage', catchUp, { signal });
+
   const savePicture = async () => {
     store.select(null);
     const b = btn('export');
@@ -220,8 +229,14 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     setKind(kind);
   };
   const acts: Record<string, () => unknown> = {
-    undo: () => store.undo(),
-    redo: () => store.redo(),
+    undo: () => {
+      finish();
+      store.undo();
+    },
+    redo: () => {
+      finish();
+      store.redo();
+    },
     in: () => stage.zoomBy(1.6),
     out: () => stage.zoomBy(1 / 1.6),
     flip: onSelected((id) => store.flip(id)),
@@ -254,8 +269,8 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
     if (ask.open) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
-    if (mod && k === 'z') { e.preventDefault(); return e.shiftKey ? store.redo() : store.undo(); }
-    if (mod && k === 'y') { e.preventDefault(); return store.redo(); }
+    if (mod && k === 'z') { e.preventDefault(); return e.shiftKey ? acts.redo() : acts.undo(); }
+    if (mod && k === 'y') { e.preventDefault(); return acts.redo(); }
     if (mod) return;
     if (e.key === '+' || e.key === '=') return acts.in();
     if (e.key === '-') return acts.out();

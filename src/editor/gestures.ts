@@ -30,7 +30,7 @@ type Mode =
   | { kind: 'pan'; pid: number; pt: Pt }
   | { kind: 'zoom'; a: number; b: number; d0: number; z0: number; pt: Pt };
 
-/** Dropping a sticker on the `drawer` puts it back. */
+/** Dropping a sticker on the `drawer` puts it back. Returns a function that finishes the gesture in progress. */
 export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortSignal) {
   const { svg, store } = stage;
   const pointers = new Map<number, Pt>();
@@ -53,7 +53,20 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
     }
     if (was.kind === 'handle' || was.kind === 'drag') store.end();
   };
-  signal.addEventListener('abort', () => stop());
+
+  let wheelTimer = 0;
+  /** Turns of the wheel shortly after each other are one change. */
+  const stopWheel = () => {
+    if (!wheelTimer) return;
+    clearTimeout(wheelTimer);
+    wheelTimer = 0;
+    store.end();
+  };
+  const finish = () => {
+    stopWheel();
+    stop();
+  };
+  signal.addEventListener('abort', finish);
 
   const startPan = (pid: number) => {
     const c = pointers.get(pid)!;
@@ -81,6 +94,7 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
     pointers.set(e.pointerId, at);
     svg.setPointerCapture(e.pointerId);
     e.preventDefault();
+    stopWheel();
 
     if (pointers.size === 2) {
       stop();
@@ -162,9 +176,9 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
   svg.addEventListener('pointerup', up, { signal });
   svg.addEventListener('pointercancel', up, { signal });
 
-  let wheelTimer = 0;
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (mode.kind === 'drag' || mode.kind === 'handle') return;
     const p = store.get(store.selected);
     if (e.ctrlKey || !p) { // ctrlKey: trackpad pinch
       const dy = Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : 1)));
@@ -177,6 +191,8 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
     else p.s = clampS(p.s * (e.deltaY > 0 ? 0.94 : 1.06));
     store.emit();
     clearTimeout(wheelTimer);
-    wheelTimer = window.setTimeout(() => store.end(), 300);
+    wheelTimer = window.setTimeout(stopWheel, 300);
   }, { signal, passive: false });
+
+  return finish;
 }

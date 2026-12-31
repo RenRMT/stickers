@@ -76,8 +76,21 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     onKind?.(kind);
   };
 
+  let drag: {
+    sid: string; pid: number; x0: number; y0: number; ghost?: HTMLDivElement; btn: HTMLButtonElement;
+    /** small stickers float this many pixels above a finger, so they stay visible */
+    lift: number;
+  } | null = null;
+
+  const removeGhost = () => {
+    drag?.ghost?.remove();
+    drag?.btn.classList.remove('lifting');
+    drag = null;
+  };
+
   /** Fill the drawer with these stickers. `fresh` ones just arrived: they wiggle, and reveal() scrolls to them. */
   const show = (list: StickerDef[], fresh: StickerDef[] = []) => {
+    removeGhost(); // the sticker being dragged may not be in the new list
     if (bonus) list = [...list, bonus];
     tray.innerHTML = list.map(slot).join('');
     slots = new Map([...el.querySelectorAll<HTMLButtonElement>('.slot')].map((b) => [b.dataset.sid!, b]));
@@ -110,18 +123,6 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
   const drop = (def: StickerDef) => {
     const { x, y } = stage.dropPoint();
     return store.add(def.id, x, y, def.scale);
-  };
-
-  let drag: {
-    sid: string; pid: number; x0: number; y0: number; ghost?: HTMLDivElement; btn: HTMLButtonElement;
-    /** small stickers float this many pixels above a finger, so they stay visible */
-    lift: number;
-  } | null = null;
-
-  const removeGhost = () => {
-    drag?.ghost?.remove();
-    drag?.btn.classList.remove('lifting');
-    drag = null;
   };
 
   const slotAt = (e: Event) => (e.target as Element).closest<HTMLButtonElement>('.slot');
@@ -175,8 +176,10 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     if (btn && e.detail === 0 && !special(btn.dataset.sid!)) store.select(drop(byId.get(btn.dataset.sid!)!));
   }, { signal });
 
-  // the browser took over (e.g. the drawer started scrolling)
-  el.addEventListener('pointercancel', removeGhost, { signal });
+  // the browser took over (e.g. the drawer started scrolling), or the finger was let go outside the drawer's reach
+  for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (e) => {
+    if (e.pointerId === drag?.pid) removeGhost();
+  }, { signal });
   signal.addEventListener('abort', removeGhost);
 
   return { show, reveal, setKind };
