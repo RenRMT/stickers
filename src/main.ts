@@ -50,10 +50,14 @@ function route() {
 }
 
 window.addEventListener('hashchange', route);
-// an event may have started or ended while the map was in the background, or another tab made progress
+/** Another tab made progress: show it on the map. The editor looks after itself. */
 const refreshMap = () => {
-  if (!document.hidden && app.querySelector('.world') && (syncProgress() || currentEvent() !== event)) route();
+  if (!document.hidden && app.querySelector('.town') && syncProgress()) route();
 };
-document.addEventListener('visibilitychange', refreshMap);
 window.addEventListener('storage', refreshMap);
+// an event may have started or ended while the map was in the background
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && app.querySelector('.world') && currentEvent() !== event) route();
+  else refreshMap();
+});
 route();
