@@ -5,7 +5,7 @@
 import { artUrl } from '../art/map';
 import type { SceneDef, StickerDef } from '../art/types';
 import { World, geo, type EggDef, type Geo, type Kind } from '../eggs/engine';
-import { WISHES_NEEDED, foundEggs, isAvailable, isExtended, nextScene, recordEggs } from '../progress';
+import { WISHES_NEEDED, foundEggs, isAvailable, isExtended, nextScene, recordEggs, wasOpened } from '../progress';
 import { object } from '../shelf';
 import type { SceneStore } from '../state';
 import { felt, icon, sewn } from '../ui';
@@ -40,7 +40,7 @@ export function mountEggs(
 
   const found = foundEggs(scene);
   const unlocked = () => found.size === eggs.length;
-  const next = nextScene(scene);
+  const next = nextScene(scene), nextWasOpen = !!next && wasOpened(next);
   const enough = () => found.size >= WISHES_NEEDED;
   /** a wish that needs stickers of the extended scene has no hint until that is there */
   const isLater = (e: EggDef) => !found.has(e.id) && !isAvailable(scene, e);
@@ -82,7 +82,7 @@ export function mountEggs(
     const count = (i: number): string => button(i < found.size, 28);
     const last = Array.from({ length: Math.max(0, eggs.length - WISHES_NEEDED) }, (_, i) => count(WISHES_NEEDED + i)).join('');
     const bonus = scene.bonus && (unlocked() ? thumb(scene.bonus) : mystery);
-    const told = `${more && !extended ? 'The first wish makes this place bigger. ' : ''}${next ? (enough() ? `${next.name} is open.` : 'Three wishes open the next place.') : ''} All four give a bonus sticker.`;
+    const told = `${more && !extended ? 'The first wish makes this place bigger. ' : ''}${next ? (nextWasOpen || enough() ? `${next.name} is open.` : 'Three wishes open the next place.') : ''} All four give a bonus sticker.`;
     card.innerHTML = `<svg class="tip" width="40" height="22" viewBox="0 0 40 22" aria-hidden="true"><path d="M2 22 20 3 38 22" fill="#fbe6c2" stroke="#5e4238" stroke-width="3" stroke-linejoin="round"/></svg>
       <div class="patch"><div class="scroll">${rows}
         <p class="riddle" aria-live="polite">${!chosen ? '' : isLater(chosen) ? 'First make another wish come true.' : found.has(chosen.id) ? chosen.title : chosen.hint}</p>
@@ -200,7 +200,7 @@ export function mountEggs(
         `All wishes came true! Your bonus sticker is ${scene.bonus.name}.`, 5000);
       queueMicrotask(() => store.emit()); // let the drawer show the new sticker
     }
-    if (next && artUrl(`place-${next.id}`) && before < WISHES_NEEDED && enough()) {
+    if (next && !nextWasOpen && artUrl(`place-${next.id}`) && before < WISHES_NEEDED && enough()) {
       tell(`<img src="${artUrl(`place-${next.id}`)}" alt=""><a class="tap" href="#/world" aria-label="${next.name} is open. Go to the map" title="Go to the map">${felt('go', 'green', 78)}</a>`,
         `${next.name} is open!`, 9000);
     }

@@ -1,7 +1,7 @@
 // The map of "My world". Tap an open place to go in; closed ones hide under a cloud,
 // which does nothing. The event island is under a cloud when there is no event.
 
-import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl, islandArt } from '../art/map';
+import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl, landArt } from '../art/map';
 import { SCENES as ALL } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
@@ -55,10 +55,6 @@ function player(s: SceneDef) {
   return `<g transform="translate(${x} ${spot.y + 98})"><g class="bob"><g transform="scale(${k})">${stickerInner(me)}</g></g></g>${star(s)}`;
 }
 
-/** On screens wider than the map, the sides of the painting fade into the sea around it. */
-const shores = `<linearGradient id="shore"><stop stop-color="#8fc9dc"/><stop offset="1" stop-color="#8fc9dc" stop-opacity="0"/></linearGradient>
-    <g class="shores"><rect width="16" height="${MAP_H}" fill="url(#shore)"/><rect width="16" height="${MAP_H}" fill="url(#shore)" transform="matrix(-1 0 0 1 ${MAP_W} 0)"/></g>`;
-
 /** Touch area of an open place. These lie on top of all the art, in the order in which the places open. */
 function target(s: SceneDef) {
   const [x, y, w, h] = spotOf(s).hit;
@@ -73,7 +69,7 @@ function quietIsland() {
   return art(`cloud-${no}`, x, y, w, w * CLOUD_RATIO, 'class="drift"');
 }
 
-/** Points up to the event island while that is out of view, because the map opens at the newest place. */
+/** Points down to the event island while that is out of view, because the map opens at the newest place. */
 const eventSign = (s: SceneDef) => `<button type="button" class="tap event-sign" aria-label="Go to ${s.name}" title="${s.name}"><span><img src="${artUrl(`place-${s.id}`)}" alt="" draggable="false"></span></button>`;
 
 function mapSvg(cleared: SceneDef[]) {
@@ -81,8 +77,8 @@ function mapSvg(cleared: SceneDef[]) {
   const open = places.filter(isOpen), next = SCENES.find((s) => !isOpen(s));
   const event = currentEvent();
   return `<svg class="town" viewBox="0 0 ${MAP_W} ${MAP_H}" role="group" aria-label="Map">
-    ${art(islandArt(), 0, 0, MAP_W, MAP_H)}${shores}
-    ${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
+    ${landArt()}
+    ${next ? building(next) : ''}${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
     ${open.map(building).join('')}${event ? building(event) : quietIsland()}
     ${cleared.map(clearing).join('')}
     <g class="signs">${open.map(counter).join('')}${player(newest())}${event ? counter(event) + star(event) : ''}</g>
@@ -116,8 +112,8 @@ function watchEvent(root: HTMLElement, main: HTMLElement, event: SceneDef, signa
     // the sign is about to disappear: keep the keyboard at the place it led to
     if (!away && document.activeElement === sign) place.focus({ preventScroll: true });
     sign.classList.toggle('away', away);
-  }, { root: main, threshold: 0.5 });
+  }, { root: main, rootMargin: '0px 0px -100px', threshold: 0.5 }); // the shelf covers the bottom
   watcher.observe(place.querySelector('.place')!);
   signal.addEventListener('abort', () => watcher.disconnect());
-  sign.addEventListener('click', () => main.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), { signal });
+  sign.addEventListener('click', () => main.scrollTo({ top: main.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), { signal });
 }

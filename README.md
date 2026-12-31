@@ -1,6 +1,6 @@
 # My sticker world
 
-A web version of sticker activity sheets. Make your own character, explore a little island that opens up place by place, and build scenes with every sticker you unlock. The characters and props are hand-coded SVG; the backgrounds of the scenes, the map and a few objects of the interface are image files.
+A web version of sticker activity sheets. Make your own character, explore a little island that opens up place by place, and build scenes with every sticker you unlock. The characters and props are hand-coded SVG; the backgrounds of the scenes and a few objects of the interface are image files.
 
 ## Run locally
 
@@ -36,8 +36,8 @@ A place without a spot on the map only shows up with these parameters.
 The game opens on a start menu, with a button to the map and one for the settings (still empty). The shelf at the bottom leads to all three: the mirror, the map and the easel.
 
 - **My sticker** (`#/my-sticker`): the player's own character. Whoever goes to a place without one makes it first.
-- **My world** (`#/world`): a map of an island. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
-  A small second island has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
+- **My world** (`#/world`): a map of islands. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
+  A small island at the bottom has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
 - **My creations** (`#/creative`): photos of the unlocked scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
 
 ## The interface
@@ -105,7 +105,7 @@ In the code, wishes are called easter eggs.
   - `base.ts`: puts it all together (`char()`, `obj()`).
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
 - `src/art/scenes/*.ts`: one file per scene, with its stickers for the small and the extended version. `backdrop.ts` draws the backgrounds, which are in `src/assets/scenes/`: `<id>-small.webp` and `<id>-big.webp`. The scenes are registered in `scenes/index.ts`, in the order in which they open.
-- `src/art/map.ts`: where everything is on the map. The pictures are in `src/assets/map/`: the island (`island-phone.webp` is the same picture for small screens), the clouds, and a sticker (`place-<id>.svg`) for each place.
+- `src/art/islands.ts`: which places are on which island of the map (`ISLANDS`), and the layout that follows from it. `ground.ts` draws the islands and the sea, and has their themes. `map.ts` puts it together with the pictures in `src/assets/map/`: the clouds, and a sticker (`place-<id>.svg`) for each place.
 - `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses. `tiles.ts` draws the pictures on the tiles, a few at a time.
 - `src/unlocks.ts`: which character parts and stickers can be used.
 - `src/avatar.ts`: the saved "My sticker".
@@ -119,15 +119,29 @@ Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Add its backgrounds
 
 - `EGGS` in `src/eggs/scenes.ts`: four, in the order and by the rules at the top of that file. `npm test` checks them. Each wish needs a character of its own, so make enough of them.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
-- `SPOTS` in `src/art/map.ts`: its place on the map. Also add `place-<id>.svg` to `src/assets/map/`, and paint the building on `island.webp`. Then make the phone version again: `convert island.webp -resize '1170x2239!' -quality 82 island-phone.webp` (ImageMagick). Until it has a spot, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
+- `ISLANDS` in `src/art/islands.ts`: its place on the map, see below. Also add `place-<id>.svg` to `src/assets/map/` (480×480, the middle of the floor at 240, 320). Until it is on an island, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
+
+### The map
+
+The map is made from `ISLANDS`, a list from the bottom up. Nothing on it is placed by hand.
+
+```ts
+{ places: ['igloo', 'whale', 'skating'], water: ['whale'], theme: 'snow' }
+```
+
+- An island grows with its `places`: two in a row, and an odd last one in the middle. Everything above it moves up. For a new island, add a line.
+- Places in `water` lie off the coast, at the end of a pier.
+- `theme` is a key of `THEMES` in `src/art/ground.ts`: the colours of the island, and what grows on it. Without one it is a meadow.
+- The places are in the same order as in `scenes/index.ts`, and My room is the first. The event island always lies below them and isn't in the list. `npm test` checks this.
+- A place can also be added to an island in the middle. Places that a player opened before stay open.
 
 ### Adding an event scene
 
 Make it like any other scene, with these differences:
 
 - Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
-- It needs no entry in `SPOTS`: all events share `EVENT_SPOT` in `src/art/map.ts`. Don't paint the building on `island.webp`; only add `place-<id>.svg`.
-- While an event is on, a sign at the top of the map shows its `place-<id>.svg` until the island is in view. Tapping it scrolls there.
+- It isn't in `ISLANDS`: all events share the event island at the bottom of the map. Only add `place-<id>.svg`. The theme of that island is in `EVENT_ISLAND` in `src/art/islands.ts`.
+- While an event is on, a sign at the bottom of the map shows its `place-<id>.svg` until the island is in view. Tapping it scrolls there.
 - Leave past events in the list. Without the scene, players lose its stickers and wishes.
 
 ### Adding an unlock

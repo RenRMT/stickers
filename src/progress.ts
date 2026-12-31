@@ -106,9 +106,11 @@ export function isAvailable(scene: SceneDef, egg: EggDef) {
 /** Can be visited in My world right now. */
 export const isOpen = (scene: SceneDef) =>
   REVIEW || (scene.event ? scene === currentEvent() : isReached(scene));
+/** It was open before. It stays open when an update adds a place that comes earlier. */
+export const wasOpened = (scene: SceneDef) => progress.seen.includes(scene.id) || progress.revealed.includes(scene.id);
 const isReached = (scene: SceneDef) =>
-  SCENES.slice(0, SCENES.indexOf(scene)).every((s) => foundEggs(s).size >= WISHES_NEEDED);
-/** The open places on the big island. */
+  wasOpened(scene) || SCENES.slice(0, SCENES.indexOf(scene)).every((s) => foundEggs(s).size >= WISHES_NEEDED);
+/** The open places, without the event. */
 export const openScenes = () => SCENES.filter(isOpen);
 /** Its stickers, their parts and its picture can be used. Whoever visited an event keeps them when it is over. */
 export const isUnlocked = (scene: SceneDef) => (scene.event ? REVIEW || isSeen(scene) : isOpen(scene));
