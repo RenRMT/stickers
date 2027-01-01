@@ -1,7 +1,7 @@
 // Things animals hold. Each is drawn around its grip point (0,0); see items.ts for how they
 // are held.
 
-import { C, CREAM, E, G, INK, L, OUT, P, R, tube, dots, eye, ovals } from '../objects/props/parts';
+import { C, CREAM, E, G, INK, L, OUT, P, R, clip, dots, eye, outline, ovals, tube } from '../objects/props/parts';
 import { star } from './pen';
 
 /** The sparkler's star: long and short points by turns. */
@@ -400,4 +400,61 @@ export const ART: Record<string, string> = {
   waterbottle: P('M-8 -24 H8 V12 Q0 16 -8 12 Z', '#9fd8e6') + R(-6, -33, 12, 9, 2.6, '#ec8f98', { sw: 2.2 }) + R(-8, -12, 16, 12, 0, CREAM, { sw: 1.6 }),
   diploma:
     G(R(-20, -8, 38, 16, 0, '#fff3dc') + E(18, 0, 4.4, 8, '#f0dbb4', { sw: 2.2 }) + L('M-4 -8 V8', '#ec8f98', 5.6) + P('M-4 6 L-10 20 L-4 16 L2 20 Z', '#ec8f98', { sw: 1.8 }), 'rotate(-24)'),
+  // --- second-hand shop
+  pricetag:
+    tube('M0 2 Q-3 -6 2 -12', CREAM, 2, 1.5) +
+    G(
+      P('M0 -2 L11 7 V31 Q11 35 7 35 H-7 Q-11 35 -11 31 V7Z', '#fff3dc') + C(0, 6, 2.6, '#e9777d', { sw: 1.5 }) +
+      G(P('M0 6.6 C-6.8 2.4 -3.4 -2.4 0 1.4 C3.4 -2.4 6.8 2.4 0 6.6 Z', '#ee7f86', { s: false }), 'translate(0 18) scale(1.25) translate(0 -2)') +
+      L('M-5 28h10', '#c4b5a5', 2.2), 'translate(17 -38) rotate(18)'),
+  handmirror:
+    G(
+      tube('M0 6 V-10', '#efcb84', 5) + E(0, -22, 12, 14.5, '#efcb84') + E(0, -22, 8.4, 10.8, '#dff0f3', { sw: 1.5 }) +
+      L('M-4 -24 q1 -5 4.5 -6', '#ffffff', 2.4) +
+      G(P('M0 6.6 C-6.8 2.4 -3.4 -2.4 0 1.4 C3.4 -2.4 6.8 2.4 0 6.6 Z', '#e9777d', { s: false }), 'translate(0 -37) scale(0.9) translate(0 -2)'), 'translate(6 0) rotate(30)'),
+  record:
+    G(
+      C(7, -15, 15, '#6b5b6e') + C(7, -15, 10.5, 'none', { s: '#8d7b90', sw: 1.5 }) + C(7, -15, 5.4, '#f0a24f', { sw: 1.4 }) +
+      C(7, -15, 1.4, CREAM, { s: false }) + P('M-20 -30 H6 V0 Q6 3 3 3 H-17 Q-20 3 -20 0Z', '#8fbcb6') + L('M-16 -2 H1', CREAM, 2.6) +
+      P('M-1 -27.2L0.9 -23.6L4.9 -22.9L2.1 -20L2.6 -16L-1 -17.8L-4.6 -16L-4.1 -20L-6.9 -22.9L-2.9 -23.6Z', '#fbd677', { sw: 1.5 }), 'translate(10 12)'),
+  lamp:
+    G(
+      P('M-8 8 Q-8 3 0 3 Q8 3 8 8Z', '#c6935f') + tube('M0 4 V-16', '#f3cd7a', 3.4, 2.3) + P('M-9 -36 H9 L16 -14 Q0 -9 -16 -14Z', '#f2a3ae') +
+      L('M-14.6 -18 Q0 -13 14.6 -18', CREAM, 3) + L('M-4 -35 L-7 -13 M4 -35 L7 -13', '#d5818f', 1.5), 'translate(8 6)'),
+  boots:
+    G(
+      P('M-7 -25 H6 V-8 Q17 -8 17 1 Q17 4 14 4 H-7Z', '#e0726a') + L('M-6 -20H5', '#f3c4ba', 3.6) + L('M-6 2H15', '#c0665e', 2), 'translate(-3 22)') +
+    G(
+      P('M-7 -25 H6 V-8 Q17 -8 17 1 Q17 4 14 4 H-7Z', '#e9857a') + L('M-6 -20H5', '#f6cbc1', 3.6) + L('M-6 2H15', '#c6746a', 2), 'translate(6 27)') +
+    tube('M-6 -2 Q0 4 8 2', CREAM, 2, 1.5),
+  teapot:
+    G(
+      P('M14 -14 Q25 -18 23 -28 L30 -28 Q31 -11 14 -5Z', '#8fb4e0') + tube('M-14 -18 Q-27 -18 -25 -9 Q-23 -3 -12 -5', '#8fb4e0', 3, 2.25) +
+      P('M-11 2 Q-19 -6 -16 -15 Q-12 -24 0 -24 Q12 -24 16 -15 Q19 -6 11 2Z', '#8fb4e0') + L('M-16.5 -8 Q0 -2 16.5 -8', CREAM, 4) +
+      E(0, -24, 8.5, 3, '#bdd3ec', { sw: 2 }) + C(0, -28.5, 3.4, '#f3cd7a', { sw: 2 }), 'translate(0 9) scale(.95)'),
+  rabbit:
+    G(
+      P('M-7 -19 C-13 -34 -9 -42 -5 -41 C-1 -40 -1 -30 -2 -20Z', '#cbb4e6', { sw: 2.2 }) +
+      P('M7 -19 C14 -30 19 -32 19 -27 C19 -22 12 -16 4 -16Z', '#cbb4e6', { sw: 2.2 }) + P('M-10 2 Q-13 20 -6 21 H6 Q13 20 10 2Z', '#cbb4e6') +
+      E(0, -9, 14, 12.5, '#cbb4e6') + E(0, -5, 6, 4, '#fff3e2', { s: false }) + E(-6, -11, 3, 3.2, '#fbd677', { s: INK, sw: 1.4 }) +
+      L('M-7 -11h2', INK, 1.2) + E(6, -11, 2, 2.5, INK, { s: false }) + E(0, -7, 1.6, 1.2, '#e9777d', { s: false }) +
+      L('M-2.5 -4 Q0 -2 2.5 -4', INK, 1.4) +
+      G(
+        P('M-4.0 -4.0 h8 v8 h-8Z', '#fbd677', { sw: 1.5 }) + L('M-2.2 -2.0 v4 M2.2 -2.0 v4', CREAM, 1.2, { dash: '1.6 2' }), 'translate(4 11) rotate(-8)'), 'translate(0 6) scale(.78)'),
+  alarmclock:
+    G(
+      tube('M-9 11 l-5 6 M9 11 l5 6', '#f3cd7a', 2.2, 1.9) + E(-9, -16, 6.5, 5.5, '#f3cd7a') + E(9, -16, 6.5, 5.5, '#f3cd7a') +
+      C(0, 0, 16, '#e9877e') + C(0, 0, 11, CREAM, { sw: 1.6 }) + L('M0 -6.5V0H4.5', INK, 2.2) +
+      G(P('M0 6.6 C-6.8 2.4 -3.4 -2.4 0 1.4 C3.4 -2.4 6.8 2.4 0 6.6 Z', '#e9777d', { s: false }), 'translate(0 5) scale(0.5) translate(0 -2)'), 'translate(0 -2)'),
+  knitting:
+    tube('M-4 -6 L-14 -20 M6 -6 L15 -20', '#e3bd90', 2.8, 1.6) + C(-14.5, -21, 3, '#e9777d', { sw: 1.6 }) +
+    C(15.5, -21, 3, '#e9777d', { sw: 1.6 }) + P('M-13 -8 H13 V17 Q9 21 6 17 Q3 21 0 17 Q-3 21 -6 17 Q-9 21 -13 17Z', '#8fc7c0') +
+    L('M-12 -1H12M-12 11H12', CREAM, 3.6) + L('M-9 4l2.4 2.4l2.4 -2.4M-2 4l2.4 2.4l2.4 -2.4M5 4l2.4 2.4l2.4 -2.4', '#5f9c94', 1.5),
+  snowglobe:
+    C(0, -9, 15, '#e8f4f6') +
+    clip('held-snowglobe', outline('M-13 -2 Q0 -7 13 -2 L10 9 H-10Z'), P('M-16 -2 Q0 -8 16 -2 V12 H-16Z', '#fffdf8', { s: false })) +
+    P('M0 -19 L6 -9 H3 L8 -2 H-8 L-3 -9 H-6Z', '#7fb59a', { sw: 1.6 }) + L('M-10 -14 q2 -6 7 -7', '#ffffff', 2.4) +
+    C(9, -12, 1.3, '#ffffff', { s: '#aea09c', sw: 0.5 }) + C(8, -4, 1.3, '#ffffff', { s: '#aea09c', sw: 0.5 }) +
+    C(-8, -7, 1.3, '#ffffff', { s: '#aea09c', sw: 0.5 }) + P('M-13 5 Q0 1 13 5 L15 12 Q0 16 -15 12Z', '#c98a6a') +
+    L('M-9 9 Q0 6.5 9 9', '#f3cd7a', 2),
 };

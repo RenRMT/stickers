@@ -15,6 +15,7 @@ import { wishingStar } from './objects/props/newyear';
 import { duckFamily } from './objects/props/park';
 import { clubRobot } from './objects/props/school';
 import { puppetDragon } from './objects/props/theater';
+import { oddSock } from './objects/props/thrift';
 import { seaTurtle } from './objects/props/underwater';
 
 /** Gold star with rounded points. */
@@ -41,6 +42,7 @@ export const BONUS = {
   concert: char('rock-bonus-legend', 'Rock legend elephant', { sp: 'elephant', body: 'leather', face: 'sunglasses', held: 'guitar', mouth: 'open', extra: shine }),
   garden: obj('gar-bonus-butterfly', 'Butterfly', butterfly(), [-1, -8, 122, 143], 0.45),
   haunted: obj('hh-bonus-ghostcat', 'Ghost cat', ghostCat(), [1, 2, 121, 124], 0.6),
+  thrift: obj('thrift-bonus-sock', 'Odd sock friend', oddSock(), [0, 0, 220, 270], 0.45),
   library: obj('lib-bonus-worm', 'Bookworm', bookworm(), [-108, -106, 268, 280], 0.6),
   park: obj('park-bonus-ducks', 'Duck family', duckFamily(), [-140, -75, 320, 112], 0.56),
   theater: obj('thea-bonus-dragon', 'Puppet dragon', puppetDragon(), [-122, -156, 289, 226], 0.7),

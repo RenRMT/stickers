@@ -260,6 +260,30 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
   ],
 
+  thrift: [
+    inside({
+      id: 'tea', title: 'Tea time', hint: 'The mouse has a pot of tea. Now it would like the best chair in the shop.',
+      inner: 'thrift-mouse-teapot', box: 'thrift-armchair', at: 'feet', layer: 'above', zone: [0.08, 0.25, 0.92, 0.95],
+      fx: (mouse) => say(mouse, 'So comfy!') + steam(mouse),
+    }),
+    near({
+      id: 'open', title: 'Open for business', hint: 'The shopkeeper has a price tag ready. Where do the customers go?',
+      a: 'thrift-hedgehog-pricetag', b: 'thrift-counter',
+      fx: (hedgehog, counter) => say(hedgehog, 'Welcome!') + sparkles(counter),
+    }),
+    facing({
+      id: 'mended', title: 'Good as new', hint: 'The rabbit has a new patch. The bear wants to see where it was sewn on.',
+      who: 'thrift-bear-rabbit', at: 'thrift-sewingtable',
+      fx: (bear, table) => say(bear, 'Thank you!') + hearts(bear, 2) + sparkles(table),
+    }),
+    group({
+      id: 'record', title: 'Golden oldie', hint: 'The fox found an old record. Play it for two friends from the shop.',
+      members: ['thrift-fox-record', 'thrift-gramophone', 'thrift-raccoon-lamp', 'thrift-elephant-alarmclock', 'thrift-duck-boots', 'thrift-cat-hat'],
+      require: ['thrift-fox-record', 'thrift-gramophone'], min: 4,
+      fx: (gs) => say(pick(gs, 'thrift-fox-record')!, 'I love this song!') + notes(pick(gs, 'thrift-gramophone')!),
+    }),
+  ],
+
   haunted: [
     near({
       id: 'brew', title: 'Potion class', hint: "The frog's potion needs a cauldron.",

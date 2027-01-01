@@ -19,20 +19,22 @@ import { park } from './park';
 import { pirate } from './pirate';
 import { school } from './school';
 import { theater } from './theater';
+import { thrift } from './thrift';
 import { train } from './train';
 import { underwater } from './underwater';
 import { vet } from './vet';
 
 /** In the order in which they open in My world. */
 const scenes = {
-  myroom, garden, bakery, train, vet, museum, camp, concert, pirate, underwater, haunted,
+  myroom, garden, bakery, train, vet, museum, camp, concert, pirate, underwater, thrift,
   library, park, theater, beach, grocery, school,
 };
 
 /** Scenes that take turns on the event island, and when. If periods overlap, the first one is there. */
-const events = { newyear };
+const events = { newyear, haunted };
 const PERIODS: Record<keyof typeof events, Period> = {
-  newyear: { from: '12-28', until: '01-05' },
+  newyear: { from: '12-28', until: '01-05', theme: 'snow' },
+  haunted: { from: '10-27', until: '11-02', theme: 'autumn' },
 };
 
 const complete = (key: string, s: SceneDef): SceneDef => ({ ...s, eggs: EGGS[key], bonus: BONUS[key as keyof typeof BONUS] });

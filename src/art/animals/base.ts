@@ -6,7 +6,7 @@ import { AVATAR_ID } from '../../world';
 import { C, E, G, INK, L, P, shade, tube } from './pen';
 import { eyes, mouth, type EyesKind, type MouthKind } from './features';
 import { HELD, type Part } from './items';
-import { BODIES, BODY_PATH, FACE, HATS, HELMET, NECK } from './outfits';
+import { BODIES, BODY_PATH, FACE, HATS, HELMET, MENDS, NECK } from './outfits';
 import { LEGS, POSES, type Legs, type Limb, type Pose, type Pt } from './poses';
 import { HEADS, SPECIES, union } from './species';
 
@@ -14,6 +14,10 @@ export interface AnimalSpec {
   sp: keyof typeof SPECIES | string;
   /** body key, optionally with colour: 'tee' or ['tee', '#ff0'] */
   body?: string | [string, string];
+  /** the outfit has a patch, see MENDS */
+  mend?: boolean;
+  /** without the shoes of the outfit */
+  barefoot?: boolean;
   hat?: string;
   face?: string;
   neck?: string;
@@ -92,7 +96,7 @@ export function animal(a: AnimalSpec): string {
   const limb = sp.limb ?? fur;
   const sleeve = body.sleeves === false ? limb : body.top || limb;
   const legC = body.legs || limb;
-  const feet = body.shoes || sp.feet || legC;
+  const feet = (!a.barefoot && body.shoes) || sp.feet || (a.barefoot ? limb : legC);
 
   // torso-space -> canvas
   const up = (p: Pt): Pt => {
@@ -142,6 +146,7 @@ export function animal(a: AnimalSpec): string {
     const shadow = P('M77 70 C81 90 84 112 74 130 L94 130 L94 70 Z', shade(torso, -0.09), { s: false });
     upper += G(shadow + front, undefined, 'clip-path="url(#bodyclip)"') + P(BODY_PATH, 'none');
   }
+  if (a.mend) upper += MENDS[bk] ?? '';
   // a vet cone goes over the shoulders but behind the head
   const cone = a.neck === 'cone';
   upper += G((body.neck ?? '') + (a.neck && !cone ? NECK[a.neck] ?? '' : ''), DECO_T);

@@ -38,7 +38,7 @@ The game opens on a start menu, with a button to the map and one for the setting
 - **My sticker** (`#/my-sticker`): the player's own character. Whoever goes to a place without one makes it first.
 - **My world** (`#/world`): a map of islands. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
   A hot air balloon floats by the newest place, to show where the player is. Tap it to go into its basket, where for now there is only the player's own sticker.
-  A small island at the bottom has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
+  A small island at the bottom has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5, and My haunted house from October 27 through November 2. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
 - **My creations** (`#/creative`): photos of the unlocked scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
 
 ## The interface
@@ -140,8 +140,8 @@ The map is made from `ISLANDS`, a list from the bottom up. Nothing on it is plac
 
 Make it like any other scene, with these differences:
 
-- Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
-- It isn't in `ISLANDS`: all events share the event island at the bottom of the map. Only add `place-<id>.svg`. The theme of that island is in `EVENT_ISLAND` in `src/art/islands.ts`.
+- Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05', theme: 'snow' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
+- It isn't in `ISLANDS`: all events share the event island at the bottom of the map. Only add `place-<id>.svg`. `theme` in its period is how the island looks on those days, one of `THEMES` in `ground.ts`. Between events it has the theme of `EVENT_ISLAND` in `src/art/islands.ts`.
 - While an event is on, a sign at the bottom of the map shows its `place-<id>.svg` until the island is in view. Tapping it scrolls there.
 - Leave past events in the list. Without the scene, players lose its stickers and wishes.
 

@@ -80,7 +80,7 @@ function mapSvg(cleared: SceneDef[]) {
   const open = places.filter(isOpen), next = SCENES.find((s) => !isOpen(s));
   const event = currentEvent();
   return `<svg class="town" viewBox="0 0 ${MAP_W} ${MAP_H}" role="group" aria-label="Map">
-    ${landArt()}
+    ${landArt(event?.event!.theme)}
     ${next ? building(next) : ''}${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
     ${open.map(building).join('')}${event ? building(event) : quietIsland()}
     ${cleared.map(clearing).join('')}
