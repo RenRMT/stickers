@@ -7,7 +7,7 @@ import { BALLOON_SIZE, ISLANDS, MAP_W, layout } from './islands';
 
 /** Asset urls by file name, without the extension. */
 const ART = Object.fromEntries(
-  Object.entries(import.meta.glob<string>(['../assets/map/*.{svg,webp}', '!../assets/map/balloon.svg'], { eager: true, query: '?url', import: 'default' }))
+  Object.entries(import.meta.glob<string>(['../assets/map/*.{svg,webp}', '!../assets/map/{balloon,new-star}.svg'], { eager: true, query: '?url', import: 'default' }))
     .map(([path, url]) => [path.replace(/^.*\/|\.\w+$/g, ''), url]),
 );
 

@@ -83,6 +83,13 @@ test('the list of islands makes sense', () => {
   }
 });
 
+// also those that no island uses yet
+test.each(Object.entries(THEMES))('the %s theme has all its scenery, and can be drawn', (theme, { decorations, parasols }) => {
+  const files = Object.keys(import.meta.glob('../src/assets/map/scenery/*.svg')).map((path) => path.replace(/^.*\/|\.svg$/g, ''));
+  for (const name of [...decorations.flatMap(([names]) => names), ...parasols]) expect(files).toContain(name);
+  layout([{ ...make('a', 5, [4]), theme }]).grounds.forEach((g, i) => expect(islandSvg(g, i)).not.toMatch(/NaN|undefined|Infinity/));
+});
+
 test('the balloon is no place: it has a picture, but no wishes and no spot of its own', () => {
   expect(backdropUrl(BALLOON.id, 'small')).toBeTruthy();
   expect(ALL_SCENES).not.toContain(BALLOON);

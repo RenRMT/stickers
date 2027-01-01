@@ -68,7 +68,7 @@ const STEP = 14;
 /** Grass behind and in front of the outer pads. */
 const BEHIND = 64, BEFORE = 54;
 /** Between the grass of two islands: beach, shallow water and sea. */
-export const SEA_GAP = 92;
+export const SEA_GAP = 106;
 /** Above the last island, for its roofs, and below the event island. */
 const ABOVE = 64, BELOW = 58;
 
@@ -81,19 +81,19 @@ function ground({ places, water = [], theme }: Island, bottom: number, event = f
     const back = rows.length % 2 === 1, xs = back ? [RIGHT, LEFT] : [LEFT, RIGHT];
     if (row.length === 1 && !wet[0]) {
       pads.push({ x: MIDDLE, y: y - (i ? STEP / 2 : 0), water: false });
-      rows.push({ y, left: event ? 84 : 54, right: MAP_W - (event ? 84 : 54) });
+      rows.push({ y, left: 66, right: MAP_W - 66 });
       continue;
     }
     row.forEach((_, k) => pads.push({ x: xs[k], y: y - k * STEP, water: wet[k] }));
     const inWater = (x: number) => wet.some((w, k) => w && xs[k] === x);
-    rows.push({ y: y - STEP / 2, left: inWater(LEFT) ? 184 : 28, right: MAP_W - (inWater(RIGHT) ? 184 : 28) });
+    rows.push({ y: y - STEP / 2, left: inWater(LEFT) ? 184 : 44, right: MAP_W - (inWater(RIGHT) ? 184 : 44) });
   }
   return { pads, rows, top: Math.min(...pads.map((p) => p.y)) - BEHIND, bottom, theme, event };
 }
 
 const spot = ({ x: px, y: py }: Pad, i: number): Spot => {
   const x = px - FLOOR.x, y = py - FLOOR.y;
-  return { x, y, hit: [x + 20, y + 14, PLACE - 40, 118], cloud: [(i % 4) + 1, x + 4, y + 20, 148] };
+  return { x, y, hit: [x + 20, y + 14, PLACE - 40, 118], cloud: [(i % 4) + 1, x + 4, y + 23, 148] };
 };
 
 /** Size of the balloon sticker (square). */
