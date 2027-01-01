@@ -35,11 +35,17 @@ A place without a spot on the map only shows up with these parameters.
 
 The game opens on a start menu, with a button to the map and one for the settings (still empty). The shelf at the bottom leads to all three: the mirror, the map and the easel.
 
-- **My sticker** (`#/my-sticker`): the player's own character. Whoever goes to a place without one makes it first.
+- **My sticker** (`#/my-sticker`): the player's own character, made during the [tutorial](#the-tutorial).
 - **My world** (`#/world`): a map of islands. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
   A hot air balloon floats by the newest place, to show where the player is. Tap it to go into its basket, where for now there is only the player's own sticker.
   A small island at the bottom has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5, and My haunted house from October 27 through November 2. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
 - **My creations** (`#/creative`): photos of the unlocked scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
+
+### The tutorial
+
+A new game opens in My room, and a felt hand shows what to do: put the mirror in the room, which opens My sticker, make a sticker, and make three wishes come true. The first one shows the bigger room, and the third one opens the next place. Then the balloon appears behind the glass roof, and flies the player to the map, where the tutorial ends. The button to My world is there too. Until then, the other features can't be opened. The fast-forward button skips the rest, after asking, and goes to the map.
+
+The hand never blocks anything and waits while the player is busy. What it shows follows from what is in the room, so players can do things in another order, or come back later. Saves from before the tutorial, and the reviewing parameters, skip it. To see it again, clear the site data of the browser.
 
 ## The interface
 
@@ -93,7 +99,9 @@ In the code, wishes are called easter eggs.
 
 - `src/main.ts`: the router. `src/pages/`: the start menu, the map and My creations.
 - `src/ui.ts`: the icons, felt buttons and sewn buttons. `src/shelf.ts`: the shelf and the objects on it. The pictures are in `src/assets/ui/`.
+- `src/sfx.ts`: the sounds for taking and placing a sticker, picked at random from `src/assets/sfx/`. For another variation, add `take-4.mp3` or `place-4.mp3` (mono, 64 kbps, no silence at the start).
 - `src/progress.ts`: wishes that came true, and which places are open or extended (`lookOf()` gives a place's current picture and stickers).
+- `src/tutorial.ts`: when the tutorial is on, and what comes next in it (`LESSONS` has the wishes it teaches). `src/guide.ts`: the hand that shows it. `src/flight.ts`: the balloon at the end.
 - `src/events.ts`: which event scene is on the event island today.
 - `src/art/iso.ts`: isometric room geometry: the sizes of the pictures (`SMALL`, `BIG_UP`, `BIG_DOWN`, `ROOM`) and their frame. The first room's floor is at the same coordinates in every picture.
 - `src/art/animals/`: the chibi animal builder, drawn in a ¾ view facing left (Flip in the editor mirrors a sticker):

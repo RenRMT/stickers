@@ -79,7 +79,7 @@ export class Stage {
   private cam: Camera;
   private glide = 0;
   /** the scene is becoming bigger: the camera may be outside its usual limits, and nothing else moves it */
-  private growing = false;
+  growing = false;
   /** stage element size in screen pixels, and what the controls over it keep free of the picture at the top and bottom */
   private size = { w: 0, h: 0, top: 0, bottom: 0 };
   /** how much of the bottom of the stage the drawer covers now, and while it is open (pixels) */
@@ -319,6 +319,12 @@ export class Stage {
   toScene(clientX: number, clientY: number): Pt {
     const r = this.el.getBoundingClientRect(), k = this.pxPerUnit(), mid = this.middle;
     return { x: this.cam.cx + (clientX - r.left - mid.x) / k, y: this.cam.cy + (clientY - r.top - mid.y) / k };
+  }
+
+  /** Scene coordinates -> client (screen) coordinates. */
+  toClient(p: Pt): Pt {
+    const k = this.pxPerUnit(), at = this.onScreen;
+    return { x: at.x + (p.x - this.cam.cx) * k, y: at.y + (p.y - this.cam.cy) * k };
   }
 
   /** Is the client point over the visible scene area? */

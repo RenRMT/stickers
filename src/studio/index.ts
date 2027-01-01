@@ -9,7 +9,9 @@ import { MAX_NAME, canSit, loadAvatar, loadDraft, saveAvatar, saveDraft, type Av
 import { measureStickers, stickerInner } from '../editor/stage';
 import { SCENES } from '../art/scenes';
 import { openScenes } from '../progress';
+import { guideMaker } from '../guide';
 import { moreCloud, shelf } from '../shelf';
+import { isGuided } from '../tutorial';
 import { feltButton, icon, type Icon } from '../ui';
 import { unlockedOptions, type PartKind } from '../unlocks';
 import { AVATAR_ID } from '../world';
@@ -102,7 +104,7 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   });
 
   const unlocked = unlockedOptions();
-  const more = openScenes().length < SCENES.length;
+  const more = openScenes().length < SCENES.length && !isGuided();
   /** parts already in use stay available even if they are locked again */
   const opened = first;
   /** remembered while trying on outfits that have no colours */
@@ -355,4 +357,5 @@ export function mountMaker(root: HTMLElement, signal: AbortSignal, next: string)
   name.value = existing?.name ?? '';
   renderPicture();
   showTab(tab.id);
+  if (isGuided()) guideMaker(root, signal);
 }

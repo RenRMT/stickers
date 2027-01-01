@@ -9,8 +9,10 @@ import { mountMap } from './pages/map';
 import { mountStart } from './pages/start';
 import { REVIEW, dropOldSaves, isOpen, isUnlocked, markSeen, syncProgress } from './progress';
 import { mountMaker } from './studio';
+import { ROOM, endTutorial, isGuided, mayLeave, mayMakeSticker, startTutorial } from './tutorial';
 
 dropOldSaves();
+startTutorial();
 document.getElementById('global-defs')!.innerHTML = DEFS;
 const app = document.getElementById('app')!;
 let ctrl: AbortController | null = null;
@@ -31,17 +33,27 @@ function route() {
     return mountStart(app, signal);
   }
 
+  let landing = false;
+  if (isGuided()) {
+    // the tutorial opens the three features one by one; it ends on the map
+    const inRoom = page === 'world' && id === ROOM.id;
+    if (page === 'world' && !id && mayLeave()) {
+      endTutorial();
+      landing = true;
+    } else if (!inRoom && !(page === 'my-sticker' && mayMakeSticker())) return location.replace(`#/world/${ROOM.id}`);
+  }
+
   // a scene of a past event can still be decorated in My creations
   const scene = id === BALLOON.id && page !== 'creative' ? BALLOON
     : ALL_SCENES.find((s) => s.id === id && (page === 'creative' ? isUnlocked(s) : isOpen(s)));
 
   if (page === 'my-sticker') {
     title('My sticker');
-    return mountMaker(app, signal, scene ? `#/world/${scene.id}` : '#/world');
+    return mountMaker(app, signal, isGuided() ? `#/world/${ROOM.id}` : scene ? `#/world/${scene.id}` : '#/world');
   }
   if (scene && (page === 'world' || page === 'creative')) {
     // the player is the main character of the world
-    if (page === 'world' && !avatarSticker() && !REVIEW) return location.replace(`#/my-sticker/${scene.id}`);
+    if (page === 'world' && !avatarSticker() && !REVIEW && !isGuided()) return location.replace(`#/my-sticker/${scene.id}`);
     title(scene.name);
     if (page === 'world') markSeen(scene);
     return mountEditor(app, scene, page, signal, route);
@@ -53,7 +65,7 @@ function route() {
   }
   title('My world');
   event = currentEvent();
-  mountMap(app, signal);
+  mountMap(app, signal, landing);
 }
 
 window.addEventListener('hashchange', route);

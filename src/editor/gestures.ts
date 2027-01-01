@@ -2,6 +2,7 @@
 // resize + rotate, drag empty space to pan. Two fingers: zoom + pan the scene. Mouse wheel: resize
 // or rotate the selected sticker, else zoom. Mouse, pen and touch all go through Pointer Events.
 
+import { playSfx } from '../sfx';
 import { swallowClick } from '../ui';
 import type { Stage } from './stage';
 
@@ -135,6 +136,7 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
       if (store.selected !== p.id) store.select(null);
       store.begin();
       stage.lift(p.id);
+      playSfx('take');
       const pt = stage.toScene(c.x, c.y);
       mode = { kind: 'drag', pid: e.pointerId, id: p.id, dx: p.x - pt.x, dy: p.y - pt.y };
       return;
@@ -171,7 +173,9 @@ export function attachGestures(stage: Stage, drawer: HTMLElement, signal: AbortS
       swallowClick(); // the drawer may open under the finger
       store.select(stage.pick(at.x, at.y, type)?.id ?? id ?? null);
     }
-    stop(e.type === 'pointerup' && overDrawer({ x: e.clientX, y: e.clientY }));
+    const away = e.type === 'pointerup' && overDrawer({ x: e.clientX, y: e.clientY });
+    if (mode.kind === 'drag' && !away) playSfx('place');
+    stop(away);
   };
   el.addEventListener('pointerup', up, { signal });
   el.addEventListener('pointercancel', up, { signal });

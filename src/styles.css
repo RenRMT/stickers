@@ -119,11 +119,11 @@ img, svg { display: block; }
 .town a { cursor: pointer; outline: none; }
 .town a:focus-visible .place { stroke: var(--line); stroke-width: 4; }
 /* the balloon floats: it goes up and down and sways, and its shadow on the ground shrinks as it rises. Lengths are in units of its own drawing */
-.town .balloon { overflow: visible; }
-.town .balloon .float { animation: float 4s ease-in-out infinite; }
-.town .balloon .sway { transform-origin: 240px 90px; animation: sway 6.4s ease-in-out infinite; }
-.town .balloon .shadow { transform-origin: 240px 424px; animation: float-shadow 4s ease-in-out infinite; }
-.town .balloon .flame { transform-origin: 240px 324.5px; animation: flame 0.9s ease-in-out infinite; }
+.balloon { overflow: visible; }
+.balloon .float { animation: float 4s ease-in-out infinite; }
+.balloon .sway { transform-origin: 240px 90px; animation: sway 6.4s ease-in-out infinite; }
+.balloon .shadow { transform-origin: 240px 424px; animation: float-shadow 4s ease-in-out infinite; }
+.balloon .flame { transform-origin: 240px 324.5px; animation: flame 0.9s ease-in-out infinite; }
 .town .new svg { overflow: visible; }
 .town .drift { animation: drift 6s ease-in-out infinite alternate; }
 .town .clearing { opacity: 0; animation: part-left 1.6s ease-in 0.5s backwards; }
@@ -277,6 +277,33 @@ img, svg { display: block; }
 @keyframes fx-pulse { 0%, 100% { transform: scale(0.85); opacity: 0.9; } 15% { transform: scale(1.15); opacity: 1; } }
 @keyframes fx-glow { 50% { opacity: 0.6; } }
 @keyframes fx-dash { to { stroke-dashoffset: -22; } }
+
+/* ---------- tutorial ---------- */
+.to-sticker { position: absolute; top: var(--edge); left: max(20px, env(safe-area-inset-left)); width: 58px; transition: top 0.4s ease-out; animation: arrive 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.to-sticker svg { width: 100%; filter: drop-shadow(0 3px 0 var(--shadow)); }
+/* My world takes its place */
+.back:not([hidden]) ~ .to-sticker { top: calc(var(--edge) + 84px); }
+.back.arriving { animation: arrive 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+/* under the camera; in the sticker maker, next to the top of the mirror */
+.skip { position: absolute; z-index: 1; top: calc(max(10px, env(safe-area-inset-top)) + 84px); right: 20px; }
+.mirror .skip { top: 12px; right: 21px; }
+/* the balloon behind the roof */
+.sky a { cursor: pointer; outline: none; }
+.sky .shadow { display: none; }
+.thing.locked { pointer-events: none; }
+.thing.locked > :is(img, svg) { filter: grayscale(0.8); opacity: 0.4; }
+.guide { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: none; }
+.guide > :is(.hand, .spot) { position: absolute; left: 0; top: 0; visibility: hidden; }
+.guide.on > :is(.hand, .spot), .guide.drop > .spot { visibility: visible; }
+/* the tip of the finger is at the corner of the hand */
+.guide .hand > svg { position: absolute; left: -31px; top: -4px; width: 80px; transform-origin: 31px 4px; transform: rotate(var(--turn)); filter: drop-shadow(0 5px 0 rgba(94, 66, 56, 0.25)); }
+.guide:not(.dragging) .hand > svg { animation: guide-tap 1.3s ease-in-out infinite; }
+.guide .carry { position: absolute; translate: -50% -50%; }
+.guide .carry svg { width: 100%; }
+.guide .spot::before { content: ''; position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border: 4px dashed #fffaf0; border-radius: 50%; background: rgba(240, 142, 155, 0.35); box-shadow: 0 0 0 3px var(--line); animation: guide-spot 1.3s ease-in-out infinite; }
+@keyframes guide-tap { 0%, 100% { transform: rotate(var(--turn)) translateY(18px); } 50% { transform: rotate(var(--turn)); } }
+@keyframes guide-spot { 0%, 100% { transform: scale(0.8); opacity: 0.5; } 50% { transform: none; opacity: 1; } }
+@keyframes arrive { from { opacity: 0; transform: scale(0) rotate(-40deg); } }
 
 /* ---------- my creations ---------- */
 .creations.page { background-color: #b5dbc4; }

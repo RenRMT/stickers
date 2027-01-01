@@ -7,6 +7,7 @@ import map from './assets/ui/map.webp';
 import { char } from './art/animals/base';
 import { artUrl } from './art/map';
 import { loadAvatar, sampleAvatar } from './avatar';
+import { isGuided } from './tutorial';
 import { AVATAR_ID } from './world';
 
 const PICTURES = { camera, easel, gift, map };
@@ -14,7 +15,7 @@ const PICTURES = { camera, easel, gift, map };
 export const object = (name: keyof typeof PICTURES, width: number) => `<img src="${PICTURES[name]}" alt="" draggable="false" style="width:${width}px">`;
 
 /** The hand mirror on the shelf, with the player's own animal in it. */
-function mirror() {
+export function mirror() {
   const { held: _, pose: __, ...spec } = loadAvatar()?.spec ?? sampleAvatar().spec!;
   const edge = 'stroke="#5e4238" stroke-width="3.6" stroke-linejoin="round"';
   return `<svg viewBox="-1 -3 100 131" aria-hidden="true"><g filter="url(#stk)">
@@ -34,10 +35,11 @@ const FEATURES = [
   { id: 'creations', name: 'My creations', href: '#/creative', picture: () => `<img src="${easel}" alt="" draggable="false">` },
 ];
 
-/** The shelf at the bottom of the three main pages. */
+/** The shelf at the bottom of the three main pages. During the tutorial the other two can't be opened yet. */
 export const shelf = (here: 'sticker' | 'world' | 'creations') => `
   <nav class="shelf" aria-label="Go to"><div class="plank"></div><div class="row">${FEATURES.map((f) => (f.id === here
     ? `<span class="thing ${f.id} here" aria-current="page">${f.picture()}<b>${f.name}</b></span>`
+    : isGuided() ? `<span class="thing locked" role="link" aria-disabled="true" aria-label="${f.name}">${f.picture()}</span>`
     : `<a class="thing tap ${f.id}" href="${f.href}" aria-label="${f.name}" title="${f.name}" draggable="false">${f.picture()}</a>`)).join('')}</div></nav>`;
 
 /** The sleepy cloud that leads to My world, where more is waiting. */

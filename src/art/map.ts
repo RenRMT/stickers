@@ -31,9 +31,9 @@ export const artUrl = (name: string) => ART[name];
 export const art = (name: string, x: number, y: number, w: number, h: number, extra = '') =>
   `<image href="${artUrl(name)}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
 
-/** The balloon. Part of the page, unlike the other pictures, because its parts move: see .balloon in styles.css. */
-export const balloonArt = (x: number, y: number) =>
-  balloon.replace('<svg', `<svg class="balloon" x="${x}" y="${y}" width="${BALLOON_SIZE}" height="${BALLOON_SIZE}"`);
+/** The balloon. Part of the page, unlike the other pictures, because its parts move: see .balloon in styles.css. `rider` is drawn on top, and moves along. */
+export const balloonArt = (x: number, y: number, size = BALLOON_SIZE, rider = '') =>
+  balloon.replace('<svg', `<svg class="balloon" x="${x}" y="${y}" width="${size}" height="${size}"`).replace(/<\/g>\s*<\/g>\s*<\/svg>\s*$/, (end) => rider + end);
 
 /** The sea and the islands, as pictures: the browser doesn't have to keep track of every tree. Drawn once per theme of the event island. */
 const land: Record<string, string> = {};
