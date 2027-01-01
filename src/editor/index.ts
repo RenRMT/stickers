@@ -127,8 +127,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
 
   const extend = () => {
     const now = lookOf(scene);
-    setDrawer(false); // more room to see what was hidden
-    stage.grow(now);
+    stage.grow(now, () => setDrawer(false)); // more room to see what was hidden
     show(now.stickers, scene.extended!.stickers);
     update();
   };
