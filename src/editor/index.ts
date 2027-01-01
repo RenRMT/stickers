@@ -8,6 +8,7 @@ import { backdropUrl } from '../art/scenes/backdrop';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
 import { REVIEW, lookOf } from '../progress';
+import { loadSfx } from '../sfx';
 import { object } from '../shelf';
 import { SceneStore, type Mode } from '../state';
 import { felt, feltButton, icon } from '../ui';
@@ -24,6 +25,7 @@ const HEART = `<svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true
 
 /** `reload` opens the page again, when another tab changed the scene. */
 export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, signal: AbortSignal, reload: () => void) {
+  loadSfx();
   const creative = mode === 'creative';
   const me = avatarSticker() ?? (REVIEW ? sampleAvatar() : undefined);
   const groups = creative ? unlockedStickers() : [];

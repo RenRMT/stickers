@@ -4,6 +4,7 @@
 
 import { isCharacter } from '../art/animals/base';
 import type { StickerDef } from '../art/types';
+import { playSfx } from '../sfx';
 import type { SceneStore } from '../state';
 import { esc, swallowClick } from '../ui';
 import { TOUCH, stickerInner, type Stage } from './stage';
@@ -80,7 +81,16 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     sid: string; pid: number; x0: number; y0: number; ghost?: HTMLDivElement; btn: HTMLButtonElement;
     /** small stickers float this many pixels above a finger, so they stay visible */
     lift: number;
+    /** the sound of taking it was played */
+    taken?: boolean;
   } | null = null;
+
+  /** A finger that moves along the drawer starts a drag too, until the browser sees that it is scrolling. */
+  const mayScroll = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') return false;
+    const dx = Math.abs(e.clientX - drag!.x0), dy = Math.abs(e.clientY - drag!.y0);
+    return getComputedStyle(drag!.btn).touchAction === 'pan-y' ? dy >= dx : dx >= dy;
+  };
 
   const removeGhost = () => {
     drag?.ghost?.remove();
@@ -120,9 +130,13 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     else return false;
     return true;
   };
+  const place = (def: StickerDef, x: number, y: number) => {
+    playSfx('place');
+    return store.add(def.id, x, y, def.scale);
+  };
   const drop = (def: StickerDef) => {
     const { x, y } = stage.dropPoint();
-    return store.add(def.id, x, y, def.scale);
+    return place(def, x, y);
   };
 
   const slotAt = (e: Event) => (e.target as Element).closest<HTMLButtonElement>('.slot');
@@ -151,6 +165,10 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
       drag.ghost = g;
       drag.btn.classList.add('lifting');
     }
+    if (!drag.taken && !mayScroll(e)) {
+      drag.taken = true;
+      playSfx('take');
+    }
     const y = e.clientY - drag.lift;
     drag.ghost.style.transform = `translate(${e.clientX}px, ${y}px) translate(-50%, -50%)`;
     drag.ghost.classList.toggle('over', stage.contains(e.clientX, y));
@@ -165,7 +183,7 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
       if (!special(sid)) drop(def);
     } else if (stage.contains(e.clientX, e.clientY - lift)) {
       const { x, y } = stage.toScene(e.clientX, e.clientY - lift);
-      store.add(def.id, x, y, def.scale);
+      place(def, x, y);
     }
   }, { signal });
 

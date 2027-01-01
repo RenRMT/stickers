@@ -93,6 +93,7 @@ In the code, wishes are called easter eggs.
 
 - `src/main.ts`: the router. `src/pages/`: the start menu, the map and My creations.
 - `src/ui.ts`: the icons, felt buttons and sewn buttons. `src/shelf.ts`: the shelf and the objects on it. The pictures are in `src/assets/ui/`.
+- `src/sfx.ts`: the sounds for taking and placing a sticker, picked at random from `src/assets/sfx/`. For another variation, add `take-4.mp3` or `place-4.mp3` (mono, 64 kbps, no silence at the start).
 - `src/progress.ts`: wishes that came true, and which places are open or extended (`lookOf()` gives a place's current picture and stickers).
 - `src/events.ts`: which event scene is on the event island today.
 - `src/art/iso.ts`: isometric room geometry: the sizes of the pictures (`SMALL`, `BIG_UP`, `BIG_DOWN`, `ROOM`) and their frame. The first room's floor is at the same coordinates in every picture.

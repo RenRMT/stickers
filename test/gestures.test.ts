@@ -2,7 +2,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ROOM, viewOf } from '../src/art/iso';
 import { attachGestures } from '../src/editor/gestures';
 import type { Stage } from '../src/editor/stage';
+import { playSfx } from '../src/sfx';
 import { SceneStore, savedStickers } from '../src/state';
+
+vi.mock('../src/sfx', () => ({ playSfx: vi.fn() }));
 
 /** A stage where one scene unit is one pixel. */
 function setup() {
@@ -25,6 +28,7 @@ const saved = () => savedStickers('world', 'room')[0];
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(playSfx).mockClear();
   vi.useFakeTimers();
 });
 afterEach(() => vi.useRealTimers());
@@ -77,4 +81,18 @@ test('leaving the page saves the gesture in progress', () => {
   wheel();
   ctrl.abort();
   expect(saved().s).toBeCloseTo(1.06);
+});
+
+test('moving a sticker sounds like taking and placing it, a tap makes no sound', () => {
+  const { send } = setup();
+  const played = () => vi.mocked(playSfx).mock.calls.map(([name]) => name);
+  send('pointerdown', 600);
+  send('pointerup', 600);
+  expect(played()).toEqual([]);
+  send('pointerdown', 600);
+  send('pointermove', 620);
+  send('pointermove', 700);
+  expect(played()).toEqual(['take']);
+  send('pointerup', 700);
+  expect(played()).toEqual(['take', 'place']);
 });
