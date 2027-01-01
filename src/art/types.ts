@@ -16,7 +16,12 @@ export interface StickerDef {
 }
 
 /** The days an event takes place, every year: 'MM-DD', both included. May run into the next year. */
-export interface Period { from: string; until: string }
+export interface Period {
+  from: string;
+  until: string;
+  /** how the event island looks on those days: a key of THEMES in ground.ts */
+  theme?: string;
+}
 
 export interface SceneDef {
   id: string;

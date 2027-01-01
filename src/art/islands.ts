@@ -22,11 +22,11 @@ export interface Island {
 export const ISLANDS: Island[] = [
   { places: ['myroom', 'garden', 'bakery'] },
   { places: ['train', 'vet', 'museum', 'camp', 'concert', 'pirate'], water: ['pirate'] },
-  { places: ['underwater', 'haunted'], water: ['underwater'] },
+  { places: ['underwater', 'thrift'], water: ['underwater'] },
   { places: ['library', 'park', 'theater', 'beach', 'grocery', 'school'], water: ['beach'] },
 ];
 
-/** Always at the bottom. Its one place is for the event that is on, see events.ts. Snowy, for My New Year. */
+/** Always at the bottom. Its one place is for the event that is on, see events.ts. An event can bring its own theme. */
 const EVENT_ISLAND: Island = { places: ['event'], theme: 'snow' };
 
 export interface Spot {

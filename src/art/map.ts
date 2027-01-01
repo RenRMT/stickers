@@ -35,13 +35,13 @@ export const art = (name: string, x: number, y: number, w: number, h: number, ex
 export const balloonArt = (x: number, y: number) =>
   balloon.replace('<svg', `<svg class="balloon" x="${x}" y="${y}" width="${BALLOON_SIZE}" height="${BALLOON_SIZE}"`);
 
-/** The sea and the islands. Drawn once, as pictures: the browser doesn't have to keep track of every tree. */
-let land = '';
-export function landArt() {
+/** The sea and the islands, as pictures: the browser doesn't have to keep track of every tree. Drawn once per theme of the event island. */
+const land: Record<string, string> = {};
+export function landArt(eventTheme = '') {
   const picture = (svg: string, top: number, height: number) => {
     const file = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${top} ${MAP_W} ${height}" width="${MAP_W * 3}" height="${height * 3}">${svg}</svg>`;
     return `<image href="data:image/svg+xml,${encodeURIComponent(file)}" x="0" y="${top}" width="${MAP_W}" height="${height}"/>`;
   };
-  return (land ||= picture(seaSvg(map.grounds, MAP_H), 0, MAP_H) +
-    map.grounds.map((g, i) => picture(islandSvg(g, i), Math.floor(g.top - 60), Math.ceil(g.bottom - g.top + 160))).join(''));
+  return (land[eventTheme] ??= picture(seaSvg(map.grounds, MAP_H), 0, MAP_H) +
+    map.grounds.map((g, i) => picture(islandSvg(g.event && eventTheme ? { ...g, theme: eventTheme } : g, i), Math.floor(g.top - 60), Math.ceil(g.bottom - g.top + 160))).join(''));
 }

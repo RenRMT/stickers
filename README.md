@@ -38,7 +38,7 @@ The game opens on a start menu, with a button to the map and one for the setting
 - **My sticker** (`#/my-sticker`): the player's own character. Whoever goes to a place without one makes it first.
 - **My world** (`#/world`): a map of islands. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
   A hot air balloon floats by the newest place, to show where the player is. Tap it to go into its basket, where for now there is only the player's own sticker.
-  A small island at the bottom has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
+  A small island at the bottom has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5, and My haunted house from October 27 through November 2. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
 - **My creations** (`#/creative`): photos of the unlocked scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
 
 ## The interface
@@ -105,7 +105,7 @@ In the code, wishes are called easter eggs.
   - `outfits.ts`: bodies, hats, face and neck accessories.
   - `base.ts`: puts it all together (`char()`, `obj()`).
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
-- `src/art/scenes/*.ts`: one file per scene, with its stickers for the small and the extended version. `backdrop.ts` draws the backgrounds, which are in `src/assets/scenes/`: `<id>-small.webp` and `<id>-big.webp`. The scenes are registered in `scenes/index.ts`, in the order in which they open.
+- `src/art/scenes/*.ts`: one file per scene, with its stickers for the small and the extended version. `backdrop.ts` draws the backgrounds, which are in `src/assets/scenes/`: `<id>-small.avif` and `<id>-big.avif`. The scenes are registered in `scenes/index.ts`, in the order in which they open.
 - `src/art/islands.ts`: which places are on which island of the map (`ISLANDS`), and the layout that follows from it. `ground.ts` draws the islands and the sea, and has their themes. `map.ts` puts it together with the pictures in `src/assets/map/`: the clouds, and a sticker (`place-<id>.svg`) for each place. The trees, houses and boats are in `scenery/`, with the spot where they stand at (0, 0); `ground.ts` draws them into the islands. `balloon.svg` is the exception: it is put in the page itself, so `styles.css` can move its parts. Its scene is `BALLOON` in `scenes/index.ts`, which isn't one of the places: it is always open, and has no wishes.
 - `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses. `tiles.ts` draws the pictures on the tiles, a few at a time.
 - `src/unlocks.ts`: which character parts and stickers can be used.
@@ -116,7 +116,7 @@ In the code, wishes are called easter eggs.
 
 ### Adding a scene
 
-Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Add its backgrounds to `src/assets/scenes/`: `<id>-small.webp` (1320×1570) and `<id>-big.webp` (1320×2210), with the top corner of the room in the middle, 95 pixels from the top. In the big one the first room is at the bottom (`BIG_UP`) or at the top (`BIG_DOWN`); `backdrop(id, picture)` frames them. They are empty rooms: furniture is a sticker. `extended` holds the second picture, its name and the stickers it adds. Stickers belong to the version that shows their surroundings: divers and coral come with the reef, scientists and lab furniture with the lab. Make the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add it to `scenes` in `scenes/index.ts`, at the point where it should open, and add an entry with the same key to:
+Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Add its backgrounds to `src/assets/scenes/`: `<id>-small.avif` (1320×1570) and `<id>-big.avif` (1320×2210), with the top corner of the room in the middle, 95 pixels from the top. In the big one the first room is at the bottom (`BIG_UP`) or at the top (`BIG_DOWN`); `backdrop(id, picture)` frames them. They are empty rooms: furniture is a sticker. `extended` holds the second picture, its name and the stickers it adds. Stickers belong to the version that shows their surroundings: divers and coral come with the reef, scientists and lab furniture with the lab. Make the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add it to `scenes` in `scenes/index.ts`, at the point where it should open, and add an entry with the same key to:
 
 - `EGGS` in `src/eggs/scenes.ts`: four, in the order and by the rules at the top of that file. `npm test` checks them. Each wish needs a character of its own, so make enough of them.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
@@ -140,8 +140,8 @@ The map is made from `ISLANDS`, a list from the bottom up. Nothing on it is plac
 
 Make it like any other scene, with these differences:
 
-- Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
-- It isn't in `ISLANDS`: all events share the event island at the bottom of the map. Only add `place-<id>.svg`. The theme of that island is in `EVENT_ISLAND` in `src/art/islands.ts`.
+- Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05', theme: 'snow' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
+- It isn't in `ISLANDS`: all events share the event island at the bottom of the map. Only add `place-<id>.svg`. `theme` in its period is how the island looks on those days, one of `THEMES` in `ground.ts`. Between events it has the theme of `EVENT_ISLAND` in `src/art/islands.ts`.
 - While an event is on, a sign at the bottom of the map shows its `place-<id>.svg` until the island is in view. Tapping it scrolls there.
 - Leave past events in the list. Without the scene, players lose its stickers and wishes.
 

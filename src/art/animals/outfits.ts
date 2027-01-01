@@ -230,7 +230,24 @@ export const BODIES: Record<string, (c?: string) => Body> = {
       P('M30 82 Q28 74 42 74 L80 74 Q92 74 92 84 L96 116 Q96 126 84 126 L36 126 Q24 126 26 114 Z', '#ec8f98') +
       P('M82 78 Q92 78 92 86 L96 116 Q96 125 86 125 Z', '#cb7b83'), 'translate(-5 0)'),
   }),
+  polkadot: (c = '#ec8f98') => ({
+    top: c, shoes: '#8d7bb5',
+    deco:
+      [[44, 90], [56, 96], [70, 90], [80, 98], [46, 106], [60, 109], [74, 108], [40, 118], [54, 121], [68, 120], [82, 117]].map(([x, y]) => C(x, y, 2.3, CREAM, { s: false })).join('') +
+      P('M28 127' + ' q4 6 8 0'.repeat(9), CREAM, { sw: 1.6 }),
+  }),
   none: () => ({ top: '' }),
+};
+
+const mend = (x: number, y: number, w: number, h: number, c: string) => {
+  const sx = w / 2 - 1.8, sy = h / 2 - 2;
+  return G(R(-w / 2, -h / 2, w, h, 0, c, { sw: 1.5 }) + L(`M${-sx} ${-sy} V${sy} M${sx} ${-sy} V${sy}`, CREAM, 1.2, { dash: '1.6 2' }), `translate(${x} ${y}) rotate(-8)`);
+};
+/** A small patch sewn onto clothes that were mended, by outfit. */
+export const MENDS: Record<string, string> = {
+  apron: mend(57, 112, 8, 9, '#8fbcb6'),
+  cardigan: mend(69.9, 112, 9, 10, '#fbd677'),
+  sweater: mend(42.3, 116, 8, 9, '#8fb4e0'),
 };
 
 // ---------------------------------------------------------------------------------------
@@ -322,6 +339,12 @@ export const HATS: Record<string, string> = {
   starband: starBand('#fbd677', '#fff0c2'),
   starbandOrange: starBand('#eaa159', '#fff0c2'),
   starbandRed: starBand('#cb5d56', CREAM),
+  cloche: high(
+    P('M27 33 C25 6 42 -3 61 -3 C80 -3 97 6 95 33Z', '#8d7bb5') + P('M26 31 Q61 15 96 31 L98 40 Q61 21 24 40Z', '#fbd677') +
+    P('M24 39 Q61 21 98 39 Q106 46 96 46 Q61 28 26 46 Q16 46 24 39Z', '#a291c6') +
+    G(
+      C(7, 0, 5, '#f7a3bf', { sw: 1.8 }) + C(2.2, 6.7, 5, '#f7a3bf', { sw: 1.8 }) + C(-5.7, 4.1, 5, '#f7a3bf', { sw: 1.8 }) +
+      C(-5.7, -4.1, 5, '#f7a3bf', { sw: 1.8 }) + C(2.2, -6.7, 5, '#f7a3bf', { sw: 1.8 }) + C(0, 0, 4.2, '#fbd677', { sw: 1.6 }), 'translate(80 22)')),
   helmetHard: P('M27 34 C27 14 43 8 60 8 C77 8 93 14 93 34 Z', '#fbd677') + R(21, 29, 78, 8, 4, '#eabc5b') + L('M60 9 V28', '#eabc5b', 3),
 };
 
@@ -382,6 +405,9 @@ export const NECK: Record<string, string> = {
   medal: L('M52 78 L60 94 L68 78', '#688fc6', 3.4) + C(60, 99, 5.5, '#fbd677', { sw: 1.8 }),
   lei: [40, 47, 54, 61, 68, 75, 81].map((x, i) => C(x, 82 + Math.sin((i / 6) * Math.PI) * 7, 4.4, i % 2 ? '#f797b6' : '#fde17f', { sw: 1.6 })).join(''),
   camera: L('M46 78 L55 94 M74 78 L65 94', OUT, 2) + R(50, 92, 20, 13, 4, '#4f5d75') + C(60, 98.5, 4, '#bfeaff', { sw: 1.6 }),
+  tapemeasure:
+    tube('M40 76 Q60 92 80 76', '#fbd677', 3.6, 1.95) + tube('M79 78 V100', '#fbd677', 3.6, 1.95) +
+    L('M47 79l1 3M55 83l.6 3M64 83.5l-.4 3M72 81l-1 3M77.5 88h3M77.5 94h3', OUT, 1.1),
   lanyard: L('M48 78 L58 100 M72 78 L62 100', '#6bc5a5', 2.5) + R(54, 98, 12, 14, 2, '#ffffff', { sw: 1.8 }) + R(56.5, 101.5, 7, 4.5, 1, '#fba4b2', { s: false }),
 };
 

@@ -174,4 +174,15 @@ export const HELD: Record<string, Item> = {
   schoolbooks: item('front', at('both', ART.schoolbooks)),
   waterbottle: item('side', at('near', ART.waterbottle)),
   diploma: item('down-up', at('near', ART.diploma)),
+  // second-hand shop
+  pricetag: item('down-up', at('near', ART.pricetag)),
+  handmirror: item('down-up', at('near', ART.handmirror)),
+  record: item('down-out', at('near', ART.record)),
+  lamp: item('down-out', at('near', ART.lamp)),
+  boots: item('down-out', at('near', ART.boots)),
+  teapot: item('front', at('both', ART.teapot, 'translate(0 -3)')),
+  rabbit: item('front', at('both', ART.rabbit, 'translate(0 -3)')),
+  alarmclock: item('front', at('both', ART.alarmclock, 'translate(0 -3)')),
+  knitting: item('front', at('both', ART.knitting, 'translate(0 -3)')),
+  snowglobe: item('front', at('both', ART.snowglobe, 'translate(0 -3)')),
 };
