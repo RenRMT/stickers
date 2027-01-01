@@ -96,6 +96,15 @@ const spot = ({ x: px, y: py }: Pad, i: number): Spot => {
   return { x, y, hit: [x + 20, y + 14, PLACE - 40, 118], cloud: [(i % 4) + 1, x + 4, y + 20, 148] };
 };
 
+/** Size of the balloon sticker (square). */
+export const BALLOON_SIZE = 140;
+
+/** Where the balloon floats when the player is at this place: between the two places of a row, or left of a single one. */
+export function balloonAt(place: Spot): Pick<Spot, 'x' | 'y' | 'hit'> {
+  const middle = place.x + FLOOR.x === MIDDLE ? 98 : MIDDLE;
+  return { x: middle - BALLOON_SIZE / 2, y: place.y - 2, hit: [middle - 31, place.y + 14, 62, 116] };
+}
+
 /** Puts the islands above each other, with the event island at the bottom. */
 export function layout(islands: Island[]) {
   const grounds: Ground[] = [];

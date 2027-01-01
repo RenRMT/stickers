@@ -1,16 +1,17 @@
 // The map of "My world": islands with one place per scene. islands.ts says which, ground.ts draws the land, and the
 // stickers and clouds are in src/assets/map/.
 
+import balloon from '../assets/map/balloon.svg?raw';
 import { islandSvg, seaSvg } from './ground';
-import { ISLANDS, MAP_W, layout } from './islands';
+import { BALLOON_SIZE, ISLANDS, MAP_W, layout } from './islands';
 
 /** Asset urls by file name, without the extension. */
 const ART = Object.fromEntries(
-  Object.entries(import.meta.glob<string>('../assets/map/*.{svg,webp}', { eager: true, query: '?url', import: 'default' }))
+  Object.entries(import.meta.glob<string>(['../assets/map/*.{svg,webp}', '!../assets/map/balloon.svg'], { eager: true, query: '?url', import: 'default' }))
     .map(([path, url]) => [path.replace(/^.*\/|\.\w+$/g, ''), url]),
 );
 
-export { MAP_W, PLACE } from './islands';
+export { MAP_W, PLACE, balloonAt } from './islands';
 /** Height of a cloud relative to its width. */
 export const CLOUD_RATIO = 0.773;
 
@@ -29,6 +30,10 @@ export const artUrl = (name: string) => ART[name];
 /** One of the pictures in src/assets/map/. They are separate files, so nothing inside them mixes with the page. */
 export const art = (name: string, x: number, y: number, w: number, h: number, extra = '') =>
   `<image href="${artUrl(name)}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`;
+
+/** The balloon. Part of the page, unlike the other pictures, because its parts move: see .balloon in styles.css. */
+export const balloonArt = (x: number, y: number) =>
+  balloon.replace('<svg', `<svg class="balloon" x="${x}" y="${y}" width="${BALLOON_SIZE}" height="${BALLOON_SIZE}"`);
 
 /** The sea and the islands. Drawn once, as pictures: the browser doesn't have to keep track of every tree. */
 let land = '';
