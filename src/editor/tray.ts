@@ -120,7 +120,8 @@ export function buildTray(el: HTMLElement, stickers: StickerDef[], store: SceneS
     slots.get(waiting)?.scrollIntoView({ block: 'start', inline: 'start', behavior: 'smooth' });
     waiting = undefined;
   };
-  setKind('characters');
+  // without a sticker of their own, the player finds no characters in My room
+  setKind(me || stickers.some(isCharacter) ? 'characters' : 'things');
   show(stickers);
 
   /** A tap on something that can't be placed (again). */

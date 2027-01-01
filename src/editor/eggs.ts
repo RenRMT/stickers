@@ -8,6 +8,7 @@ import { World, geo, type EggDef, type Geo, type Kind } from '../eggs/engine';
 import { WISHES_NEEDED, foundEggs, isAvailable, isExtended, nextScene, recordEggs, wasOpened } from '../progress';
 import { object } from '../shelf';
 import type { SceneStore } from '../state';
+import { isGuided } from '../tutorial';
 import { felt, icon, sewn } from '../ui';
 import { SVGNS, type Stage } from './stage';
 import { thumb } from './tray';
@@ -200,7 +201,8 @@ export function mountEggs(
         `All wishes came true! Your bonus sticker is ${scene.bonus.name}.`, 5000);
       queueMicrotask(() => store.emit()); // let the drawer show the new sticker
     }
-    if (next && !nextWasOpen && artUrl(`place-${next.id}`) && before < WISHES_NEEDED && enough()) {
+    // in the tutorial the balloon brings this news
+    if (next && !nextWasOpen && !isGuided() && artUrl(`place-${next.id}`) && before < WISHES_NEEDED && enough()) {
       tell(`<img src="${artUrl(`place-${next.id}`)}" alt=""><a class="tap" href="#/world" aria-label="${next.name} is open. Go to the map" title="Go to the map">${felt('go', 'green', 78)}</a>`,
         `${next.name} is open!`, 9000);
     }

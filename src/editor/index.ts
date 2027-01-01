@@ -7,10 +7,12 @@ import { ALL_SCENES } from '../art/scenes';
 import { backdropUrl } from '../art/scenes/backdrop';
 import type { SceneDef } from '../art/types';
 import { avatarSticker, sampleAvatar } from '../avatar';
+import { guideRoom } from '../guide';
 import { REVIEW, lookOf } from '../progress';
 import { loadSfx } from '../sfx';
 import { object } from '../shelf';
 import { SceneStore, type Mode } from '../state';
+import { isGuided } from '../tutorial';
 import { felt, feltButton, icon } from '../ui';
 import { unlockedStickers } from '../unlocks';
 import { mountEggs } from './eggs';
@@ -293,4 +295,6 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
       store.change(() => Object.assign(p, stage.clamp(p.x + nudge[e.key][0], p.y + nudge[e.key][1])));
     }
   }, { signal });
+
+  if (isGuided() && !creative) guideRoom(root, stage, signal);
 }

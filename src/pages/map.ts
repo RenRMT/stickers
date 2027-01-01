@@ -5,7 +5,9 @@ import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl, ballo
 import { BALLOON, SCENES as ALL } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import newStar from '../assets/map/new-star.svg?raw';
+import { avatarSticker } from '../avatar';
 import { currentEvent } from '../events';
+import { landBalloon, rider } from '../flight';
 import { foundEggs, isOpen, isSeen, openScenes, takeUnrevealed } from '../progress';
 import { shelf } from '../shelf';
 import { takeSaved } from '../studio';
@@ -48,10 +50,11 @@ function counter(s: SceneDef) {
 /** A star by a place that is new. */
 const star = (s: SceneDef) => (isSeen(s) ? '' : `<g class="new" transform="translate(${spotOf(s).x + 108} ${spotOf(s).y + 49}) scale(0.72)">${newStar}</g>`);
 
-/** The balloon floats by the newest place. Tap it to go in. */
-function balloon() {
+/** The balloon floats by the newest place. Tap it to go in. `landing`: the player is still in it. */
+function balloon(landing: boolean) {
   const { x, y } = balloonAt(SPOTS[newest().id]);
-  return balloonArt(x, y);
+  const me = landing && avatarSticker();
+  return `<g class="flying">${balloonArt(x, y, undefined, me ? rider(me) : '')}</g>`;
 }
 function balloonTarget() {
   const [x, y, w, h] = balloonAt(SPOTS[newest().id]).hit;
@@ -75,7 +78,7 @@ function quietIsland() {
 /** Points down to the event island while that is out of view, because the map opens at the newest place. */
 const eventSign = (s: SceneDef) => `<button type="button" class="tap event-sign" aria-label="Go to ${s.name}" title="${s.name}"><span><img src="${artUrl(`place-${s.id}`)}" alt="" draggable="false"></span></button>`;
 
-function mapSvg(cleared: SceneDef[]) {
+function mapSvg(cleared: SceneDef[], landing: boolean) {
   const places = [...SCENES].sort((a, b) => SPOTS[a.id].y - SPOTS[b.id].y);
   const open = places.filter(isOpen), next = SCENES.find((s) => !isOpen(s));
   const event = currentEvent();
@@ -84,15 +87,16 @@ function mapSvg(cleared: SceneDef[]) {
     ${next ? building(next) : ''}${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
     ${open.map(building).join('')}${event ? building(event) : quietIsland()}
     ${cleared.map(clearing).join('')}
-    <g class="signs">${open.map(counter).join('')}${balloon()}${star(newest())}${event ? counter(event) + star(event) : ''}</g>
+    <g class="signs">${open.map(counter).join('')}${balloon(landing)}${star(newest())}${event ? counter(event) + star(event) : ''}</g>
     ${SCENES.filter(isOpen).map(target).join('')}${event ? target(event) : ''}${balloonTarget()}</svg>`;
 }
 
-export function mountMap(root: HTMLElement, signal: AbortSignal) {
+/** `landing`: the player comes from the tutorial, in the balloon. */
+export function mountMap(root: HTMLElement, signal: AbortSignal, landing = false) {
   const saved = takeSaved(), cleared = takeUnrevealed(), event = currentEvent();
   root.innerHTML = `
     <div class="page world">
-      <main><h1 class="sr-only">My world</h1>${mapSvg(cleared)}</main>
+      <main><h1 class="sr-only">My world</h1>${mapSvg(cleared, landing)}</main>
       ${event ? eventSign(event) : ''}
       ${shelf('world')}
       <p class="sr-only saved" role="status"></p>
@@ -104,6 +108,7 @@ export function mountMap(root: HTMLElement, signal: AbortSignal) {
   // where something just opened, or else the newest place
   const spot = spotOf(cleared.at(-1) ?? newest());
   main.scrollTop = (spot.y + PLACE / 2) * (town.getBoundingClientRect().width / MAP_W) - main.clientHeight / 2;
+  if (landing) landBalloon(town.querySelector('.flying')!);
   if (event) watchEvent(root, main, event, signal);
 }
 

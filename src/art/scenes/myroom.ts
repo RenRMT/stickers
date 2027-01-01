@@ -1,6 +1,7 @@
 import { char, obj } from '../animals/base';
 import { SMALL, BIG_UP } from '../iso';
 import * as prop from '../objects/props/myroom';
+import { standingMirror } from '../objects/props/thrift';
 import type { SceneDef } from '../types';
 import { backdrop } from './backdrop';
 
@@ -11,6 +12,8 @@ export const myroom: SceneDef = {
   picture: SMALL,
   background: backdrop('myroom', BIG_UP),
   stickers: [
+    // from the second-hand shop; the tutorial starts with it
+    obj('room-mirror', 'Standing mirror', standingMirror(), [0, 1, 175.5, 269], 0.84),
     obj('room-bed', 'Bed', prop.bed(), [-2, -2, 473, 345], 1.05),
     obj('room-teddy', 'Teddy bear', prop.teddyBear(), [-51, -128, 103, 136], 0.75),
     obj('room-desk', 'Desk', prop.desk(), [-2, -2, 347, 260], 0.95),
