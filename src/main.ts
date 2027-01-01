@@ -1,6 +1,6 @@
 import './styles.css';
 import { DEFS } from './art/defs';
-import { ALL_SCENES } from './art/scenes';
+import { ALL_SCENES, BALLOON } from './art/scenes';
 import { avatarSticker } from './avatar';
 import { mountEditor } from './editor';
 import { currentEvent } from './events';
@@ -32,7 +32,8 @@ function route() {
   }
 
   // a scene of a past event can still be decorated in My creations
-  const scene = ALL_SCENES.find((s) => s.id === id && (page === 'creative' ? isUnlocked(s) : isOpen(s)));
+  const scene = id === BALLOON.id && page !== 'creative' ? BALLOON
+    : ALL_SCENES.find((s) => s.id === id && (page === 'creative' ? isUnlocked(s) : isOpen(s)));
 
   if (page === 'my-sticker') {
     title('My sticker');

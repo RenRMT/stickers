@@ -66,7 +66,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
         <div class="front">
           ${feltButton('restart', 'cream', 42, 'Start again', 'data-act="restart"')}
           <button type="button" class="tap knob" data-act="drawer" aria-controls="drawer">${HEART}</button>
-          <div class="kinds" role="group" aria-label="Kind of stickers">
+          <div class="kinds" role="group" aria-label="Kind of stickers"${sheet.length ? '' : ' hidden'}>
             ${feltButton('paw', 'cream', 42, 'Characters', 'data-act="characters"')}
             ${feltButton('chair', 'cream', 42, 'Things', 'data-act="things"')}
           </div>
@@ -127,8 +127,7 @@ export function mountEditor(root: HTMLElement, scene: SceneDef, mode: Mode, sign
 
   const extend = () => {
     const now = lookOf(scene);
-    setDrawer(false); // more room to see what was hidden
-    stage.grow(now);
+    stage.grow(now, () => setDrawer(false)); // more room to see what was hidden
     show(now.stickers, scene.extended!.stickers);
     update();
   };

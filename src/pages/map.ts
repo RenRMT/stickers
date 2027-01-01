@@ -1,16 +1,14 @@
 // The map of "My world". Tap an open place to go in; closed ones hide under a cloud,
-// which does nothing. The event island is under a cloud when there is no event.
+// which does nothing. A hot air balloon floats by the newest place: that is where the player is. The event island is under a cloud when there is no event.
 
-import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl, landArt } from '../art/map';
-import { SCENES as ALL } from '../art/scenes';
+import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl, balloonArt, balloonAt, landArt } from '../art/map';
+import { BALLOON, SCENES as ALL } from '../art/scenes';
 import type { SceneDef } from '../art/types';
-import { avatarSticker, sampleAvatar } from '../avatar';
-import { measureStickers, stickerInner } from '../editor/stage';
+import newStar from '../assets/map/new-star.svg?raw';
 import { currentEvent } from '../events';
 import { foundEggs, isOpen, isSeen, openScenes, takeUnrevealed } from '../progress';
 import { shelf } from '../shelf';
 import { takeSaved } from '../studio';
-import { icon } from '../ui';
 
 /** The places that are on the map already. */
 const SCENES = ALL.filter((s) => SPOTS[s.id]);
@@ -19,8 +17,6 @@ const newest = () => openScenes().filter((s) => SPOTS[s.id]).at(-1)!;
 
 /** Part of its height that the cloud over the next place is lowered, so the building peeks out. */
 const PEEK = 0.3;
-/** Height of the player's sticker on the map. */
-const PLAYER = 57;
 
 const wishes = (s: SceneDef) => `${foundEggs(s).size} of ${s.eggs?.length ?? 0} wishes`;
 
@@ -36,23 +32,30 @@ function clearing(s: SceneDef) {
   return ['left', 'right'].map((side) => art(`cloud-${no}`, x, top, w, h, `class="clearing ${side}"`)).join('');
 }
 
-/** The buttons under a place count its wishes. */
+const HOLE = '<circle r="4.4" fill="#fffaf0" stroke="#b08a75" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1.9 2.05"/>';
+const BUTTON = `<circle r="4.6" fill="#f2919f" stroke="#5e4238" stroke-width="1.5"/><circle r="3.1" fill="none" stroke="#dd7480" stroke-width="0.7"/>
+  <circle cx="-1.2" r="0.75" fill="#5e4238"/><circle cx="1.2" r="0.75" fill="#5e4238"/>`;
+
+/** The ribbon under a place counts its wishes: a hole for each, and a button sewn on when it is found. */
 function counter(s: SceneDef) {
-  const spot = spotOf(s), n = s.eggs?.length ?? 0, found = foundEggs(s).size, w = 9.5 + n * 12.7;
-  return `<g class="counter" transform="translate(${spot.x + (PLACE - w) / 2} ${spot.y + 120.5})">
-    <rect x="1" y="1" width="${w - 2}" height="14" rx="7" fill="#fff8ec" stroke="#8a6555" stroke-width="2"/>
-    ${Array.from({ length: n }, (_, i) => `<circle cx="${11 + i * 12.7}" cy="8" r="3.9" stroke-width="1.6" ${i < found ? 'fill="#f08e9b" stroke="#5e4238"' : 'fill="#fffaf0" stroke="#b99c86"'}/>`).join('')}</g>`;
+  const spot = spotOf(s), n = s.eggs?.length ?? 0, found = foundEggs(s).size, w = 16.6 + n * 11.35;
+  const ribbon = `M2.9 2.2H${w - 2.9}l-2.5 6.8 2.5 6.8H2.9L5.4 9Z`;
+  return `<g class="counter" stroke-linejoin="round" transform="translate(${spot.x + (PLACE - w) / 2} ${spot.y + 120.5})">
+    <path d="${ribbon}" fill="#fdebc8" stroke="#fffdf8" stroke-width="3.8"/><path d="${ribbon}" fill="#fdebc8" stroke="#5e4238" stroke-width="1.8"/>
+    ${Array.from({ length: n }, (_, i) => `<g transform="translate(${14 + i * 11.35} 9)">${i < found ? BUTTON : HOLE}</g>`).join('')}</g>`;
 }
 
 /** A star by a place that is new. */
-const star = (s: SceneDef) => (isSeen(s) ? '' : `<g class="new" transform="translate(${spotOf(s).x + 108} ${spotOf(s).y + 49}) scale(0.79)"><g filter="url(#stk)">${icon('star').replace('<svg', '<svg width="48" height="48"')}</g></g>`);
+const star = (s: SceneDef) => (isSeen(s) ? '' : `<g class="new" transform="translate(${spotOf(s).x + 108} ${spotOf(s).y + 49}) scale(0.72)">${newStar}</g>`);
 
-/** The player's sticker stands by the newest place. */
-function player(s: SceneDef) {
-  const me = avatarSticker() ?? sampleAvatar(), spot = SPOTS[s.id];
-  measureStickers([me]);
-  const k = PLAYER / me.box[3], x = Math.max((me.box[2] * k) / 2 + 4, spot.x + 32);
-  return `<g transform="translate(${x} ${spot.y + 98})"><g class="bob"><g transform="scale(${k})">${stickerInner(me)}</g></g></g>${star(s)}`;
+/** The balloon floats by the newest place. Tap it to go in. */
+function balloon() {
+  const { x, y } = balloonAt(SPOTS[newest().id]);
+  return balloonArt(x, y);
+}
+function balloonTarget() {
+  const [x, y, w, h] = balloonAt(SPOTS[newest().id]).hit;
+  return `<a href="#/world/${BALLOON.id}" aria-label="${BALLOON.name}, at ${newest().name}"><rect class="place" x="${x}" y="${y}" width="${w}" height="${h}" rx="20"/></a>`;
 }
 
 /** Touch area of an open place. These lie on top of all the art, in the order in which the places open. */
@@ -81,8 +84,8 @@ function mapSvg(cleared: SceneDef[]) {
     ${next ? building(next) : ''}${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
     ${open.map(building).join('')}${event ? building(event) : quietIsland()}
     ${cleared.map(clearing).join('')}
-    <g class="signs">${open.map(counter).join('')}${player(newest())}${event ? counter(event) + star(event) : ''}</g>
-    ${SCENES.filter(isOpen).map(target).join('')}${event ? target(event) : ''}</svg>`;
+    <g class="signs">${open.map(counter).join('')}${balloon()}${star(newest())}${event ? counter(event) + star(event) : ''}</g>
+    ${SCENES.filter(isOpen).map(target).join('')}${event ? target(event) : ''}${balloonTarget()}</svg>`;
 }
 
 export function mountMap(root: HTMLElement, signal: AbortSignal) {

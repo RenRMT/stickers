@@ -37,6 +37,7 @@ The game opens on a start menu, with a button to the map and one for the setting
 
 - **My sticker** (`#/my-sticker`): the player's own character. Whoever goes to a place without one makes it first.
 - **My world** (`#/world`): a map of islands. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
+  A hot air balloon floats by the newest place, to show where the player is. Tap it to go into its basket, where for now there is only the player's own sticker.
   A small island at the bottom has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
 - **My creations** (`#/creative`): photos of the unlocked scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
 
@@ -105,7 +106,7 @@ In the code, wishes are called easter eggs.
   - `base.ts`: puts it all together (`char()`, `obj()`).
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
 - `src/art/scenes/*.ts`: one file per scene, with its stickers for the small and the extended version. `backdrop.ts` draws the backgrounds, which are in `src/assets/scenes/`: `<id>-small.webp` and `<id>-big.webp`. The scenes are registered in `scenes/index.ts`, in the order in which they open.
-- `src/art/islands.ts`: which places are on which island of the map (`ISLANDS`), and the layout that follows from it. `ground.ts` draws the islands and the sea, and has their themes. `map.ts` puts it together with the pictures in `src/assets/map/`: the clouds, and a sticker (`place-<id>.svg`) for each place.
+- `src/art/islands.ts`: which places are on which island of the map (`ISLANDS`), and the layout that follows from it. `ground.ts` draws the islands and the sea, and has their themes. `map.ts` puts it together with the pictures in `src/assets/map/`: the clouds, and a sticker (`place-<id>.svg`) for each place. The trees, houses and boats are in `scenery/`, with the spot where they stand at (0, 0); `ground.ts` draws them into the islands. `balloon.svg` is the exception: it is put in the page itself, so `styles.css` can move its parts. Its scene is `BALLOON` in `scenes/index.ts`, which isn't one of the places: it is always open, and has no wishes.
 - `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses. `tiles.ts` draws the pictures on the tiles, a few at a time.
 - `src/unlocks.ts`: which character parts and stickers can be used.
 - `src/avatar.ts`: the saved "My sticker".
@@ -131,7 +132,7 @@ The map is made from `ISLANDS`, a list from the bottom up. Nothing on it is plac
 
 - An island grows with its `places`: two in a row, and an odd last one in the middle. Everything above it moves up. For a new island, add a line.
 - Places in `water` lie off the coast, at the end of a pier.
-- `theme` is a key of `THEMES` in `src/art/ground.ts`: the colours of the island, and what grows on it. Without one it is a meadow.
+- `theme` is a key of `THEMES` in `src/art/ground.ts`: the colours of the island, and what grows on it, by file name in `src/assets/map/scenery/`. There are `meadow`, `snow`, `autumn`, `desert`, `blossom`, `candy` and `dusk`; the last five aren't on the map yet. Without one it is a meadow.
 - The places are in the same order as in `scenes/index.ts`, and My room is the first. The event island always lies below them and isn't in the list. `npm test` checks this.
 - A place can also be added to an island in the middle. Places that a player opened before stay open.
 

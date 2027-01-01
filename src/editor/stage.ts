@@ -9,8 +9,8 @@ export const SVGNS = 'http://www.w3.org/2000/svg';
 
 /** Closest zoom, relative to a view of a small scene. */
 const MAX_ZOOM = 4;
-/** A scene that becomes bigger is first shown as it was, then the view moves out (milliseconds). */
-const GLIDE_WAIT = 900, GLIDE = 1800;
+/** A scene that becomes bigger: the new part fades in, then the view moves out. Wait this long at most for its picture (milliseconds). */
+const FADE = 900, GLIDE = 1800, LOAD = 1500;
 /** Moving a selected sticker out from behind the drawer (milliseconds). */
 const PEEK = 250;
 /** The picture is drawn again this long after the camera stopped moving (milliseconds)... */
@@ -64,6 +64,10 @@ export function measureStickers(defs: StickerDef[]) {
   svg.remove();
 }
 
+interface Camera { cx: number; cy: number; zoom: number }
+
+const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export class Stage {
   /** the window on the scene: clips the picture, and stays in place while the picture moves */
   readonly el: HTMLDivElement;
@@ -72,8 +76,10 @@ export class Stage {
   private ui: SVGGElement;
   private nodes = new Map<string, SVGGElement>();
   private view: View;
-  private cam: { cx: number; cy: number; zoom: number };
+  private cam: Camera;
   private glide = 0;
+  /** the scene is becoming bigger: the camera may be outside its usual limits, and nothing else moves it */
+  private growing = false;
   /** stage element size in screen pixels, and what the controls over it keep free of the picture at the top and bottom */
   private size = { w: 0, h: 0, top: 0, bottom: 0 };
   /** how much of the bottom of the stage the drawer covers now, and while it is open (pixels) */
@@ -121,24 +127,46 @@ export class Stage {
     return clampTo(this.view, x, y);
   }
 
-  /** Change to a bigger picture: the view stays where it is, then moves out to show all of it. */
-  grow(look: { picture: Picture; background: string }) {
-    const { cx, cy } = this.cam, px = this.pxPerUnit();
-    this.svg.querySelector('#bg')!.innerHTML = look.background;
+  /**
+   * Change to a bigger picture. `makeRoom` may change the layout of the page; what was on screen stays where it is.
+   * The new part fades in around it, then the view moves out to show all of it.
+   */
+  async grow(look: { picture: Picture; background: string }, makeRoom: () => void) {
+    const { cx, cy } = this.cam, px = this.pxPerUnit(), before = this.onScreen;
+    cancelAnimationFrame(this.glide);
+    this.growing = true;
+    makeRoom();
     this.view = viewOf(look.picture);
-    this.setCamera(cx, cy, px / this.pxPerUnit(1));
-    this.glideTo(this.view.x + this.view.w / 2, this.view.y + this.view.h / 2, 1, GLIDE, GLIDE_WAIT);
+    const after = this.onScreen;
+    this.look(cx + (after.x - before.x) / px, cy + (after.y - before.y) / px, px / this.pxPerUnit(1));
+
+    const bg = this.svg.querySelector('#bg')!, old = [...bg.children], next = document.createElementNS(SVGNS, 'g');
+    next.innerHTML = look.background;
+    const picture = new Image();
+    picture.src = next.querySelector('image')?.getAttribute('href') ?? '';
+    await Promise.race([picture.decode().catch(() => {}), new Promise((done) => setTimeout(done, LOAD))]);
+
+    // the old picture stays under the new one until that is opaque
+    bg.append(next);
+    const clean = () => old.forEach((el) => el.remove());
+    if (isStill()) clean();
+    else next.animate({ opacity: [0, 1] }, { duration: FADE, easing: 'ease-in-out' }).onfinish = clean;
+    const all = this.view;
+    this.glideTo(() => this.within(all.x + all.w / 2, all.y + all.h / 2, 1), GLIDE, FADE, () => { this.growing = false; });
   }
 
-  /** Move the camera smoothly, after `wait` milliseconds. */
-  private glideTo(cx: number, cy: number, zoom: number, duration: number, wait = 0) {
+  /** Move the camera smoothly, after `wait` milliseconds. The goal may change on the way, with the size of the stage. */
+  private glideTo(goal: () => Camera, duration: number, wait = 0, done = () => {}) {
     cancelAnimationFrame(this.glide);
-    const from = { ...this.cam };
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const from = { ...this.cam }, still = isStill();
     const start = performance.now() + (still ? 0 : wait);
     const step = (now: number) => {
-      const t = still ? 1 : Math.max(0, Math.min(1, (now - start) / duration)), k = t * t * (3 - 2 * t);
-      this.look(from.cx + (cx - from.cx) * k, from.cy + (cy - from.cy) * k, from.zoom * (zoom / from.zoom) ** k, t < 1);
+      const t = still ? 1 : Math.max(0, Math.min(1, (now - start) / duration)), k = t * t * (3 - 2 * t), to = goal();
+      const zoom = from.zoom * (to.zoom / from.zoom) ** k;
+      // keeps one point of the picture in place while it zooms
+      const far = Math.abs(to.zoom / from.zoom - 1) < 1e-3 ? k : (1 / zoom - 1 / from.zoom) / (1 / to.zoom - 1 / from.zoom);
+      if (t === 1) done();
+      this.look(from.cx + (to.cx - from.cx) * far, from.cy + (to.cy - from.cy) * far, zoom, t < 1);
       this.glide = t < 1 ? requestAnimationFrame(step) : 0;
     };
     this.glide = requestAnimationFrame(step);
@@ -180,11 +208,12 @@ export class Stage {
   /** Move the selected sticker out from behind the drawer. */
   showSelected() {
     const p = this.store.get(this.store.selected);
-    if (!p || !this.covered) return;
+    if (!p || !this.covered || this.growing) return;
     const k = this.pxPerUnit(), a = (p.r * Math.PI) / 180, [hw, hh] = this.frameHalf(p);
     const y = (p.y - this.cam.cy) * k + this.middle.y, half = Math.abs(hw * Math.sin(a)) + Math.abs(hh * Math.cos(a));
     const hidden = Math.min(y + half - (this.size.h - this.covered), y - half - this.size.top);
-    if (hidden > 0) this.glideTo(this.cam.cx, this.cam.cy + hidden / k, this.cam.zoom, PEEK);
+    const to = { ...this.cam, cy: this.cam.cy + hidden / k };
+    if (hidden > 0) this.glideTo(() => to, PEEK);
   }
 
   /** Height of the part of the stage that the picture fits in. */
@@ -197,6 +226,12 @@ export class Stage {
     return { x: this.size.w / 2, y: this.size.top + this.free / 2 };
   }
 
+  /** The same spot in client (screen) coordinates. */
+  private get onScreen(): Pt {
+    const r = this.el.getBoundingClientRect(), mid = this.middle;
+    return { x: r.left + mid.x, y: r.top + mid.y };
+  }
+
   /** Screen pixels per scene unit. */
   pxPerUnit(zoom = this.cam.zoom) {
     return (Math.min(this.size.w / this.view.w, this.free / this.view.h) || 1) * zoom;
@@ -204,12 +239,13 @@ export class Stage {
 
   /** Look at a scene point; keeps the room filling the stage. `moving`: more small steps follow, as in a pinch. */
   setCamera(cx: number, cy: number, zoom: number, moving = false) {
+    if (this.growing) return;
     cancelAnimationFrame(this.glide);
     this.look(cx, cy, zoom, moving);
   }
 
-  private look(cx: number, cy: number, zoom: number, moving = false) {
-    this.moving = moving;
+  /** The camera closest to this one that keeps the room filling the stage. */
+  private within(cx: number, cy: number, zoom: number): Camera {
     zoom = Math.max(1, Math.min(this.maxZoom, zoom));
     const k = this.pxPerUnit(zoom), v = this.view;
     const axis = (c: number, start: number, len: number, shown: number) =>
@@ -219,7 +255,12 @@ export class Stage {
     const under = (px: number) => Math.max(0, px - this.size.bottom) / k;
     const top = v.y + half + Math.min(spare, under(this.reserved) / 2);
     const bottom = Math.max(top, v.y + v.h - half + Math.max(0, under(this.covered) - spare));
-    this.cam = { cx: axis(cx, v.x, v.w, this.size.w / k), cy: Math.max(top, Math.min(bottom, cy)), zoom };
+    return { cx: axis(cx, v.x, v.w, this.size.w / k), cy: Math.max(top, Math.min(bottom, cy)), zoom };
+  }
+
+  private look(cx: number, cy: number, zoom: number, moving = false) {
+    this.moving = moving;
+    this.cam = this.growing ? { cx, cy, zoom } : this.within(cx, cy, zoom);
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
       this.applyCamera();

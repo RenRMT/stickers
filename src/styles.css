@@ -111,12 +111,19 @@ img, svg { display: block; }
 
 /* ---------- map ---------- */
 .world.page { background: #8fc9dc; }
+/* the sea is a blue check, that goes on next to the map: 15 tiles make the width of it */
+.world main { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26' width='26' height='26'%3E%3Cpath d='M0 0h13v26H0z' fill='%23fff' opacity='.13'/%3E%3Cpath d='M0 0h26v13H0z' fill='%23fff' opacity='.13'/%3E%3C/svg%3E") top center / calc(min(100%, 760px) / 15) local; }
 .town { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; }
 .town :is(.building, .signs, .clearing) { pointer-events: none; }
 .town .place { fill: transparent; }
 .town a { cursor: pointer; outline: none; }
 .town a:focus-visible .place { stroke: var(--line); stroke-width: 4; }
-.town .bob { animation: bob 2.6s ease-in-out infinite; }
+/* the balloon floats: it goes up and down and sways, and its shadow on the ground shrinks as it rises. Lengths are in units of its own drawing */
+.town .balloon { overflow: visible; }
+.town .balloon .float { animation: float 4s ease-in-out infinite; }
+.town .balloon .sway { transform-origin: 240px 90px; animation: sway 6.4s ease-in-out infinite; }
+.town .balloon .shadow { transform-origin: 240px 424px; animation: float-shadow 4s ease-in-out infinite; }
+.town .balloon .flame { transform-origin: 240px 324.5px; animation: flame 0.9s ease-in-out infinite; }
 .town .new svg { overflow: visible; }
 .town .drift { animation: drift 6s ease-in-out infinite alternate; }
 .town .clearing { opacity: 0; animation: part-left 1.6s ease-in 0.5s backwards; }
@@ -128,6 +135,10 @@ img, svg { display: block; }
 .event-sign span::before { content: ''; position: absolute; left: calc(50% - 10px); bottom: -13px; width: 20px; height: 20px; border: solid var(--wood-line); border-width: 3px 0 0 3px; border-radius: 5px 0 0; background: linear-gradient(135deg, #fff8ec 55%, transparent 0); transform: rotate(225deg); }
 .event-sign img { position: absolute; left: -7px; top: -4px; width: 80px; height: 80px; max-width: none; }
 @keyframes bob { 0%, 55%, 85%, 100% { transform: translateY(0); } 70% { transform: translateY(-7px); } 92% { transform: translateY(-3px); } }
+@keyframes float { 0%, 100% { transform: translateY(4px); } 50% { transform: translateY(-14px); } }
+@keyframes float-shadow { 0%, 100% { transform: none; opacity: 0.22; } 50% { transform: scale(0.82); opacity: 0.14; } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.3deg); } 50% { transform: rotate(1.3deg); } }
+@keyframes flame { 0%, 100% { transform: none; } 35% { transform: scale(0.92, 1.14); } 70% { transform: scale(1.06, 0.93); } }
 @keyframes drift { from { transform: translateX(-4px); } to { transform: translateX(5px); } }
 @keyframes part-left { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-60px); } }
 @keyframes part-right { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(60px); } }

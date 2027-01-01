@@ -4,6 +4,7 @@ import { BONUS } from '../bonus';
 import { SPOTS } from '../map';
 import type { Period, SceneDef } from '../types';
 import { bakery } from './bakery';
+import { balloon } from './balloon';
 import { beach } from './beach';
 import { camp } from './camp';
 import { concert } from './concert';
@@ -41,3 +42,5 @@ export const SCENES: SceneDef[] = Object.entries(scenes).filter(([key]) => REVIE
 /** Not part of the order above. Keep past events in the list: players still use their stickers. */
 export const EVENT_SCENES: SceneDef[] = Object.entries(events).map(([key, s]) => ({ ...complete(key, s), event: PERIODS[key as keyof typeof PERIODS] }));
 export const ALL_SCENES = [...SCENES, ...EVENT_SCENES];
+/** Travels along on the map and is always open. It isn't a place: it has no wishes, and isn't in My creations. */
+export const BALLOON = balloon;
