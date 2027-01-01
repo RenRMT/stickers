@@ -1,10 +1,10 @@
-// The pictures behind the scenes: src/assets/scenes/<id>-small.webp and <id>-big.webp.
+// The pictures behind the scenes: src/assets/scenes/<id>-small.avif and <id>-big.avif.
 
 import { WORLD } from '../../world';
 import { SMALL, framed, type Picture } from '../iso';
 
-const ART = import.meta.glob<string>('../../assets/scenes/*.webp', { eager: true, query: '?url', import: 'default' });
-export const backdropUrl = (id: string, size: 'small' | 'big') => ART[`../../assets/scenes/${id}-${size}.webp`];
+const ART = import.meta.glob<string>('../../assets/scenes/*.avif', { eager: true, query: '?url', import: 'default' });
+export const backdropUrl = (id: string, size: 'small' | 'big') => ART[`../../assets/scenes/${id}-${size}.avif`];
 /** The images are drawn at world scale, with this much cloth above and below the room. */
 const MARGIN = 95;
 
