@@ -129,7 +129,7 @@ Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Add its backgrounds
 - `EGGS` in `src/eggs/scenes.ts`: four, in the order and by the rules at the top of that file. `npm test` checks them. Each wish needs a character of its own, so make enough of them.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
 - `src/assets/map/`: its sticker for the map, `place-<id>.svg` (480×480, the middle of the floor at 240, 320). Until it has one, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
-- `SLOTS` in `src/art/islands.ts`: one more spot, see below. If it lies in the water, also add its id to `WATER`.
+- `WATER` in `src/art/islands.ts`, only if it lies in the water. The map makes room for the scene by itself, see below.
 
 ### The map
 
@@ -139,7 +139,8 @@ The map is made from `SLOTS`, a list of islands from the bottom up, and the plac
 { size: 6, theme: 'snow' }
 ```
 
-- An island has room for `size` places: two in a row, and an odd last one in the middle. Everything above it moves up. For a new island, add a line. Together there must be one spot for every scene; `npm test` checks this.
+- An island has room for `size` places: two in a row, and an odd last one in the middle. Everything above it moves up. For a new island, add a line.
+- Scenes that don't fit in `SLOTS` get new meadow islands at the top, with up to `EXTRA_SIZE` places each. To decide yourself where the room is, change `SLOTS`. It can't have more spots than there are scenes; `npm test` checks this.
 - The player's places fill the spots in the order in which they were chosen, from My room up. The other spots are under a cloud.
 - Places in `WATER` lie off the coast, at the end of a pier, on whichever spot they end up. The coast of the island follows when the place is chosen.
 - `theme` is a key of `THEMES` in `src/art/ground.ts`: the colours of the island, and what grows on it, by file name in `src/assets/map/scenery/`. There are `meadow`, `snow`, `autumn`, `desert`, `blossom`, `candy` and `dusk`; the last five aren't on the map yet. Without one it is a meadow.

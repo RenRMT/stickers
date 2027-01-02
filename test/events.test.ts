@@ -22,7 +22,7 @@ describe('events', () => {
 
   test('bring a theme that the event island can be drawn in', () => {
     for (const { event } of EVENT_SCENES) if (event!.theme) expect(THEMES).toHaveProperty(event!.theme);
-    const map = mapFor(['myroom']);
+    const map = mapFor(['myroom'], SCENES.length);
     expect(landArt(map, 'autumn')).not.toBe(landArt(map, 'snow'));
     expect(landArt(map)).toBe(landArt(map, 'snow'));
   });

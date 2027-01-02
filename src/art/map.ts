@@ -18,12 +18,12 @@ export const CLOUD_RATIO = 0.773;
 export type TownMap = ReturnType<typeof layout>;
 let last: { key: string; map: TownMap } | undefined;
 /**
- * The map with these scenes on it, in this order. `spots` has them by scene id, and the empty ones by emptySpot().
+ * The map with these scenes on it, in this order, and room for `total` scenes. `spots` has them by scene id, and the empty ones by emptySpot().
  * `eventSpot` is on the small island at the bottom, where the event scenes take turns. Between events the cloud lies over it.
  */
-export function mapFor(route: string[]): TownMap {
-  const key = route.join();
-  if (last?.key !== key) last = { key, map: layout(islandsFor(route)) };
+export function mapFor(route: string[], total: number): TownMap {
+  const key = `${total} ${route.join()}`;
+  if (last?.key !== key) last = { key, map: layout(islandsFor(route, total)) };
   return last.map;
 }
 

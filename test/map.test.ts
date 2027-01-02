@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { THEMES, islandSvg } from '../src/art/ground';
-import { MAP_W, SLOTS, WATER, balloonAt, emptySpot, islandsFor, layout, type Island, type Spot } from '../src/art/islands';
+import { EXTRA_SIZE, MAP_W, SLOTS, WATER, balloonAt, emptySpot, islandsFor, layout, type Island, type Spot } from '../src/art/islands';
 import { artUrl, landArt, mapFor } from '../src/art/map';
 import { ALL_SCENES, BALLOON, SCENES } from '../src/art/scenes';
 import { backdropUrl } from '../src/art/scenes/backdrop';
+
+/** How many places fit on the islands in SLOTS. */
+const ROOM = SLOTS.reduce((n, s) => n + s.size, 0);
 
 type Hit = Pick<Spot, 'hit'>;
 const overlap = ({ hit: a }: Hit, { hit: b }: Hit) =>
@@ -20,9 +23,9 @@ const maps: [string, Island[]][] = [
   ...sizes.map((n): [string, Island[]] => [`${n}, the last in the water`, [make('a', n, [n - 1])]]),
   ['a row in the water', [make('a', 4, [2, 3])]],
   ['many islands', sizes.map((n) => make(`i${n}-`, n, [n >> 1]))],
-  ['the real map', islandsFor(SCENES.map((s) => s.id))],
-  ['a new game', islandsFor(['myroom'])],
-  ['a few places', islandsFor(['myroom', 'pirate', 'beach', 'vet', 'underwater'])],
+  ['the real map', islandsFor(SCENES.map((s) => s.id), SCENES.length)],
+  ['a new game', islandsFor(['myroom'], SCENES.length)],
+  ['a few places', islandsFor(['myroom', 'pirate', 'beach', 'vet', 'underwater'], SCENES.length)],
 ];
 
 describe.each(maps)('a map with %s', (_, islands) => {
@@ -68,16 +71,26 @@ describe.each(maps)('a map with %s', (_, islands) => {
 });
 
 test('there is a spot for every scene, and My room is the first', () => {
-  expect(SLOTS.reduce((n, s) => n + s.size, 0)).toBe(SCENES.length);
+  expect(Object.keys(mapFor([], SCENES.length).spots)).toHaveLength(SCENES.length);
+  // fewer scenes than spots would leave clouds that never clear
+  expect(ROOM).toBeLessThanOrEqual(SCENES.length);
   expect(SCENES[0].id).toBe('myroom');
   // the start of the way: at the bottom, on the left
-  const { myroom, ...others } = mapFor(['myroom']).spots;
+  const { myroom, ...others } = mapFor(['myroom'], SCENES.length).spots;
   for (const s of Object.values(others)) expect(s.y).toBeLessThan(myroom.y);
   expect(myroom.x).toBe(Math.min(...Object.values(others).map((s) => s.x), myroom.x));
 });
 
+test('scenes that do not fit get new islands above the others', () => {
+  const sizes = (total: number) => islandsFor([], total).map((i) => i.places.length), fixed = SLOTS.map((s) => s.size);
+  expect(sizes(ROOM)).toEqual(fixed);
+  expect(sizes(ROOM + 1)).toEqual([...fixed, 1]);
+  expect(sizes(ROOM + EXTRA_SIZE)).toEqual([...fixed, EXTRA_SIZE]);
+  expect(sizes(ROOM + EXTRA_SIZE + 2)).toEqual([...fixed, EXTRA_SIZE, 2]);
+});
+
 test('the places are in the order of the player, and the rest is empty', () => {
-  const ids = Object.keys(mapFor(['myroom', 'school', 'beach']).spots);
+  const ids = Object.keys(mapFor(['myroom', 'school', 'beach'], SCENES.length).spots);
   expect(ids.slice(0, 3)).toEqual(['myroom', 'school', 'beach']);
   expect(ids.slice(3)).toEqual(Array.from({ length: SCENES.length - 3 }, (_, i) => emptySpot(i + 3)));
 });
@@ -86,7 +99,7 @@ test('the places in the water fit on every combination of spots', () => {
   const overlaps: string[] = [], n = SCENES.length;
   for (let a = 1; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) {
     const route = Array.from({ length: n }, (_, i) => (i === a ? 'beach' : i === b ? 'pirate' : i === c ? 'underwater' : emptySpot(i)));
-    const { spots, eventSpot, height } = layout(islandsFor(route)), list = Object.values(spots), all = [eventSpot, ...list];
+    const { spots, eventSpot, height } = layout(islandsFor(route, n)), list = Object.values(spots), all = [eventSpot, ...list];
     const bad = list.some((s, i) => {
       const balloon = balloonAt(s), [x, y, w, h] = s.hit;
       // places further away can't touch
@@ -101,15 +114,15 @@ test('the places in the water fit on every combination of spots', () => {
 test('a place in the water can be drawn on every spot', () => {
   for (let i = 1; i < SCENES.length; i++) {
     const route = Array.from({ length: i }, (_, k) => (k ? emptySpot(k) : 'myroom'));
-    layout(islandsFor([...route, 'pirate', 'beach'])).grounds.forEach((g, no) => expect(islandSvg(g, no)).not.toMatch(/NaN|undefined|Infinity/));
+    layout(islandsFor([...route, 'pirate', 'beach'], SCENES.length)).grounds.forEach((g, no) => expect(islandSvg(g, no)).not.toMatch(/NaN|undefined|Infinity/));
   }
 });
 
 test('a new place changes only the picture of its own island', () => {
-  const images = (route: string[]) => landArt(mapFor(route)).match(/href="[^"]+"/g)!.slice(1);
+  const images = (route: string[]) => landArt(mapFor(route, SCENES.length)).match(/href="[^"]+"/g)!.slice(1);
   const before = images(['myroom', 'garden']), after = images(['myroom', 'garden', 'beach']);
-  expect(before).toHaveLength(SLOTS.length + 1);
-  expect(after.map((svg, i) => svg === before[i])).toEqual([true, false, true, true, true]);
+  expect(before).toHaveLength(islandsFor([], SCENES.length).length + 1);
+  expect(after.map((svg, i) => svg === before[i])).toEqual(before.map((_, i) => i !== 1));
 });
 
 test('the lists make sense', () => {

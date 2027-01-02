@@ -4,7 +4,7 @@
 
 import { CLOUD_RATIO, MAP_W, PLACE, art, artUrl, balloonArt, balloonAt, emptySpot, landArt, mapFor, type TownMap } from '../art/map';
 import type { Spot } from '../art/islands';
-import { BALLOON } from '../art/scenes';
+import { BALLOON, SCENES } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import newStar from '../assets/map/new-star.svg?raw';
 import { avatarSticker } from '../avatar';
@@ -20,7 +20,7 @@ import { mountChoose } from './choose';
 /** The open places that are on the map. */
 const openPlaces = () => openScenes().filter((s) => artUrl(`place-${s.id}`));
 const newest = () => openPlaces().at(-1)!;
-const townMap = (): TownMap => mapFor(openPlaces().map((s) => s.id));
+const townMap = (): TownMap => mapFor(openPlaces().map((s) => s.id), SCENES.length);
 const spotOf = (s: SceneDef): Spot => (s.event ? townMap().eventSpot : townMap().spots[s.id]);
 
 const wishes = (s: SceneDef) => `${foundEggs(s).size} of ${s.eggs?.length ?? 0} wishes`;

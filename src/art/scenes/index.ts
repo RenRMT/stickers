@@ -28,9 +28,7 @@ import { vet } from './vet';
 /** My room is always the first. In which order the others open is up to the player, see progress.ts. */
 const scenes = {
   myroom, garden, bakery, train, vet, museum, camp, concert, pirate, underwater, thrift,
-  library, park, theater, beach, grocery, school,
-  // where it opens isn't decided yet: it has no place on the map (ISLANDS), so players don't see it
-  airport,
+  library, park, theater, beach, grocery, school, airport,
 };
 
 /** Scenes that take turns on the event island, and when. If periods overlap, the first one is there. */

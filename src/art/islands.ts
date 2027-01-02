@@ -16,10 +16,12 @@ export interface Island {
 }
 
 /**
- * From the bottom of the map up: how many places fit on each island. Together that is one for every scene in
- * scenes/index.ts. The first one is always My room, and the event island always lies below it; that one isn't in this list.
+ * From the bottom of the map up: how many places fit on each island. Scenes that don't fit get new islands above these,
+ * see islandsFor(). The first place is always My room, and the event island always lies below it; that one isn't in this list.
  */
 export const SLOTS: { size: number; theme?: string }[] = [{ size: 3 }, { size: 6 }, { size: 2 }, { size: 6 }];
+/** How many places fit on each new island above those. */
+export const EXTRA_SIZE = 6;
 
 /** Places that lie in the water, wherever the player puts them. */
 export const WATER = ['beach', 'pirate', 'underwater'];
@@ -27,10 +29,12 @@ export const WATER = ['beach', 'pirate', 'underwater'];
 /** What the spots are called that have no place yet. Counted from 0, the first place. */
 export const emptySpot = (i: number) => `spot-${i}`;
 
-/** The islands with these places on them, in this order. The other spots are still empty. */
-export function islandsFor(route: string[]): Island[] {
+/** The islands with these places on them, in this order, and room for `total` places. The other spots are still empty. */
+export function islandsFor(route: string[], total: number): Island[] {
+  const slots = [...SLOTS];
+  for (let left = total - SLOTS.reduce((n, s) => n + s.size, 0); left > 0; left -= EXTRA_SIZE) slots.push({ size: Math.min(left, EXTRA_SIZE) });
   let from = 0;
-  return SLOTS.map(({ size, theme }) => {
+  return slots.map(({ size, theme }) => {
     const places = Array.from({ length: size }, (_, k) => route[from + k] ?? emptySpot(from + k));
     from += size;
     return { places, water: places.filter((id) => WATER.includes(id)), theme };
