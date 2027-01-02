@@ -49,7 +49,7 @@ The hand never blocks anything and waits while the player is busy. What it shows
 
 ## The interface
 
-Real objects take you somewhere, felt buttons change a sticker, and pictures do the explaining, so children who can't read yet can play. Every button still has a name for screen readers and as a tooltip. The font is Nunito (`src/assets/fonts/`, with its license).
+Real objects take you somewhere, felt buttons change a sticker, and pictures do the explaining, so players who can't read can play too. Every button still has a name for screen readers and as a tooltip. The font is Nunito (`src/assets/fonts/`, with its license).
 
 ## Using the editor
 
