@@ -448,6 +448,30 @@ export const EGGS: Record<string, EggDef[]> = {
     }),
   ],
 
+  airport: [
+    inside({
+      id: 'layover', title: 'Forty winks', hint: 'The sloth has hours until its next flight. Where could it take a nap?',
+      inner: 'airport-sloth-pillow', box: 'airport-cloudsofa', at: 'feet', layer: 'above', zone: [0.08, 0.25, 0.92, 0.95],
+      fx: (sloth) => zzz(sloth),
+    }),
+    facing({
+      id: 'signpost', title: 'Which way?', hint: 'Sun, snow or palm trees? The giraffe has a map, but a sign would help.',
+      who: 'airport-giraffe-map', at: 'airport-signpost',
+      fx: (giraffe, signpost) => say(giraffe, 'That way!') + sparkles(signpost),
+    }),
+    near({
+      id: 'pilot', title: 'A real one!', hint: 'The penguin has a toy airplane. It would love to see a real one up close.',
+      a: 'airport-penguin-toyplane', b: 'airport-airplane',
+      fx: (penguin, airplane) => say(penguin, 'I can fly!') + hearts(penguin, 2) + sparkles(airplane),
+    }),
+    group({
+      id: 'boarding', title: 'Now boarding', hint: 'The bunny has packed its suitcase. Put it on the boarding stairs, with two friends in line.',
+      members: ['airport-bunny-suitcase', 'airport-stairs', 'airport-hamster-passport', 'airport-dog-ticket', 'airport-panda-bouquet', 'airport-cow-glowsticks'],
+      require: ['airport-bunny-suitcase', 'airport-stairs'], min: 4,
+      fx: (gs) => say(pick(gs, 'airport-bunny-suitcase')!, 'Off we go!') + confetti(gs),
+    }),
+  ],
+
   newyear: [
     near({
       id: 'cheers', title: 'Cheers!', hint: 'Two friends with a drink want to clink their cups.',

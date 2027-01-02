@@ -29,6 +29,8 @@ export interface AnimalSpec {
   pose?: Pose;
   /** override just the legs (e.g. 'walk', 'sit') */
   legs?: keyof typeof LEGS;
+  /** tilt the head, in degrees: negative is to the left */
+  tilt?: number;
   eyes?: EyesKind;
   mouth?: MouthKind;
   /** extra SVG drawn on top (e.g. a speech heart) */
@@ -88,7 +90,7 @@ export function animal(a: AnimalSpec): string {
   const legs = a.legs ? LEGS[a.legs] : pose.legs ?? LEGS.stand;
   const dy = pose.dy ?? legs.dy ?? 0;
   const lean = pose.lean ?? 0;
-  const tilt = pose.tilt ?? 0;
+  const tilt = a.tilt ?? pose.tilt ?? 0;
 
   const [bk, bc] = Array.isArray(a.body) ? a.body : [a.body ?? 'none', undefined];
   const body = (BODIES[bk] ?? BODIES.none)(bc);
