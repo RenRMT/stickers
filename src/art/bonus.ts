@@ -2,6 +2,7 @@
 
 import { char, obj } from './animals/base';
 import { Poly } from './svg';
+import { suitcaseFriend } from './objects/props/airport';
 import { gingerbreadFriend } from './objects/props/bakery';
 import { littleCrab } from './objects/props/beach';
 import { nightOwl } from './objects/props/camp';
@@ -49,5 +50,6 @@ export const BONUS = {
   beach: obj('beach-bonus-crab', 'Little crab', littleCrab(), [-121, -112, 242, 162], 0.6),
   grocery: obj('shop-bonus-pineapple', 'Pineapple shopper', pineappleShopper(), [-89, -211, 205, 248], 0.6),
   school: obj('school-bonus-robot', 'Club robot', clubRobot(), [-87, -244, 179, 259], 0.6),
+  airport: obj('airport-bonus-suitcase', 'Suitcase friend', suitcaseFriend(), [-65, -117, 139, 125], 1),
   newyear: obj('ny-bonus-star', 'Wishing star', wishingStar(), [-58, -56, 170, 118], 0.75),
 };

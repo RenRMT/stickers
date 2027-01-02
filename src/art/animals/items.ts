@@ -185,4 +185,7 @@ export const HELD: Record<string, Item> = {
   alarmclock: item('front', at('both', ART.alarmclock, 'translate(0 -3)')),
   knitting: item('front', at('both', ART.knitting, 'translate(0 -3)')),
   snowglobe: item('front', at('both', ART.snowglobe, 'translate(0 -3)')),
+  // airport
+  toyplane: item('down-up', at('near', ART.toyplane)),
+  passport: item('down-up', at('near', ART.passport)),
 };

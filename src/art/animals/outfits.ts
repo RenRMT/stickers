@@ -4,6 +4,7 @@
 
 import { WHISKERS, type EyesAt } from './features';
 import { C, CREAM, E, L, P, R, sparkle, star, sym, tube, G, OUT, shade } from './pen';
+import { clip, outline } from '../objects/props/parts';
 
 export const BODY_PATH = 'M46 74 C38 88 33 106 37 119 Q39 128 48 128 L73 128 Q82 128 84 119 C87 106 82 88 74 74 Z';
 
@@ -26,6 +27,9 @@ export interface Body {
   /** replaces the default body silhouette (not shaded or clipped) */
   shape?: string;
 }
+
+/** For clothes drawn right on the character: undoes the turn that base.ts gives to decoration (DECO_T). */
+const inPlace = (svg: string) => G(svg, 'translate(60 0) scale(1.08696 1) translate(-57 0)');
 
 const DENIM = '#5d6f8f';
 const BOOTS = '#7a5636';
@@ -236,6 +240,16 @@ export const BODIES: Record<string, (c?: string) => Body> = {
       [[44, 90], [56, 96], [70, 90], [80, 98], [46, 106], [60, 109], [74, 108], [40, 118], [54, 121], [68, 120], [82, 117]].map(([x, y]) => C(x, y, 2.3, CREAM, { s: false })).join('') +
       P('M28 127' + ' q4 6 8 0'.repeat(9), CREAM, { sw: 1.6 }),
   }),
+  flightjacket: (c = '#c58f62') => ({
+    top: c, legs: DENIM, shoes: BOOTS,
+    deco: inPlace(
+      L('M59 84V122', OUT, 2) + P('M30 118.5Q60 126 92 118.5V134H30Z', shade(c, -0.15), { sw: 1.8 }) +
+      L('M44 121v6M51 122.5v5M68 122.5v5M75 121v6', shade(c, -0.28), 1.5) +
+      P('M41.5 103H53V109Q53 114 47.2 114Q41.5 114 41.5 109Z', shade(c, 0.27), { sw: 1.8 }) +
+      P('M65 103H79V109Q79 114 72 114Q65 114 65 109Z', shade(c, 0.27), { sw: 1.8 }) +
+      P('M49.5 99Q43.5 99.5 41.6 95.2Q47 94 49.5 96Q52 94 57 95.2Q55.5 99.5 49.5 99Z', '#fbd677', { sw: 1.5 }) +
+      P('M41 74Q37 82 42 86Q44 91 49 89Q53 93 58.5 88.5L60 84L62 88.5Q67 93 71 89Q77 91 79 86Q84 82 79 74Z', '#fff3dc', { sw: 2 })),
+  }),
   none: () => ({ top: '' }),
 };
 
@@ -278,6 +292,9 @@ const sunHat = (c: string, band: string) => high(
   E(61, 19, 48, 11, c) + P('M36 17 C36 -4 46 -9 61 -9 C76 -9 86 -4 86 17 Q61 25 36 17 Z', c) +
   P('M36 17 L36 9 Q61 17 86 9 L86 17 Q61 25 36 17 Z', band, { sw: 1.8 }) + L('M46 0 l4 2 M58 -4 l4 2 M70 -1 l4 2', shade(c, -0.2), 1.6));
 const starBand = (c: string, trim: string) => high(tube('M25 33 Q61 15 97 33', c, 3.6, 2.2) + star(80, 20, 9, trim, { sw: 2.2 }));
+
+/** The crown of the aviator hat. */
+const AVIATOR = 'M24 37C22 14 42 4.5 61 4.5C81 4.5 100 15 98 37Q61 19.5 24 37Z';
 
 export const HATS: Record<string, string> = {
   safari: E(60, 33, 41, 7.5, '#d9c28e') + P('M31 33 Q30 15 60 13 Q90 15 89 33 Z', '#ebd9ad') + L('M33 27 Q60 22 87 27', '#a48354', 4),
@@ -345,6 +362,15 @@ export const HATS: Record<string, string> = {
     G(
       C(7, 0, 5, '#f7a3bf', { sw: 1.8 }) + C(2.2, 6.7, 5, '#f7a3bf', { sw: 1.8 }) + C(-5.7, 4.1, 5, '#f7a3bf', { sw: 1.8 }) +
       C(-5.7, -4.1, 5, '#f7a3bf', { sw: 1.8 }) + C(2.2, -6.7, 5, '#f7a3bf', { sw: 1.8 }) + C(0, 0, 4.2, '#fbd677', { sw: 1.6 }), 'translate(80 22)')),
+  aviator: high(
+    P('M23 34Q14.5 44 16.5 58Q18.5 65 22.5 61Q26 56 25.5 46L29 34Z', '#9d6f49') +
+    P('M90 32Q98 38 104 50Q107 66 101 69Q93 70 89.5 58Q88 46 85.5 36Z', '#a9774f') + L('M97 52Q99 58 98.6 62', '#8e6442', 2) +
+    P(AVIATOR, '#a9774f', { s: false }) + clip('hat-aviator', outline(AVIATOR), P('M76 0C86 10 90 24 88 40H110V0Z', '#9b6d49', { s: false })) +
+    L('M61 5V24', '#8b6241', 2.2) + L(AVIATOR) +
+    P('M22 37Q20 30 26 29Q30 24 36 26Q40 20.5 47 22.5Q53 18 61 20.5Q69 18 75 22.5Q82 20.5 86 26Q92 24 96 29Q102 30 100 37Q98 42 92 39Q88 42 83 37Q78 38 74 33Q67 34 61 31Q55 34 48 33Q44 38 39 37Q34 42 30 39Q24 42 22 37Z', '#fff3dc') +
+    tube('M31 15Q61 3 92 15', '#7f92bd', 4, 2.25) + E(47.5, 11, 10.5, 9.8, '#fbd677') + E(47.5, 11, 6.3, 5.8, '#cfe9ee', { sw: 1.6 }) +
+    E(75, 11, 11.5, 9.8, '#fbd677') + E(75, 11, 7.2, 5.8, '#cfe9ee', { sw: 1.6 }) + L('M58 10.4Q61 8.8 63.5 10.4', OUT, 5) +
+    L('M44.5 11Q45 8.4 47.5 8M71.5 11Q72 8.4 74.8 8', '#ffffff', 1.8)),
   helmetHard: P('M27 34 C27 14 43 8 60 8 C77 8 93 14 93 34 Z', '#fbd677') + R(21, 29, 78, 8, 4, '#eabc5b') + L('M60 9 V28', '#eabc5b', 3),
 };
 
@@ -408,6 +434,9 @@ export const NECK: Record<string, string> = {
   tapemeasure:
     tube('M40 76 Q60 92 80 76', '#fbd677', 3.6, 1.95) + tube('M79 78 V100', '#fbd677', 3.6, 1.95) +
     L('M47 79l1 3M55 83l.6 3M64 83.5l-.4 3M72 81l-1 3M77.5 88h3M77.5 94h3', OUT, 1.1),
+  travelpillow: inPlace(
+    tube('M31.5 76Q33 89.5 53.5 91', '#f2cf73', 12) + tube('M91 75Q90.5 91 67 91', '#fbd677', 12) +
+    L('M33 88L40 81M45.5 94L48.5 86.5M90 88L83.5 81.5M76 94L74 86.5', CREAM, 3.2)),
   lanyard: L('M48 78 L58 100 M72 78 L62 100', '#6bc5a5', 2.5) + R(54, 98, 12, 14, 2, '#ffffff', { sw: 1.8 }) + R(56.5, 101.5, 7, 4.5, 1, '#fba4b2', { s: false }),
 };
 

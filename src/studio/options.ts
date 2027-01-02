@@ -13,7 +13,7 @@ const LABELS: Record<string, Record<string, string>> = {
     stripes: 'Striped shirt', flannel: 'Flannel shirt', labcoat: 'Lab coat', leather: 'Leather jacket', scout: 'Scout uniform',
     pumpkin: 'Pumpkin costume', mummy: 'Mummy costume', bandage: 'Bandage',
     jumper: 'Stripy jumper', stars: 'Star top', starcape: 'Star cape', knight: 'Knight costume', ballet: 'Ballet dress', jersey: 'Team shirt',
-    graduation: 'Graduation gown', backpack: 'Jumper and backpack', polkadot: 'Polka-dot dress',
+    graduation: 'Graduation gown', backpack: 'Jumper and backpack', polkadot: 'Polka-dot dress', flightjacket: 'Flight jacket',
   },
   hat: {
     safari: 'Safari hat', beanie: 'Green beanie', beanieRed: 'Red beanie', tophat: 'Top hat', party: 'Party hat', chef: 'Chef hat',
@@ -21,10 +21,10 @@ const LABELS: Record<string, Record<string, string>> = {
     nurse: 'Nurse cap', mirror: 'Doctor mirror', spiky: 'Spiky hair', ears: 'Cat ears', helmetHard: 'Hard hat',
     starcap: 'Blue star cap', starcapRed: 'Red star cap', feather: 'Feather cap', grocer: 'Shop cap', bobble: 'Blue bobble hat', bobbleOrange: 'Orange bobble hat',
     sunhat: 'Sun hat', sunhatTeal: 'Beach hat', headphonesBlue: 'Blue headphones', labgoggles: 'Lab goggles', mortarboard: 'Graduation cap',
-    starband: 'Yellow star band', starbandOrange: 'Orange star band', starbandRed: 'Red star band', cloche: 'Flower hat',
+    starband: 'Yellow star band', starbandOrange: 'Orange star band', starbandRed: 'Red star band', cloche: 'Flower hat', aviator: 'Aviator hat',
   },
   face: { mask: 'Diving mask', bandage: 'Plaster', stars: 'Star glasses', glassesBrown: 'Brown glasses', glassesBlue: 'Blue glasses' },
-  neck: { scarf: 'Red scarf', scarfBlue: 'Blue scarf', scarfPink: 'Pink scarf', scarfYellow: 'Yellow scarf', bowtie: 'Bow tie', cone: 'Pet cone', lei: 'Flower garland', tapemeasure: 'Tape measure' },
+  neck: { scarf: 'Red scarf', scarfBlue: 'Blue scarf', scarfPink: 'Pink scarf', scarfYellow: 'Yellow scarf', bowtie: 'Bow tie', cone: 'Pet cone', lei: 'Flower garland', tapemeasure: 'Tape measure', travelpillow: 'Travel pillow' },
   held: {
     photo: 'Photo camera', camera: 'Film camera', boom: 'Boom mic', mic: 'Microphone', poles: 'Ski poles', cottoncandy: 'Cotton candy',
     rollingpin: 'Rolling pin', stick: 'Marshmallow', rod: 'Fishing rod', glowsticks: 'Glow sticks', medkit: 'First aid kit',
@@ -32,7 +32,7 @@ const LABELS: Record<string, Record<string, string>> = {
     bookpile: 'Pile of books', pillow: 'Star pillow', icecream: 'Ice cream', bucket: 'Bucket and trowel', beachball: 'Beach ball', theatermask: 'Theater mask',
     rescueboard: 'Rescue board', swimring: 'Swim ring', shavedice: 'Shaved ice', coconut: 'Coconut drink', icepop: 'Ice pop', shoppinglist: 'Shopping list',
     schoolbooks: 'School books', waterbottle: 'Water bottle', pricetag: 'Price tag', handmirror: 'Hand mirror', boots: 'Red boots', rabbit: 'Mended rabbit',
-    alarmclock: 'Alarm clock', snowglobe: 'Snow globe',
+    alarmclock: 'Alarm clock', snowglobe: 'Snow globe', toyplane: 'Toy airplane',
   },
 };
 

@@ -3,6 +3,7 @@ import { REVIEW } from '../../review';
 import { BONUS } from '../bonus';
 import { SPOTS } from '../map';
 import type { Period, SceneDef } from '../types';
+import { airport } from './airport';
 import { bakery } from './bakery';
 import { balloon } from './balloon';
 import { beach } from './beach';
@@ -28,6 +29,8 @@ import { vet } from './vet';
 const scenes = {
   myroom, garden, bakery, train, vet, museum, camp, concert, pirate, underwater, thrift,
   library, park, theater, beach, grocery, school,
+  // where it opens isn't decided yet: it has no place on the map (ISLANDS), so players don't see it
+  airport,
 };
 
 /** Scenes that take turns on the event island, and when. If periods overlap, the first one is there. */
