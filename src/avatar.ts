@@ -12,7 +12,7 @@ export interface Avatar {
   spec: AnimalSpec;
 }
 
-const KEY = 'stickers:v2:avatar', DRAFT = 'stickers:v2:avatar-draft';
+const KEY = 'stickers:v3:avatar', DRAFT = 'stickers:v3:avatar-draft';
 export const MAX_NAME = 24;
 
 const has = (kind: PartKind, k: unknown): k is string => typeof k === 'string' && Object.hasOwn(PARTS[kind], k);

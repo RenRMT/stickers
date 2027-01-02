@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { THEMES } from '../src/art/ground';
-import { landArt } from '../src/art/map';
+import { landArt, mapFor } from '../src/art/map';
 import { EVENT_SCENES, SCENES } from '../src/art/scenes';
 import { isDuring } from '../src/events';
 
@@ -22,7 +22,8 @@ describe('events', () => {
 
   test('bring a theme that the event island can be drawn in', () => {
     for (const { event } of EVENT_SCENES) if (event!.theme) expect(THEMES).toHaveProperty(event!.theme);
-    expect(landArt('autumn')).not.toBe(landArt('snow'));
-    expect(landArt()).toBe(landArt('snow'));
+    const map = mapFor(['myroom']);
+    expect(landArt(map, 'autumn')).not.toBe(landArt(map, 'snow'));
+    expect(landArt(map)).toBe(landArt(map, 'snow'));
   });
 });

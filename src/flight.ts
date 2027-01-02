@@ -9,7 +9,9 @@ import { AVATAR_ID } from './world';
 /** Until the balloon comes, how long it takes to get here, and to leave with the player (milliseconds). */
 const WAIT = 900, COME = 3200, LEAVE = 1900;
 /** Landing on the map (milliseconds). */
-const LAND = 2200;
+export const LAND = 2200;
+/** From one place on the map to the next (milliseconds). */
+const HOP = 1800;
 
 /** The panes of the roof, in pixels of myroom-big.avif: the balloon is behind the beams. */
 const PANES = ['72,448 232,356 72,720', '253,342 535,179 348,605 78,750', '555,167 651,112 651,432 368,594',
@@ -19,7 +21,8 @@ const TOP = BIG_UP.top - 95;
 /** Size of the balloon drawing, and where its middle floats. */
 const SIZE = 310, X = 566, Y = 352;
 
-const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The player asked for less motion. */
+export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The player's sticker in the basket, cut off at the front rim. In units of the balloon drawing. */
 export function rider(me: StickerDef) {
@@ -87,4 +90,10 @@ export function callBalloon(stage: Stage, me: StickerDef, signal: AbortSignal): 
 export function landBalloon(balloon: Element) {
   if (isStill()) return;
   balloon.animate([{ transform: 'translate(-30px, -330px)' }, { transform: 'translate(0, 0)' }], { duration: LAND, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' });
+}
+
+/** The balloon flies to the place where it is drawn. It comes from (x, y), in units of the map, seen from there. */
+export function flyBalloon(balloon: Element, x: number, y: number) {
+  if (isStill()) return;
+  balloon.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: `translate(${x / 2}px, ${y / 2 - 40}px)` }, { transform: 'translate(0, 0)' }], { delay: 250, duration: HOP, easing: 'ease-in-out', fill: 'backwards' });
 }

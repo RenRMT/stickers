@@ -1,7 +1,7 @@
 import { EGGS } from '../../eggs/scenes';
 import { REVIEW } from '../../review';
 import { BONUS } from '../bonus';
-import { SPOTS } from '../map';
+import { artUrl } from '../map';
 import type { Period, SceneDef } from '../types';
 import { airport } from './airport';
 import { bakery } from './bakery';
@@ -25,7 +25,7 @@ import { train } from './train';
 import { underwater } from './underwater';
 import { vet } from './vet';
 
-/** In the order in which they open in My world. */
+/** My room is always the first. In which order the others open is up to the player, see progress.ts. */
 const scenes = {
   myroom, garden, bakery, train, vet, museum, camp, concert, pirate, underwater, thrift,
   library, park, theater, beach, grocery, school,
@@ -42,8 +42,8 @@ const PERIODS: Record<keyof typeof events, Period> = {
 
 const complete = (key: string, s: SceneDef): SceneDef => ({ ...s, eggs: EGGS[key], bonus: BONUS[key as keyof typeof BONUS] });
 
-/** A place that isn't on the map yet can only be seen when reviewing. */
-export const SCENES: SceneDef[] = Object.entries(scenes).filter(([key]) => REVIEW || SPOTS[key]).map(([key, s]) => complete(key, s));
+/** A place without a sticker for the map can only be seen when reviewing. */
+export const SCENES: SceneDef[] = Object.entries(scenes).filter(([key]) => REVIEW || artUrl(`place-${key}`)).map(([key, s]) => complete(key, s));
 /** Not part of the order above. Keep past events in the list: players still use their stickers. */
 export const EVENT_SCENES: SceneDef[] = Object.entries(events).map(([key, s]) => ({ ...complete(key, s), event: PERIODS[key as keyof typeof PERIODS] }));
 export const ALL_SCENES = [...SCENES, ...EVENT_SCENES];

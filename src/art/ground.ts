@@ -101,8 +101,8 @@ export const THEMES: Record<string, Theme> = {
   },
 };
 
-/** The same numbers every time, so that nothing on the map moves between two visits. */
-function dice(seed: number) {
+/** Random numbers from 0 to 1, but the same ones every time for the same seed, so that nothing on the map moves between two visits. */
+export function dice(seed: number) {
   let a = seed * 7919 + 17;
   return () => {
     a = (a + 0x6d2b79f5) | 0;

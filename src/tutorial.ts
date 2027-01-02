@@ -11,7 +11,7 @@ import { REVIEW } from './review';
 import { savedStickers, type Placed } from './state';
 import { AVATAR_ID } from './world';
 
-const KEY = 'stickers:v2:tutorial';
+const KEY = 'stickers:v3:tutorial';
 /** Placing this one opens My sticker. */
 export const MIRROR = 'room-mirror';
 /** Where the tutorial takes place. */
@@ -28,21 +28,29 @@ export function startTutorial() {
   }
 }
 
-export function isGuided() {
+type Step = 'on' | 'map' | 'done';
+const isAt = (step: Step) => {
   try {
-    return !REVIEW && localStorage.getItem(KEY) === 'on';
+    return !REVIEW && localStorage.getItem(KEY) === step;
   } catch {
     return false;
   }
-}
-
-export function endTutorial() {
+};
+const goTo = (step: Step) => {
   try {
-    localStorage.setItem(KEY, 'done');
+    localStorage.setItem(KEY, step);
   } catch {
     /* storage unavailable */
   }
-}
+};
+
+/** In My room and the sticker maker. The other features can't be opened yet. */
+export const isGuided = () => isAt('on');
+/** The player reached the map. Everything can be opened now, and the hand still shows how to choose the first place. */
+export const reachMap = () => goTo('map');
+export const isFirstChoice = () => isAt('map');
+/** The player chose a place, or skipped the rest. */
+export const endTutorial = () => goTo('done');
 
 /** My sticker can be opened from the room. */
 export const mayMakeSticker = () => !!loadAvatar() || savedStickers('world', ROOM.id).some((p) => p.sid === MIRROR);

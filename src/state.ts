@@ -24,7 +24,7 @@ interface Saved {
 /** world: one of each sticker, like a real sheet. creative: as many copies as you like. */
 export type Mode = 'world' | 'creative';
 
-const KEY = (mode: Mode, scene: string) => `stickers:v2:${mode}:${scene}`;
+const KEY = (mode: Mode, scene: string) => `stickers:v3:${mode}:${scene}`;
 const MAX_HISTORY = 80;
 
 /** What is in a saved scene, for a picture of it. */

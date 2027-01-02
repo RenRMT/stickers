@@ -1,6 +1,6 @@
 # My sticker world
 
-A web version of sticker activity sheets. Make your own character, explore a little island that opens up place by place, and build scenes with every sticker you unlock. The characters and props are hand-coded SVG; the backgrounds of the scenes and a few objects of the interface are image files.
+A web version of sticker activity sheets. Make your own character, explore a world of islands where you choose which place opens next, and build scenes with every sticker you unlock. The characters and props are hand-coded SVG; the backgrounds of the scenes and a few objects of the interface are image files.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ For reviewing, these URL parameters open every place and save no progress (stick
 - `?all` only opens everything, extended versions included.
 - `?small` opens every place in its small version, without any wishes. `?demo&small` fills the small version.
 
-A place without a spot on the map only shows up with these parameters.
+A place without a sticker for the map only shows up with these parameters.
 
 `?date=2026-12-31` pretends it is that day, to see an [event](#adding-an-event-scene). It opens nothing else, and progress is saved as usual.
 
@@ -36,20 +36,20 @@ A place without a spot on the map only shows up with these parameters.
 The game opens on a start menu, with a button to the map and one for the settings (still empty). The shelf at the bottom leads to all three: the mirror, the map and the easel.
 
 - **My sticker** (`#/my-sticker`): the player's own character, made during the [tutorial](#the-tutorial).
-- **My world** (`#/world`): a map of islands. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first.
+- **My world** (`#/world`): a map of islands. Tap a place to go in; the buttons under it count its wishes. Closed places hide under a cloud, which can't be tapped. Each place has its own sticker sheet, with one of each sticker, and four wishes. Only My room is open at first. When the newest place has three wishes, a card shows the stickers of three other places: drag one to the empty spot on the map, or tap it, and that place opens. The others go back, and may be on a later card. Which places are on the card is random, but stays the same until the player has chosen.
   A hot air balloon floats by the newest place, to show where the player is. Tap it to go into its basket, where for now there is only the player's own sticker.
   A small island at the bottom has event scenes, which are only there on certain days and need no wishes to open. My New Year is there from December 28 through January 5, and My haunted house from October 27 through November 2. The rest of the year the island is under a cloud. Whoever visits an event keeps its stickers, their parts and its picture in My creations, and finds the scene as they left it the next time.
 - **My creations** (`#/creative`): photos of the unlocked scenes on a washing line. Decorate them with every unlocked sticker, as many copies as you like. Scenes are saved separately from the world.
 
 ### The tutorial
 
-A new game opens in My room, and a felt hand shows what to do: put the mirror in the room, which opens My sticker, make a sticker, and make three wishes come true. The first one shows the bigger room, and the third one opens the next place. Then the balloon appears behind the glass roof, and flies the player to the map, where the tutorial ends. The button to My world is there too. Until then, the other features can't be opened. The fast-forward button skips the rest, after asking, and goes to the map.
+A new game opens in My room, and a felt hand shows what to do: put the mirror in the room, which opens My sticker, make a sticker, and make three wishes come true. The first one shows the bigger room, and the third one lets the player choose the next place. Then the balloon appears behind the glass roof, and flies the player to the map. There the hand drags each sticker on the card to the empty spot in turn, starting with any of them, so it doesn't suggest which one to take. The tutorial ends when the player has chosen. The button to My world is there too. Until then, the other features can't be opened. The fast-forward button skips the rest, after asking, and goes to the map.
 
 The hand never blocks anything and waits while the player is busy. What it shows follows from what is in the room, so players can do things in another order, or come back later. Saves from before the tutorial, and the reviewing parameters, skip it. To see it again, clear the site data of the browser.
 
 ## The interface
 
-Real objects take you somewhere, felt buttons change a sticker, and pictures do the explaining, so children who can't read yet can play. Every button still has a name for screen readers and as a tooltip. The font is Nunito (`src/assets/fonts/`, with its license).
+Real objects take you somewhere, felt buttons change a sticker, and pictures do the explaining, so players who can't read can play too. Every button still has a name for screen readers and as a tooltip. The font is Nunito (`src/assets/fonts/`, with its license).
 
 ## Using the editor
 
@@ -82,7 +82,7 @@ Every place has four wishes that come true when stickers are arranged a certain 
 
 - Two wishes use only stickers of the small scene, one only stickers that come with the extended scene, and one uses both.
 - The first wish opens the extended scene. Until then, the other two are a mystery.
-- Three wishes open the next place, so nobody gets stuck on one.
+- Three wishes let the player choose the next place, so nobody gets stuck on one.
 - All four unlock a bonus sticker.
 - Every wish needs at least one character: an animal that acts like a person. The bee, the bat, the robots and the like are things.
 - A sticker takes part in at most one wish of its place. Only in My room, the player's own sticker is in all four, because there are no other characters.
@@ -97,11 +97,11 @@ In the code, wishes are called easter eggs.
 
 ## Code map
 
-- `src/main.ts`: the router. `src/pages/`: the start menu, the map and My creations.
+- `src/main.ts`: the router. `src/pages/`: the start menu, the map, the card to choose the next place (`choose.ts`) and My creations.
 - `src/ui.ts`: the icons, felt buttons and sewn buttons. `src/shelf.ts`: the shelf and the objects on it. The pictures are in `src/assets/ui/`.
 - `src/sfx.ts`: the sounds for taking and placing a sticker, picked at random from `src/assets/sfx/`. For another variation, add `take-4.mp3` or `place-4.mp3` (mono, 64 kbps, no silence at the start).
-- `src/progress.ts`: wishes that came true, and which places are open or extended (`lookOf()` gives a place's current picture and stickers).
-- `src/tutorial.ts`: when the tutorial is on, and what comes next in it (`LESSONS` has the wishes it teaches). `src/guide.ts`: the hand that shows it. `src/flight.ts`: the balloon at the end.
+- `src/progress.ts`: wishes that came true, which places the player chose (`route`) and can choose from (`offer()`), and which are extended (`lookOf()` gives a place's current picture and stickers).
+- `src/tutorial.ts`: when the tutorial is on, and what comes next in it (`LESSONS` has the wishes it teaches). `src/guide.ts`: the hand that shows it. `src/flight.ts`: the balloon at the end, and on the map.
 - `src/events.ts`: which event scene is on the event island today.
 - `src/art/iso.ts`: isometric room geometry: the sizes of the pictures (`SMALL`, `BIG_UP`, `BIG_DOWN`, `ROOM`) and their frame. The first room's floor is at the same coordinates in every picture.
 - `src/art/animals/`: the chibi animal builder, drawn in a ¾ view facing left (Flip in the editor mirrors a sticker):
@@ -113,8 +113,8 @@ In the code, wishes are called easter eggs.
   - `outfits.ts`: bodies, hats, face and neck accessories.
   - `base.ts`: puts it all together (`char()`, `obj()`).
 - `src/art/objects/props/`: the prop stickers, one file per scene. `parts.ts` has the shared pen.
-- `src/art/scenes/*.ts`: one file per scene, with its stickers for the small and the extended version. `backdrop.ts` draws the backgrounds, which are in `src/assets/scenes/`: `<id>-small.avif` and `<id>-big.avif`. The scenes are registered in `scenes/index.ts`, in the order in which they open.
-- `src/art/islands.ts`: which places are on which island of the map (`ISLANDS`), and the layout that follows from it. `ground.ts` draws the islands and the sea, and has their themes. `map.ts` puts it together with the pictures in `src/assets/map/`: the clouds, and a sticker (`place-<id>.svg`) for each place. The trees, houses and boats are in `scenery/`, with the spot where they stand at (0, 0); `ground.ts` draws them into the islands. `balloon.svg` is the exception: it is put in the page itself, so `styles.css` can move its parts. Its scene is `BALLOON` in `scenes/index.ts`, which isn't one of the places: it is always open, and has no wishes.
+- `src/art/scenes/*.ts`: one file per scene, with its stickers for the small and the extended version. `backdrop.ts` draws the backgrounds, which are in `src/assets/scenes/`: `<id>-small.avif` and `<id>-big.avif`. The scenes are registered in `scenes/index.ts`. My room is the first; the order of the others only matters for reviewing.
+- `src/art/islands.ts`: how many places fit on each island of the map (`SLOTS`), which places lie in the water (`WATER`), and the layout that follows from it and from the places the player chose. `ground.ts` draws the islands and the sea, and has their themes. `map.ts` puts it together (`mapFor()`) with the pictures in `src/assets/map/`: the clouds, and a sticker (`place-<id>.svg`) for each place. The trees, houses and boats are in `scenery/`, with the spot where they stand at (0, 0); `ground.ts` draws them into the islands. `balloon.svg` is the exception: it is put in the page itself, so `styles.css` can move its parts. Its scene is `BALLOON` in `scenes/index.ts`, which isn't one of the places: it is always open, and has no wishes.
 - `src/studio/`: "My sticker". `index.ts` is the maker and `options.ts` holds labels, colours, expressions and poses. `tiles.ts` draws the pictures on the tiles, a few at a time.
 - `src/unlocks.ts`: which character parts and stickers can be used.
 - `src/avatar.ts`: the saved "My sticker".
@@ -124,32 +124,33 @@ In the code, wishes are called easter eggs.
 
 ### Adding a scene
 
-Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Add its backgrounds to `src/assets/scenes/`: `<id>-small.avif` (1320×1570) and `<id>-big.avif` (1320×2210), with the top corner of the room in the middle, 95 pixels from the top. In the big one the first room is at the bottom (`BIG_UP`) or at the top (`BIG_DOWN`); `backdrop(id, picture)` frames them. They are empty rooms: furniture is a sticker. `extended` holds the second picture, its name and the stickers it adds. Stickers belong to the version that shows their surroundings: divers and coral come with the reef, scientists and lab furniture with the lab. Make the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add it to `scenes` in `scenes/index.ts`, at the point where it should open, and add an entry with the same key to:
+Create `src/art/scenes/<name>.ts` that exports a `SceneDef`. Add its backgrounds to `src/assets/scenes/`: `<id>-small.avif` (1320×1570) and `<id>-big.avif` (1320×2210), with the top corner of the room in the middle, 95 pixels from the top. In the big one the first room is at the bottom (`BIG_UP`) or at the top (`BIG_DOWN`); `backdrop(id, picture)` frames them. They are empty rooms: furniture is a sticker. `extended` holds the second picture, its name and the stickers it adds. Stickers belong to the version that shows their surroundings: divers and coral come with the reef, scientists and lab furniture with the lab. Make the stickers with `char(id, name, { sp, body, hat, held, ... })` and `obj(...)`. Then add it to `scenes` in `scenes/index.ts`, and add an entry with the same key to:
 
 - `EGGS` in `src/eggs/scenes.ts`: four, in the order and by the rules at the top of that file. `npm test` checks them. Each wish needs a character of its own, so make enough of them.
 - `BONUS` in `src/art/bonus.ts`: the bonus sticker.
-- `ISLANDS` in `src/art/islands.ts`: its place on the map, see below. Also add `place-<id>.svg` to `src/assets/map/` (480×480, the middle of the floor at 240, 320). Until it is on an island, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
+- `src/assets/map/`: its sticker for the map, `place-<id>.svg` (480×480, the middle of the floor at 240, 320). Until it has one, players don't see the place anywhere; it is only there for reviewing, see [Run locally](#run-locally).
+- `SLOTS` in `src/art/islands.ts`: one more spot, see below. If it lies in the water, also add its id to `WATER`.
 
 ### The map
 
-The map is made from `ISLANDS`, a list from the bottom up. Nothing on it is placed by hand.
+The map is made from `SLOTS`, a list of islands from the bottom up, and the places that the player chose. Nothing on it is placed by hand.
 
 ```ts
-{ places: ['igloo', 'whale', 'skating'], water: ['whale'], theme: 'snow' }
+{ size: 6, theme: 'snow' }
 ```
 
-- An island grows with its `places`: two in a row, and an odd last one in the middle. Everything above it moves up. For a new island, add a line.
-- Places in `water` lie off the coast, at the end of a pier.
+- An island has room for `size` places: two in a row, and an odd last one in the middle. Everything above it moves up. For a new island, add a line. Together there must be one spot for every scene; `npm test` checks this.
+- The player's places fill the spots in the order in which they were chosen, from My room up. The other spots are under a cloud.
+- Places in `WATER` lie off the coast, at the end of a pier, on whichever spot they end up. The coast of the island follows when the place is chosen.
 - `theme` is a key of `THEMES` in `src/art/ground.ts`: the colours of the island, and what grows on it, by file name in `src/assets/map/scenery/`. There are `meadow`, `snow`, `autumn`, `desert`, `blossom`, `candy` and `dusk`; the last five aren't on the map yet. Without one it is a meadow.
-- The places are in the same order as in `scenes/index.ts`, and My room is the first. The event island always lies below them and isn't in the list. `npm test` checks this.
-- A place can also be added to an island in the middle. Places that a player opened before stay open.
+- The event island always lies below the others and isn't in the list.
 
 ### Adding an event scene
 
 Make it like any other scene, with these differences:
 
 - Add it to `events` in `scenes/index.ts` instead of `scenes`, and its days to `PERIODS`: `{ from: '12-28', until: '01-05', theme: 'snow' }`, every year, both days included, in the player's own time zone. One event is on the island at a time; if periods overlap, the first in the list wins.
-- It isn't in `ISLANDS`: all events share the event island at the bottom of the map. Only add `place-<id>.svg`. `theme` in its period is how the island looks on those days, one of `THEMES` in `ground.ts`. Between events it has the theme of `EVENT_ISLAND` in `src/art/islands.ts`.
+- It has no spot in `SLOTS`: all events share the event island at the bottom of the map. Only add `place-<id>.svg`. `theme` in its period is how the island looks on those days, one of `THEMES` in `ground.ts`. Between events it has the theme of `EVENT_ISLAND` in `src/art/islands.ts`.
 - While an event is on, a sign at the bottom of the map shows its `place-<id>.svg` until the island is in view. Tapping it scrolls there.
 - Leave past events in the list. Without the scene, players lose its stickers and wishes.
 
