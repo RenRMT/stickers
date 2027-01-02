@@ -51,20 +51,20 @@ describe.each(ALL_SCENES.map((s) => [s.id, s] as const))('the wishes of %s', (id
     }
   });
 
-  test('one makes the scene bigger, three open the next place, and four give the bonus sticker', async () => {
+  test('one makes the scene bigger, three give a choice of places, and four give the bonus sticker', async () => {
     vi.resetModules(); // start without progress
-    const { isAvailable, isComplete, isExtended, isOpen, nextScene, recordEggs } = await import('../src/progress');
-    const { ALL_SCENES } = await import('../src/art/scenes');
-    const scene = ALL_SCENES.find((s) => s.id === id)!, eggs = scene.eggs!;
-    const next = nextScene(scene);
+    // a game in which this is the newest place, and everything before it is finished
+    const room = ALL_SCENES[0], event = id === 'newyear' || id === 'haunted';
+    if (!alone && !event) localStorage.setItem('stickers:v3:progress', JSON.stringify({ route: ['myroom', id], wishes: { myroom: room.eggs!.map((e) => e.id) } }));
+    const { canChoose, isAvailable, isComplete, isExtended, recordEggs } = await import('../src/progress');
+    const { ALL_SCENES: scenes } = await import('../src/art/scenes');
+    const scene = scenes.find((s) => s.id === id)!, eggs = scene.eggs!;
     const state = () => ({ available: eggs.filter((e) => isAvailable(scene, e)).length, big: isExtended(scene), bonus: isComplete(scene) });
-    // everything before this place is open already
-    for (const s of ALL_SCENES) if (s !== scene && s !== next) recordEggs(s, s.eggs!.map((e) => e.id));
-    const seen = [state()], open = [!!next && isOpen(next)];
+    const seen = [state()], choice = [canChoose()];
     for (const e of eggs) {
       recordEggs(scene, [e.id]);
       seen.push(state());
-      open.push(!!next && isOpen(next));
+      choice.push(canChoose());
     }
     expect(seen).toEqual([
       { available: 2, big: false, bonus: false },
@@ -73,6 +73,7 @@ describe.each(ALL_SCENES.map((s) => [s.id, s] as const))('the wishes of %s', (id
       { available: 4, big: true, bonus: false },
       { available: 4, big: true, bonus: true },
     ]);
-    if (next) expect(open).toEqual([false, false, false, true, true]);
+    // an event is not on the way
+    expect(choice).toEqual(event ? [false, false, false, false, false] : [false, false, false, true, true]);
   });
 });

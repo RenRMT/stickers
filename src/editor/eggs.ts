@@ -3,9 +3,10 @@
 // with buttons on the ribbon at the top, on the card behind it, and in short news under it.
 
 import { artUrl } from '../art/map';
+import { SCENES } from '../art/scenes';
 import type { SceneDef, StickerDef } from '../art/types';
 import { World, geo, type EggDef, type Geo, type Kind } from '../eggs/engine';
-import { WISHES_NEEDED, foundEggs, isAvailable, isExtended, nextScene, recordEggs, wasOpened } from '../progress';
+import { WISHES_NEEDED, canChoose, foundEggs, isAvailable, isExtended, nextPlace, offer, openScenes, recordEggs } from '../progress';
 import { object } from '../shelf';
 import type { SceneStore } from '../state';
 import { isGuided } from '../tutorial';
@@ -41,8 +42,6 @@ export function mountEggs(
 
   const found = foundEggs(scene);
   const unlocked = () => found.size === eggs.length;
-  const next = nextScene(scene), nextWasOpen = !!next && wasOpened(next);
-  const enough = () => found.size >= WISHES_NEEDED;
   /** a wish that needs stickers of the extended scene has no hint until that is there */
   const isLater = (e: EggDef) => !found.has(e.id) && !isAvailable(scene, e);
   const more = scene.extended;
@@ -79,15 +78,17 @@ export function mountEggs(
       return `<button type="button" class="wish tap" data-wish="${i}" aria-pressed="${e === chosen}" aria-label="${done ? `${e.title}, came true` : later ? 'A wish for later' : `${KIND[e.kind]}: ${e.hint}`}">
         ${tile(seen(0))}${later ? '<b class="dots">…</b>' : icon(e.kind)}${tile(seen(1))}${button(done, 44)}</button>`;
     }).join('');
-    const place = next && artUrl(`place-${next.id}`) && `<img src="${artUrl(`place-${next.id}`)}" alt="">`;
+    // what comes after this place is up to the player
+    const next = nextPlace(scene), isOpenEnded = !next && !scene.event && openScenes().length < SCENES.length;
+    const place = next && artUrl(`place-${next.id}`) ? `<img src="${artUrl(`place-${next.id}`)}" alt="">` : isOpenEnded ? mystery : '';
     const count = (i: number): string => button(i < found.size, 28);
     const last = Array.from({ length: Math.max(0, eggs.length - WISHES_NEEDED) }, (_, i) => count(WISHES_NEEDED + i)).join('');
     const bonus = scene.bonus && (unlocked() ? thumb(scene.bonus) : mystery);
-    const told = `${more && !extended ? 'The first wish makes this place bigger. ' : ''}${next ? (nextWasOpen || enough() ? `${next.name} is open.` : 'Three wishes open the next place.') : ''} All four give a bonus sticker.`;
+    const told = `${more && !extended ? 'The first wish makes this place bigger. ' : ''}${next ? `${next.name} is open.` : isOpenEnded ? 'Three wishes let you choose the next place.' : ''} All four give a bonus sticker.`;
     card.innerHTML = `<svg class="tip" width="40" height="22" viewBox="0 0 40 22" aria-hidden="true"><path d="M2 22 20 3 38 22" fill="#fbe6c2" stroke="#5e4238" stroke-width="3" stroke-linejoin="round"/></svg>
       <div class="patch"><div class="scroll">${rows}
         <p class="riddle" aria-live="polite">${!chosen ? '' : isLater(chosen) ? 'First make another wish come true.' : found.has(chosen.id) ? chosen.title : chosen.hint}</p>
-        <div class="track" role="img" aria-label="${told.trim()}">${[0, 1, 2].map((i) => count(i)).join('')}${place ?? ''}${last}<span class="tile bonus">${bonus ?? ''}</span></div>
+        <div class="track" role="img" aria-label="${told.trim()}">${[0, 1, 2].map((i) => count(i)).join('')}${place}${last}<span class="tile bonus">${bonus ?? ''}</span></div>
       </div></div>`;
   };
 
@@ -186,7 +187,7 @@ export function mountEggs(
     const fresh = eggs.filter((e) => now.has(e.id) && !wasActive.has(e.id) && !found.has(e.id));
     wasActive = new Set(now.keys());
     if (!fresh.length) return;
-    const before = found.size;
+    const couldChoose = canChoose();
     for (const e of fresh) found.add(e.id);
     recordEggs(scene, fresh.map((e) => e.id));
     renderRibbon();
@@ -202,9 +203,9 @@ export function mountEggs(
       queueMicrotask(() => store.emit()); // let the drawer show the new sticker
     }
     // in the tutorial the balloon brings this news
-    if (next && !nextWasOpen && !isGuided() && artUrl(`place-${next.id}`) && before < WISHES_NEEDED && enough()) {
-      tell(`<img src="${artUrl(`place-${next.id}`)}" alt=""><a class="tap" href="#/world" aria-label="${next.name} is open. Go to the map" title="Go to the map">${felt('go', 'green', 78)}</a>`,
-        `${next.name} is open!`, 9000);
+    if (!couldChoose && canChoose() && !isGuided()) {
+      tell(`<span class="offer">${offer().map((s) => `<img src="${artUrl(`place-${s.id}`)}" alt="">`).join('')}</span><a class="tap" href="#/world" aria-label="Choose a new place on the map" title="Go to the map">${felt('go', 'green', 78)}</a>`,
+        'You can choose a new place!', 9000);
     }
   };
 

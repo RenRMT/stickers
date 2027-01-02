@@ -9,7 +9,7 @@ import { mountMap } from './pages/map';
 import { mountStart } from './pages/start';
 import { REVIEW, dropOldSaves, isOpen, isUnlocked, markSeen, syncProgress } from './progress';
 import { mountMaker } from './studio';
-import { ROOM, endTutorial, isGuided, mayLeave, mayMakeSticker, startTutorial } from './tutorial';
+import { ROOM, isGuided, mayLeave, mayMakeSticker, reachMap, startTutorial } from './tutorial';
 
 dropOldSaves();
 startTutorial();
@@ -35,10 +35,10 @@ function route() {
 
   let landing = false;
   if (isGuided()) {
-    // the tutorial opens the three features one by one; it ends on the map
+    // the tutorial opens the three features one by one; on the map it only shows how to choose a place
     const inRoom = page === 'world' && id === ROOM.id;
     if (page === 'world' && !id && mayLeave()) {
-      endTutorial();
+      reachMap();
       landing = true;
     } else if (!inRoom && !(page === 'my-sticker' && mayMakeSticker())) return location.replace(`#/world/${ROOM.id}`);
   }

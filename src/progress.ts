@@ -1,7 +1,8 @@
 // Progress in "My world": which wishes (easter eggs) came true, and which places are open.
-// Places open in the order of SCENES, event scenes by date (see events.ts), and the first wish that comes true in a place makes it bigger.
+// The player chooses which place opens next, event scenes open by date (see events.ts), and the first wish that comes true in a place makes it bigger.
 // Everything else that unlocks is derived from this, see unlocks.ts.
 
+import { dice } from './art/ground';
 import { ALL_SCENES, EVENT_SCENES, SCENES } from './art/scenes';
 import { currentEvent, editionOf } from './events';
 import { REVIEW, START_SMALL } from './review';
@@ -10,12 +11,15 @@ import type { SceneDef, StickerDef } from './art/types';
 import type { EggDef } from './eggs/engine';
 import { AVATAR_ID } from './world';
 
-/** Wishes that must come true in a place before the next one opens. */
+/** Wishes that must come true in a place before the player can choose the next one. */
 export const WISHES_NEEDED = 3;
 /** Wishes that must come true in a place before it shows its extended version. */
 export const WISHES_TO_EXTEND = 1;
 
-const KEY = 'stickers:v2:progress';
+/** How many places the player can choose from. */
+export const CHOICES = 3;
+
+const KEY = 'stickers:v3:progress';
 
 export { REVIEW };
 
@@ -24,25 +28,33 @@ interface Progress {
   wishes: Record<string, string[]>;
   /** places the player has visited */
   seen: string[];
-  /** places whose cloud on the map has cleared; for an event, its edition */
+  /** editions of events whose cloud on the map has cleared */
   revealed: string[];
+  /** the open places, in the order in which the player chose them */
+  route: string[];
+  /** decides which places the player can choose from: another number for every game */
+  seed?: number;
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 
+/** My room comes first, and is always open. */
+const routeOf = (ids: string[]) => [...new Set([SCENES[0].id, ...ids])].filter((id) => SCENES.some((s) => s.id === id));
+
 function load(): Progress {
-  if (START_SMALL) return { wishes: {}, seen: [], revealed: [] };
+  let raw: any = null;
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return {
-      wishes: Object.fromEntries(ALL_SCENES.map((s) => [s.id, strings(raw?.wishes?.[s.id])])),
-      seen: strings(raw?.seen),
-      // saves from before the clouds: a place that was visited doesn't clear again
-      revealed: strings(raw?.revealed ?? raw?.seen),
-    };
+    if (!START_SMALL) raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
   } catch {
-    return { wishes: {}, seen: [], revealed: [] };
+    /* storage unavailable or damaged: start without progress */
   }
+  return {
+    wishes: Object.fromEntries(ALL_SCENES.map((s) => [s.id, strings(raw?.wishes?.[s.id])])),
+    seen: strings(raw?.seen),
+    revealed: strings(raw?.revealed),
+    route: routeOf(strings(raw?.route)),
+    seed: Number.isInteger(raw?.seed) ? raw.seed : undefined,
+  };
 }
 
 const progress = load();
@@ -55,6 +67,9 @@ export function syncProgress(): boolean {
   for (const id of Object.keys(saved.wishes)) progress.wishes[id] = both(progress.wishes[id], saved.wishes[id]);
   progress.seen = both(progress.seen, saved.seen);
   progress.revealed = both(progress.revealed, saved.revealed);
+  // places that were chosen in two tabs at once are both open
+  progress.route = both(saved.route, progress.route);
+  progress.seed = saved.seed ?? progress.seed;
   return JSON.stringify(progress) !== before;
 }
 
@@ -105,18 +120,37 @@ export function isAvailable(scene: SceneDef, egg: EggDef) {
 
 /** Can be visited in My world right now. */
 export const isOpen = (scene: SceneDef) =>
-  REVIEW || (scene.event ? scene === currentEvent() : isReached(scene));
-/** It was open before. It stays open when an update adds a place that comes earlier. */
-export const wasOpened = (scene: SceneDef) => progress.seen.includes(scene.id) || progress.revealed.includes(scene.id);
-const isReached = (scene: SceneDef) =>
-  wasOpened(scene) || SCENES.slice(0, SCENES.indexOf(scene)).every((s) => foundEggs(s).size >= WISHES_NEEDED);
-/** The open places, without the event. */
-export const openScenes = () => SCENES.filter(isOpen);
+  REVIEW || (scene.event ? scene === currentEvent() : progress.route.includes(scene.id));
+/** The open places, without the event, in the order in which they opened. */
+export const openScenes = (): SceneDef[] => (REVIEW ? SCENES : progress.route.map((id) => SCENES.find((s) => s.id === id)!));
 /** Its stickers, their parts and its picture can be used. Whoever visited an event keeps them when it is over. */
 export const isUnlocked = (scene: SceneDef) => (scene.event ? REVIEW || isSeen(scene) : isOpen(scene));
 export const unlockedScenes = () => [...openScenes(), ...EVENT_SCENES.filter(isUnlocked)];
-/** The place that opens after this one. Events don't open anything. */
-export const nextScene = (scene: SceneDef): SceneDef | undefined => (scene.event ? undefined : SCENES[SCENES.indexOf(scene) + 1]);
+
+/** Places that aren't open yet. */
+const closedScenes = () => SCENES.filter((s) => !isOpen(s));
+/** Every open place has enough wishes, and there is a place left to open. */
+export const canChoose = () => closedScenes().length > 0 && openScenes().every((s) => foundEggs(s).size >= WISHES_NEEDED);
+/** The places that the player can choose from now. They stay the same until one is chosen; the others may come back later. */
+export function offer(): SceneDef[] {
+  if (!canChoose()) return [];
+  if (progress.seed === undefined) {
+    progress.seed = Math.floor(Math.random() * 1e6);
+    save();
+  }
+  const random = dice(progress.seed! + progress.route.length), left = closedScenes();
+  return Array.from({ length: Math.min(CHOICES, left.length) }, () => left.splice(Math.floor(random() * left.length), 1)[0]);
+}
+/** Open one of the places on offer. Returns whether that worked: another tab may have chosen already. */
+export function choosePlace(scene: SceneDef): boolean {
+  syncProgress();
+  if (!offer().includes(scene)) return false;
+  progress.route.push(scene.id);
+  save();
+  return true;
+}
+/** The place that the player chose after this one. */
+export const nextPlace = (scene: SceneDef): SceneDef | undefined => (scene.event ? undefined : openScenes()[openScenes().indexOf(scene) + 1]);
 
 export const isSeen = (scene: SceneDef) => progress.seen.includes(scene.id);
 export function markSeen(scene: SceneDef) {
@@ -125,25 +159,19 @@ export function markSeen(scene: SceneDef) {
   save();
 }
 
-/**
- * Open places whose cloud still has to clear on the map. Each is returned only once, an event once for
- * every edition. The first place never had a cloud.
- */
-export function takeUnrevealed(): SceneDef[] {
-  if (REVIEW) return [];
-  const event = currentEvent(), key = (s: SceneDef) => (s.event ? editionOf(s) : s.id);
-  const fresh = [...(event ? [event] : []), ...openScenes().slice(1)].filter((s) => !progress.revealed.includes(key(s)));
-  if (fresh.length) {
-    progress.revealed.push(...fresh.map(key));
-    save();
-  }
-  return fresh;
+/** The event, if its cloud still has to clear on the map. It is returned only once for every edition. */
+export function takeUnrevealed(): SceneDef | undefined {
+  const event = currentEvent();
+  if (REVIEW || !event || progress.revealed.includes(editionOf(event))) return;
+  progress.revealed.push(editionOf(event));
+  save();
+  return event;
 }
 
-/** Remove saves from before the world map. Other sites can share this storage, so only touch our own keys. */
+/** Remove saves from before the player chose the places on the map. Other sites can share this storage, so only touch our own keys. */
 export function dropOldSaves() {
   try {
-    for (const k of Object.keys(localStorage)) if (/^stickers:(v1:|eggs:v1:|avatar:v1$)/.test(k)) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (/^stickers:(v[12]:|eggs:v1:|avatar:v1$)/.test(k)) localStorage.removeItem(k);
   } catch {
     /* storage unavailable */
   }

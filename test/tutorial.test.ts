@@ -9,7 +9,7 @@ const load = async () => {
     ...(await import('../src/eggs/engine')), ...(await import('../src/world')),
   };
 };
-const KEY = 'stickers:v2:tutorial';
+const KEY = 'stickers:v3:tutorial';
 
 beforeEach(() => localStorage.clear());
 
@@ -27,6 +27,18 @@ test('a new game starts the tutorial, and it goes on until it ends', async () =>
   expect(b.isGuided()).toBe(false);
 });
 
+test('on the map everything is open, and the hand helps until the first place is chosen', async () => {
+  const a = await load();
+  a.startTutorial();
+  expect(a.isFirstChoice()).toBe(false);
+  a.reachMap();
+  const b = await load();
+  b.startTutorial(); // after a reload
+  expect([b.isGuided(), b.isFirstChoice()]).toEqual([false, true]);
+  b.endTutorial();
+  expect([b.isGuided(), b.isFirstChoice()]).toEqual([false, false]);
+});
+
 test('whoever played before there was a tutorial does not get it', async () => {
   const a = await load();
   a.saveAvatar({ name: 'Mo', spec: { sp: 'cat' } });
@@ -41,7 +53,7 @@ test('whoever played before there was a tutorial does not get it', async () => {
 test('the mirror opens My sticker, and three wishes open My world', async () => {
   const t = await load();
   expect(t.mayMakeSticker()).toBe(false);
-  localStorage.setItem(`stickers:v2:world:${t.ROOM.id}`, JSON.stringify({ placed: [{ id: 'm', sid: t.MIRROR, x: 600, y: 600, r: 0, s: 1, f: false }] }));
+  localStorage.setItem(`stickers:v3:world:${t.ROOM.id}`, JSON.stringify({ placed: [{ id: 'm', sid: t.MIRROR, x: 600, y: 600, r: 0, s: 1, f: false }] }));
   expect(t.mayMakeSticker()).toBe(true);
   const ids = t.ROOM.eggs!.map((e) => e.id);
   t.recordEggs(t.ROOM, ids.slice(0, 2));

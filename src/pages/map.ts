@@ -1,37 +1,42 @@
-// The map of "My world". Tap an open place to go in; closed ones hide under a cloud,
-// which does nothing. A hot air balloon floats by the newest place: that is where the player is. The event island is under a cloud when there is no event.
+// The map of "My world". Tap an open place to go in; empty spots hide under a cloud, which does nothing. When the player
+// may choose the next place, its spot is clear, and choose.ts shows the stickers for it. A hot air balloon floats by the
+// newest place: that is where the player is. The event island is under a cloud when there is no event.
 
-import { CLOUD_RATIO, MAP_H, MAP_W, EVENT_SPOT, PLACE, SPOTS, art, artUrl, balloonArt, balloonAt, landArt } from '../art/map';
-import { BALLOON, SCENES as ALL } from '../art/scenes';
+import { CLOUD_RATIO, MAP_W, PLACE, art, artUrl, balloonArt, balloonAt, emptySpot, landArt, mapFor, type TownMap } from '../art/map';
+import type { Spot } from '../art/islands';
+import { BALLOON } from '../art/scenes';
 import type { SceneDef } from '../art/types';
 import newStar from '../assets/map/new-star.svg?raw';
 import { avatarSticker } from '../avatar';
 import { currentEvent } from '../events';
-import { landBalloon, rider } from '../flight';
-import { foundEggs, isOpen, isSeen, openScenes, takeUnrevealed } from '../progress';
+import { LAND, flyBalloon, isStill, landBalloon, rider } from '../flight';
+import { guideChoice } from '../guide';
+import { canChoose, choosePlace, foundEggs, isSeen, offer, openScenes, takeUnrevealed } from '../progress';
 import { shelf } from '../shelf';
 import { takeSaved } from '../studio';
+import { endTutorial, isFirstChoice } from '../tutorial';
+import { mountChoose } from './choose';
 
-/** The places that are on the map already. */
-const SCENES = ALL.filter((s) => SPOTS[s.id]);
-const spotOf = (s: SceneDef) => (s.event ? EVENT_SPOT : SPOTS[s.id]);
-const newest = () => openScenes().filter((s) => SPOTS[s.id]).at(-1)!;
-
-/** Part of its height that the cloud over the next place is lowered, so the building peeks out. */
-const PEEK = 0.3;
+/** The open places that are on the map. */
+const openPlaces = () => openScenes().filter((s) => artUrl(`place-${s.id}`));
+const newest = () => openPlaces().at(-1)!;
+const townMap = (): TownMap => mapFor(openPlaces().map((s) => s.id));
+const spotOf = (s: SceneDef): Spot => (s.event ? townMap().eventSpot : townMap().spots[s.id]);
 
 const wishes = (s: SceneDef) => `${foundEggs(s).size} of ${s.eggs?.length ?? 0} wishes`;
 
-function cloud(s: SceneDef, i: number, next: SceneDef | undefined) {
-  const [no, x, y, w] = SPOTS[s.id].cloud, h = w * CLOUD_RATIO, peek = s === next;
-  return art(`cloud-${no}`, x, peek ? y + h * PEEK : y, w, h,
-    peek ? 'opacity="0.96"' : `class="drift" style="animation-duration: ${5 + (i % 3)}s"`);
+function cloud({ cloud: [no, x, y, w] }: Spot, i: number) {
+  return art(`cloud-${no}`, x, y, w, w * CLOUD_RATIO, `class="drift" style="animation-duration: ${5 + (i % 3)}s"`);
 }
 
-/** The cloud of a place that just opened: two copies that move apart and fade. It starts where it was: lowered, except on the event island. */
-function clearing(s: SceneDef) {
-  const [no, x, y, w] = spotOf(s).cloud, h = w * CLOUD_RATIO, top = s.event ? y : y + h * PEEK;
-  return ['left', 'right'].map((side) => art(`cloud-${no}`, x, top, w, h, `class="clearing ${side}"`)).join('');
+/** The cloud of a spot that is free now: two copies that move apart and fade. */
+const clearing = ({ cloud: [no, x, y, w] }: Spot) =>
+  ['left', 'right'].map((side) => art(`cloud-${no}`, x, y, w, w * CLOUD_RATIO, `class="clearing ${side}"`)).join('');
+
+/** The spot for the place that the player may choose now. */
+function goalArt({ x, y, hit }: Spot) {
+  return `<g class="goal"><rect class="hit" x="${hit[0]}" y="${hit[1]}" width="${hit[2]}" height="${hit[3]}" fill="none"/>
+    <ellipse cx="${x + PLACE / 2}" cy="${y + 104}" rx="54" ry="32"/></g>`;
 }
 
 const HOLE = '<circle r="4.4" fill="#fffaf0" stroke="#b08a75" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1.9 2.05"/>';
@@ -52,12 +57,12 @@ const star = (s: SceneDef) => (isSeen(s) ? '' : `<g class="new" transform="trans
 
 /** The balloon floats by the newest place. Tap it to go in. `landing`: the player is still in it. */
 function balloon(landing: boolean) {
-  const { x, y } = balloonAt(SPOTS[newest().id]);
+  const { x, y } = balloonAt(spotOf(newest()));
   const me = landing && avatarSticker();
   return `<g class="flying">${balloonArt(x, y, undefined, me ? rider(me) : '')}</g>`;
 }
 function balloonTarget() {
-  const [x, y, w, h] = balloonAt(SPOTS[newest().id]).hit;
+  const [x, y, w, h] = balloonAt(spotOf(newest())).hit;
   return `<a href="#/world/${BALLOON.id}" aria-label="${BALLOON.name}, at ${newest().name}"><rect class="place" x="${x}" y="${y}" width="${w}" height="${h}" rx="20"/></a>`;
 }
 
@@ -67,49 +72,92 @@ function target(s: SceneDef) {
   return `<a href="#/world/${s.id}" aria-label="${s.name}, ${wishes(s)}${isSeen(s) ? '' : ', new'}"><rect class="place" x="${x}" y="${y}" width="${w}" height="${h}" rx="20"/></a>`;
 }
 
-const building = (s: SceneDef) => (artUrl(`place-${s.id}`) ? art(`place-${s.id}`, spotOf(s).x, spotOf(s).y, PLACE, PLACE, 'class="building"') : '');
+const building = (s: SceneDef, arrived = false) => art(`place-${s.id}`, spotOf(s).x, spotOf(s).y, PLACE, PLACE, `class="building${arrived ? ' arrived' : ''}"`);
 
 /** The event island without an event. */
 function quietIsland() {
-  const [no, x, y, w] = EVENT_SPOT.cloud;
+  const [no, x, y, w] = townMap().eventSpot.cloud;
   return art(`cloud-${no}`, x, y, w, w * CLOUD_RATIO, 'class="drift"');
 }
 
 /** Points down to the event island while that is out of view, because the map opens at the newest place. */
 const eventSign = (s: SceneDef) => `<button type="button" class="tap event-sign" aria-label="Go to ${s.name}" title="${s.name}"><span><img src="${artUrl(`place-${s.id}`)}" alt="" draggable="false"></span></button>`;
 
-function mapSvg(cleared: SceneDef[], landing: boolean) {
-  const places = [...SCENES].sort((a, b) => SPOTS[a.id].y - SPOTS[b.id].y);
-  const open = places.filter(isOpen), next = SCENES.find((s) => !isOpen(s));
-  const event = currentEvent();
-  return `<svg class="town" viewBox="0 0 ${MAP_W} ${MAP_H}" role="group" aria-label="Map">
-    ${landArt(event?.event!.theme)}
-    ${next ? building(next) : ''}${places.map((s, i) => (isOpen(s) ? '' : cloud(s, i, next))).join('')}
-    ${open.map(building).join('')}${event ? building(event) : quietIsland()}
-    ${cleared.map(clearing).join('')}
+function mapSvg({ goal, cleared, landing, arrived }: { goal?: Spot; cleared?: SceneDef; landing: boolean; arrived?: SceneDef }) {
+  const map = townMap(), event = currentEvent(), places = openPlaces();
+  const open = [...places].sort((a, b) => spotOf(a).y - spotOf(b).y);
+  const empty = Object.values(map.spots).slice(places.length).filter((s) => s !== goal).sort((a, b) => a.y - b.y);
+  return `<svg class="town" viewBox="0 0 ${MAP_W} ${map.height}" role="group" aria-label="Map">
+    ${landArt(map, event?.event!.theme)}
+    ${empty.map(cloud).join('')}${goal ? goalArt(goal) : ''}
+    ${open.map((s) => building(s, s === arrived)).join('')}${event ? building(event) : quietIsland()}
+    ${goal ? clearing(goal) : ''}${cleared ? clearing(spotOf(cleared)) : ''}
     <g class="signs">${open.map(counter).join('')}${balloon(landing)}${star(newest())}${event ? counter(event) + star(event) : ''}</g>
-    ${SCENES.filter(isOpen).map(target).join('')}${event ? target(event) : ''}${balloonTarget()}</svg>`;
+    ${places.map(target).join('')}${event ? target(event) : ''}${balloonTarget()}</svg>`;
 }
 
+/** The player just chose this place. The balloon comes from `from`, which was `top` pixels below the top of the window. */
+interface Arrival { place: SceneDef; from: SceneDef; top: number }
+
 /** `landing`: the player comes from the tutorial, in the balloon. */
-export function mountMap(root: HTMLElement, signal: AbortSignal, landing = false) {
+export function mountMap(root: HTMLElement, signal: AbortSignal, landing = false, arrival?: Arrival) {
   const saved = takeSaved(), cleared = takeUnrevealed(), event = currentEvent();
+  const goal = canChoose() ? townMap().spots[emptySpot(openPlaces().length)] : undefined;
   root.innerHTML = `
-    <div class="page world">
-      <main><h1 class="sr-only">My world</h1>${mapSvg(cleared, landing)}</main>
-      ${event ? eventSign(event) : ''}
+    <div class="page world${goal ? ' choosing' : ''}">
+      <main><h1 class="sr-only">My world</h1>${mapSvg({ goal, cleared, landing, arrived: arrival?.place })}</main>
+      ${event && !goal ? eventSign(event) : ''}
       ${shelf('world')}
       <p class="sr-only saved" role="status"></p>
     </div>`;
-  const main = root.querySelector('main')!, town = root.querySelector<SVGSVGElement>('.town')!;
+  const page = root.querySelector<HTMLElement>('.page')!, main = root.querySelector('main')!, town = root.querySelector<SVGSVGElement>('.town')!;
   // screen readers only announce what changes after the page is there
-  if (saved) setTimeout(() => !signal.aborted && (root.querySelector('.saved')!.textContent = `${saved} is ready!`), 300);
+  const news = arrival ? `${arrival.place.name} is open!` : saved && `${saved} is ready!`;
+  if (news) setTimeout(() => !signal.aborted && (root.querySelector('.saved')!.textContent = news), 300);
 
-  // where something just opened, or else the newest place
-  const spot = spotOf(cleared.at(-1) ?? newest());
-  main.scrollTop = (spot.y + PLACE / 2) * (town.getBoundingClientRect().width / MAP_W) - main.clientHeight / 2;
+  const scale = () => town.getBoundingClientRect().width / MAP_W;
+  /** Where to scroll to, to have this spot in the middle of what is above `bottom`. */
+  const scrollFor = (spot: Spot, bottom = main.clientHeight) => (spot.y + PLACE / 2) * scale() - bottom / 2;
+  const topOf = (s: SceneDef) => town.getBoundingClientRect().top + spotOf(s).y * scale();
+
+  if (arrival) {
+    // the map stays where it was
+    main.scrollTop += topOf(arrival.from) - arrival.top;
+    const a = balloonAt(spotOf(arrival.from)), b = balloonAt(spotOf(arrival.place));
+    flyBalloon(town.querySelector('.flying')!, a.x - b.x, a.y - b.y);
+    town.querySelector<SVGAElement>(`a[href="#/world/${arrival.place.id}"]`)!.focus({ preventScroll: true });
+  } else main.scrollTop = scrollFor(goal && !landing ? goal : spotOf(cleared ?? newest()));
   if (landing) landBalloon(town.querySelector('.flying')!);
-  if (event) watchEvent(root, main, event, signal);
+  if (!goal) {
+    if (event) watchEvent(root, main, event, signal);
+    return;
+  }
+
+  const showChoice = () => {
+    if (signal.aborted) return;
+    const hand = new AbortController(), goalEl = town.querySelector<SVGElement>('.goal')!;
+    signal.addEventListener('abort', () => hand.abort());
+    const card = mountChoose(page, {
+      places: offer(), goal: goalEl, scale,
+      showGoal: () => showGoal(true),
+      onChoose: (place) => {
+        hand.abort();
+        endTutorial();
+        const from = newest(), top = topOf(from);
+        // if another tab chose first, this shows what is there now
+        mountMap(root, signal, false, choosePlace(place) ? { place, from, top } : undefined);
+      },
+    }, signal);
+    /** The card covers the lower part of the map, or is next to it. */
+    const showGoal = (smooth: boolean) => {
+      const bottom = Math.min(card.offsetLeft > town.getBoundingClientRect().right - 1 ? Infinity : card.offsetTop, page.querySelector<HTMLElement>('.plank')!.getBoundingClientRect().top);
+      main.scrollTo({ top: scrollFor(goal, bottom), behavior: smooth && !isStill() ? 'smooth' : 'auto' });
+    };
+    showGoal(landing);
+    if (isFirstChoice()) guideChoice(card, goalEl.querySelector('.hit')!, () => PLACE * scale(), hand.signal);
+  };
+  if (landing && !isStill()) setTimeout(showChoice, LAND);
+  else showChoice();
 }
 
 /** Shows the sign only while most of the event island is out of view. */

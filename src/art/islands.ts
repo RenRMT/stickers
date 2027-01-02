@@ -1,5 +1,5 @@
-// Which places are on which island of the map, and where that puts them. Only numbers here: ground.ts draws the
-// islands, map.ts has the pictures.
+// The islands of the map, and where the places on them are. The player chooses which place goes where (see
+// progress.ts). Only numbers here: ground.ts draws the islands, map.ts has the pictures.
 
 /** Width of the map. Its height follows from the islands. Everything on the map uses these units. */
 export const MAP_W = 390;
@@ -7,7 +7,7 @@ export const MAP_W = 390;
 export const PLACE = 156;
 
 export interface Island {
-  /** Scene ids, in the order in which they open. Any number. */
+  /** Ids of scenes and empty spots, in the order in which they open. Any number. */
   places: string[];
   /** Which of them lie in the water, just off the coast. */
   water?: string[];
@@ -16,15 +16,26 @@ export interface Island {
 }
 
 /**
- * From the bottom of the map up. The first place of the first island is always My room, and the event island
- * always lies below it; that one isn't in this list. The order is that of `scenes` in scenes/index.ts.
+ * From the bottom of the map up: how many places fit on each island. Together that is one for every scene in
+ * scenes/index.ts. The first one is always My room, and the event island always lies below it; that one isn't in this list.
  */
-export const ISLANDS: Island[] = [
-  { places: ['myroom', 'garden', 'bakery'] },
-  { places: ['train', 'vet', 'museum', 'camp', 'concert', 'pirate'], water: ['pirate'] },
-  { places: ['underwater', 'thrift'], water: ['underwater'] },
-  { places: ['library', 'park', 'theater', 'beach', 'grocery', 'school'], water: ['beach'] },
-];
+export const SLOTS: { size: number; theme?: string }[] = [{ size: 3 }, { size: 6 }, { size: 2 }, { size: 6 }];
+
+/** Places that lie in the water, wherever the player puts them. */
+export const WATER = ['beach', 'pirate', 'underwater'];
+
+/** What the spots are called that have no place yet. Counted from 0, the first place. */
+export const emptySpot = (i: number) => `spot-${i}`;
+
+/** The islands with these places on them, in this order. The other spots are still empty. */
+export function islandsFor(route: string[]): Island[] {
+  let from = 0;
+  return SLOTS.map(({ size, theme }) => {
+    const places = Array.from({ length: size }, (_, k) => route[from + k] ?? emptySpot(from + k));
+    from += size;
+    return { places, water: places.filter((id) => WATER.includes(id)), theme };
+  });
+}
 
 /** Always at the bottom. Its one place is for the event that is on, see events.ts. An event can bring its own theme. */
 const EVENT_ISLAND: Island = { places: ['event'], theme: 'snow' };
@@ -86,7 +97,9 @@ function ground({ places, water = [], theme }: Island, bottom: number, event = f
     }
     row.forEach((_, k) => pads.push({ x: xs[k], y: y - k * STEP, water: wet[k] }));
     const inWater = (x: number) => wet.some((w, k) => w && xs[k] === x);
-    rows.push({ y: y - STEP / 2, left: inWater(LEFT) ? 184 : 44, right: MAP_W - (inWater(RIGHT) ? 184 : 44) });
+    // between two places in the water, the land comes a bit closer to both, or there would be almost nothing left of it
+    const coast = inWater(LEFT) && inWater(RIGHT) ? 170 : 184;
+    rows.push({ y: y - STEP / 2, left: inWater(LEFT) ? coast : 44, right: MAP_W - (inWater(RIGHT) ? coast : 44) });
   }
   return { pads, rows, top: Math.min(...pads.map((p) => p.y)) - BEHIND, bottom, theme, event };
 }

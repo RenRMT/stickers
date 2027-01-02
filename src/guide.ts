@@ -2,7 +2,6 @@
 // and waits while the player is busy.
 
 import { isCharacter } from './art/animals/base';
-import type { StickerDef } from './art/types';
 import type { Stage } from './editor/stage';
 import { thumb } from './editor/tray';
 import { callBalloon, type Flight } from './flight';
@@ -30,7 +29,9 @@ interface Hint {
   /** ...or drag from there to here */
   to?: Pt;
   /** the sticker that is dragged, and its width in pixels */
-  carry?: { def: StickerDef; width: number };
+  carry?: { picture: () => string; width: number };
+  /** show this for one round only, and then tell, so that something else can have its turn */
+  done?: () => void;
   /** the open dialog, which lies on top of everything else */
   host?: HTMLElement;
 }
@@ -65,9 +66,10 @@ function showHand(signal: AbortSignal, next: (idle: boolean) => Hint | null) {
   const fingers = new Set<number>();
   let active = performance.now();
   /** what the hand is showing, and what it would show at the last look: it waits until nothing moves */
-  let shown = '', before = '', moves: Animation[] = [];
+  let shown = '', before = '', moves: Animation[] = [], turn = 0;
   const touch = () => (active = performance.now());
   const clear = () => {
+    clearTimeout(turn);
     moves.forEach((m) => m.cancel());
     moves = [];
     shown = '';
@@ -83,12 +85,13 @@ function showHand(signal: AbortSignal, next: (idle: boolean) => Hint | null) {
     const down = h.at.y + REACH > innerHeight, left = Math.max(h.at.x, h.to?.x ?? 0) + REACH > innerWidth;
     hand.style.setProperty('--turn', `${(down ? 155 : 20) * (left ? 1 : -1)}deg`);
     carry.innerHTML = '';
+    if (h.done) turn = window.setTimeout(() => { clear(); h.done!(); }, ROUND);
     if (!h.to) return;
     el.classList.add('dragging');
     if (isStill()) return;
     if (h.carry) {
       carry.style.width = `${h.carry.width}px`;
-      carry.innerHTML = thumb(h.carry.def);
+      carry.innerHTML = h.carry.picture();
     }
     const from = place(h.at), to = place(h.to), round = { duration: ROUND, iterations: Infinity };
     moves = [
@@ -179,7 +182,7 @@ export function guideRoom(root: HTMLElement, stage: Stage, signal: AbortSignal) 
   const isClosed = () => $('.drawer').classList.contains('closed');
   const carried = (sid: string, scale: number) => {
     const def = defs.get(sid)!;
-    return { def, width: def.box[2] * scale * stage.pxPerUnit() };
+    return { picture: () => thumb(def), width: def.box[2] * scale * stage.pxPerUnit() };
   };
   let flight: Flight | undefined;
   const inView = (p: Pt) => stage.contains(p.x, p.y);
@@ -213,7 +216,7 @@ export function guideRoom(root: HTMLElement, stage: Stage, signal: AbortSignal) 
         flight ??= callBalloon(stage, defs.get(AVATAR_ID)!, signal);
         if (flight.busy) return null;
         const at = flight.at();
-        return at ? { at, say: 'A new place is open! Tap the balloon to fly there.' } : tap(world, 'A new place is open! Tap My world to go there.');
+        return at ? { at, say: 'You can choose a new place! Tap the balloon to fly there.' } : tap(world, 'You can choose a new place! Tap My world to go there.');
       }
       case 'place': return fromDrawer(move.sid, move, idle);
       case 'front': {
@@ -226,6 +229,21 @@ export function guideRoom(root: HTMLElement, stage: Stage, signal: AbortSignal) 
         return uncover(at, to) ?? { at, to, say: `Drag ${defs.get(p.sid)!.name} over here.`, carry: carried(p.sid, p.s) };
       }
     }
+  });
+}
+
+/**
+ * The end of the tutorial, on the map: how to choose the first place. The hand drags each sticker on the card to the
+ * empty spot in turn, and starts with any of them, so it doesn't favour one. `width` is that of a place on the map.
+ */
+export function guideChoice(card: HTMLElement, goal: Element, width: () => number, signal: AbortSignal) {
+  const stickers = [...card.querySelectorAll<HTMLImageElement>('[data-i] img')];
+  let i = Math.floor(Math.random() * stickers.length);
+  showHand(signal, () => {
+    const img = stickers[i], at = middle(img), to = middle(goal);
+    const hint: Hint = { at, say: 'Choose a place, and drag its sticker to the empty spot on the map.', done: () => { i = (i + 1) % stickers.length; } };
+    // when the player scrolled away from the spot, only point at the stickers
+    return document.elementFromPoint(to.x, to.y)?.closest('.town') ? { ...hint, to, carry: { picture: () => `<img src="${img.src}" alt="">`, width: width() } } : hint;
   });
 }
 
